@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 206 46" role="img" aria-label="SPMJM">
+  <path fill="#0E3A46" d="M15 1h10v14h14v10H25v14H15V25H1V15h14V1z"/>
+  <path d="M1 20h9l4-9 5 18 4-12 3 3h14" fill="none" stroke="#C45C26" stroke-width="2.2" stroke-linejoin="miter" stroke-linecap="butt"/>
+  <text x="50" y="23" fill="#0E3A46" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700">SPMJM</text>
+  <text x="50" y="38" fill="#6B7280" font-family="Arial, Helvetica, sans-serif" font-size="12">Jururawat Malaysia</text>
+</svg>

@@ -1,0 +1,17 @@
+<?php
+
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ModulController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/masuk', [AuthenticatedSessionController::class, 'store']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/', DashboardController::class)->name('dashboard');
+    Route::get('/modul/{slug}', [ModulController::class, 'tunjuk'])->name('modul.tunjuk');
+    Route::post('/keluar', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+});
