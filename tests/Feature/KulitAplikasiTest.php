@@ -34,9 +34,9 @@ class KulitAplikasiTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('modul.tunjuk', 'pengambilan-kontrak'))
+            ->get(route('modul.tunjuk', 'maklumat-jururawat'))
             ->assertOk()
-            ->assertSee('Pengambilan Jururawat Kontrak')
+            ->assertSee('Maklumat Jururawat')
             ->assertSee('Belum dibina');
     }
 }

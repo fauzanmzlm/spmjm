@@ -44,9 +44,16 @@
 <div class="dashboard-header d-flex flex-column grid-margin">
     <div class="d-flex align-items-start justify-content-between flex-wrap border-bottom pb-3 mb-3">
         <div>
-            <span class="badge badge-warning reten-lencana mb-2">Bayangan</span>
-            <h4 class="mb-1 font-weight-bold">Reten Anggota Kejururawatan</h4>
-            <p class="text-muted mb-2">JKN Kedah · Oktober 2026</p>
+            <div class="d-flex align-items-center flex-wrap mb-2">
+                <h4 class="mb-0 font-weight-bold">Dashboard</h4>
+                <span class="badge badge-warning reten-lencana ml-2">Bayangan</span>
+                <div class="d-none d-md-flex ml-3">
+                    <p class="text-muted mb-0 tx-13">Profiling</p>
+                    <i class="mdi mdi-chevron-right text-muted"></i>
+                    <p class="text-muted mb-0 tx-13">Dashboard</p>
+                </div>
+            </div>
+            <p class="text-muted mb-2">Reten anggota kejururawatan · JKN Kedah · Oktober 2026</p>
             <p class="mb-0 tx-13 text-muted" style="max-width: 46rem;">
                 Bayangan skrin yang akan ada pada sistem sebenar. Angka di bawah ialah contoh satu negeri dan satu tempoh, diambil daripada buku kerja reten. Ini bukan bacaan rasmi semasa.
             </p>
@@ -61,8 +68,7 @@
     <div class="mb-3">
         <a class="btn btn-sm btn-outline-secondary mr-2 mb-2" href="#kekuatan">Kekuatan</a>
         <a class="btn btn-sm btn-outline-secondary mr-2 mb-2" href="#jururawat-kanan">Jururawat kanan</a>
-        <a class="btn btn-sm btn-outline-secondary mr-2 mb-2" href="#pergerakan">Pergerakan</a>
-        <a class="btn btn-sm btn-outline-secondary mb-2" href="#kompetensi">Kompetensi</a>
+        <a class="btn btn-sm btn-outline-primary mb-2" href="{{ route('modul.tunjuk', 'statistik') }}">Statistik</a>
     </div>
     <div>
         <span class="reten-cip"><span class="badge badge-success">Semasa</span> AHK 1 · Keluar · Oktober 2026</span>
@@ -591,154 +597,14 @@
     </div>
 </div>
 
-<div class="row" id="pergerakan">
-    <div class="col-lg-8 grid-margin">
-        <div class="card h-100">
+<div class="row">
+    <div class="col-12 grid-margin">
+        <div class="card">
             <div class="card-body">
                 <div class="d-flex align-items-start justify-content-between flex-wrap mb-3">
                     <div>
-                        <h6 class="card-title mb-1">Keluar pada Oktober</h6>
-                        <p class="text-muted mb-0 tx-13">AHK 1. Senarai nama ialah sumber. Kad pengenalan, telefon dan alamat tidak dipaparkan.</p>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-primary js-eksport-excel mt-2"
-                        data-jadual="jadual-ahk1"
-                        data-fail="AHK1-keluar-oktober-2026.xlsx"
-                        data-tajuk="AHK 1 · Jururawat yang keluar"
-                        data-tempoh="JKN Kedah · Oktober 2026">
-                        <i class="mdi mdi-file-excel"></i> Eksport Excel
-                    </button>
-                </div>
-                <div class="reten-nota rounded px-3 py-2 mb-3 tx-13">
-                    Matriks gred pada borang yang sama hanya mengira 1 orang (bersara wajib, U9). Senarai nama merekod 9 orang. Bayangan ini memakai senarai nama.
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0" id="jadual-ahk1">
-                        <thead>
-                            <tr>
-                                <th>Jenis</th>
-                                <th>Nama</th>
-                                <th class="text-right">Umur</th>
-                                <th>Jawatan</th>
-                                <th>Gred</th>
-                                <th>Tempat bertugas</th>
-                                <th>Tarikh</th>
-                                <th>Pos basik</th>
-                                <th>Sebab</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Bersara wajib</td>
-                                <td>Norkhomisah binti Che Sa</td>
-                                <td class="text-right">56</td>
-                                <td>Penyelia Jururawat Negeri</td>
-                                <td>U9 (U42)</td>
-                                <td>Unit Kejururawatan JKN Kedah</td>
-                                <td>3.10.2026</td>
-                                <td>Kebidanan; Kejururawatan kesihatan awam</td>
-                                <td>Tidak dinyatakan</td>
-                            </tr>
-                            <tr>
-                                <td>Bersara wajib</td>
-                                <td>Noor Azizah binti Ismail</td>
-                                <td class="text-right">56</td>
-                                <td>Jururawat</td>
-                                <td>U6 (KUP/TBK1)</td>
-                                <td>Hospital Yan</td>
-                                <td>17.10.2026</td>
-                                <td>Pediatrik</td>
-                                <td>Tidak dinyatakan</td>
-                            </tr>
-                            <tr>
-                                <td>Bersara wajib</td>
-                                <td>Noriza binti Abd Hamid</td>
-                                <td class="text-right">55</td>
-                                <td>Jururawat</td>
-                                <td>U7 (TBK2)</td>
-                                <td>Hospital Yan</td>
-                                <td>20.10.2026</td>
-                                <td>Penjagaan rapi; Kebidanan</td>
-                                <td>Tidak dinyatakan</td>
-                            </tr>
-                            <tr>
-                                <td>Bersara pilihan</td>
-                                <td>Rozaini binti Salleh</td>
-                                <td class="text-right">55</td>
-                                <td>Penyelia Jururawat</td>
-                                <td>U7</td>
-                                <td>Klinik Kesihatan Bandar Alor Setar</td>
-                                <td>1.10.2026</td>
-                                <td>Kebidanan; Kejururawatan kesihatan awam</td>
-                                <td>Tidak dinyatakan</td>
-                            </tr>
-                            <tr>
-                                <td>Bersara pilihan</td>
-                                <td>Azilah binti Hassan</td>
-                                <td class="text-right">53</td>
-                                <td>Jururawat</td>
-                                <td>U6 (KUP/TBK1)</td>
-                                <td>Klinik Kesihatan Kuala Kedah</td>
-                                <td>1.10.2026</td>
-                                <td>Kecemasan</td>
-                                <td>Tidak dinyatakan</td>
-                            </tr>
-                            <tr>
-                                <td>Bersara pilihan</td>
-                                <td>Sarifah binti Jamaludin</td>
-                                <td class="text-right">53</td>
-                                <td>Jururawat</td>
-                                <td>U6 (KUP/TBK1)</td>
-                                <td>Klinik Kesihatan Lubuk Merbau</td>
-                                <td>Tidak dinyatakan</td>
-                                <td>Kebidanan; Kejururawatan kesihatan awam</td>
-                                <td>Masalah kesihatan</td>
-                            </tr>
-                            <tr>
-                                <td>Meninggal dunia</td>
-                                <td>Shuhaina binti Saad</td>
-                                <td class="text-right">45</td>
-                                <td>Jururawat masyarakat</td>
-                                <td>U2 (KUP/TBK1)</td>
-                                <td>Klinik Kesihatan Kota Sarang Semut</td>
-                                <td>10.10.2026</td>
-                                <td>Tidak dinyatakan</td>
-                                <td>Advanced pancreatic adenocarcinoma</td>
-                            </tr>
-                            <tr>
-                                <td>Meninggal dunia</td>
-                                <td>Fikriah binti Abd Hamid</td>
-                                <td class="text-right">51</td>
-                                <td>Jururawat</td>
-                                <td>U6 (KUP/TBK1)</td>
-                                <td>Klinik Kesihatan Kuala Nerang</td>
-                                <td>Tidak dinyatakan</td>
-                                <td>Kebidanan; Kejururawatan kesihatan awam</td>
-                                <td>Barah payudara</td>
-                            </tr>
-                            <tr>
-                                <td>Letak jawatan</td>
-                                <td>Nurnissa Nabila binti Azhar</td>
-                                <td class="text-right">36</td>
-                                <td>Jururawat</td>
-                                <td>U5</td>
-                                <td>KK Taman Selasih</td>
-                                <td>01.09.2026</td>
-                                <td>Kaunseling HIV/AIDS</td>
-                                <td>Masalah peribadi</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-4 grid-margin">
-        <div class="card h-100">
-            <div class="card-body d-flex flex-column">
-                <div class="d-flex align-items-start justify-content-between flex-wrap mb-3">
-                    <div>
                         <h6 class="card-title mb-1">Gain &amp; Lost</h6>
-                        <p class="text-muted mb-0 tx-13">Seharusnya bulanan. Helaian Oktober kosong, jadi tiada carta bersih.</p>
+                        <p class="text-muted mb-0 tx-13">Seharusnya bulanan. Helaian Oktober kosong, jadi tiada carta bersih. Senarai tamat perkhidmatan ada di Statistik.</p>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary js-eksport-excel mt-2"
                         data-jadual="jadual-gain-lost"
@@ -752,7 +618,7 @@
                     <p class="mb-1 font-weight-bold">Tiada rekod pertambahan</p>
                     <p class="mb-0 tx-13">Tanpa nama yang masuk, naik pangkat atau bertukar, baki bersih bulan ini tidak boleh dikira.</p>
                 </div>
-                <div class="table-responsive mt-auto">
+                <div class="table-responsive">
                     <table class="table mb-0" id="jadual-gain-lost">
                         <thead>
                             <tr>
@@ -767,71 +633,6 @@
                         <tbody>
                             <tr>
                                 <td colspan="6">Tiada rekod. Helaian Gain &amp; Lost bagi Oktober 2026 kosong.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row" id="kompetensi">
-    <div class="col-12 grid-margin">
-        <div class="card">
-            <div class="card-body">
-                <div class="d-flex align-items-start justify-content-between flex-wrap mb-3">
-                    <div>
-                        <h6 class="card-title mb-1">Kompetensi</h6>
-                        <p class="text-muted mb-0 tx-13">AHK 5, 6, 7 dan 13 diserah pada Jun dan Disember. Oktober bukan bulan serahan, tetapi bacaan terakhir masih Disember 2024. Kitaran Jun 2025 dan Jun 2026 tiada dalam contoh ini.</p>
-                    </div>
-                    <button type="button" class="btn btn-sm btn-outline-primary js-eksport-excel mt-2"
-                        data-jadual="jadual-kompetensi"
-                        data-fail="AHK5-6-7-13-status-kompetensi.xlsx"
-                        data-tajuk="AHK 5, 6, 7 dan 13 · Status kompetensi"
-                        data-tempoh="JKN Kedah · Bacaan terakhir Disember 2024">
-                        <i class="mdi mdi-file-excel"></i> Eksport Excel
-                    </button>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0" id="jadual-kompetensi">
-                        <thead>
-                            <tr>
-                                <th>Borang</th>
-                                <th>Perkara</th>
-                                <th>Bacaan terakhir</th>
-                                <th>Kitaran</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>AHK 5</td>
-                                <td>Jantina, bangsa dan umur</td>
-                                <td>Disember 2024</td>
-                                <td>Jun dan Disember</td>
-                                <td>Luput. Kitaran Jun 2025 dan Jun 2026 tiada.</td>
-                            </tr>
-                            <tr>
-                                <td>AHK 6</td>
-                                <td>Senarai sijil pengkhususan dan pos basik</td>
-                                <td>Disember 2024</td>
-                                <td>Jun dan Disember</td>
-                                <td>Luput. Kitaran Jun 2025 dan Jun 2026 tiada.</td>
-                            </tr>
-                            <tr>
-                                <td>AHK 7</td>
-                                <td>Bilangan jururawat berpengkhususan</td>
-                                <td>Disember 2024</td>
-                                <td>Jun dan Disember</td>
-                                <td>Luput. Kitaran Jun 2025 dan Jun 2026 tiada.</td>
-                            </tr>
-                            <tr>
-                                <td>AHK 13</td>
-                                <td>Ijazah, sarjana dan PhD</td>
-                                <td>Disember 2024</td>
-                                <td>Jun dan Disember</td>
-                                <td>Luput. Kitaran Jun 2025 dan Jun 2026 tiada.</td>
                             </tr>
                         </tbody>
                     </table>

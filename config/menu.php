@@ -91,12 +91,14 @@ return [
         'slug' => 'credentialing',
     ],
     [
-        'label' => 'Sumber Manusia',
-        'ikon' => 'mdi-account-group-outline',
+        'label' => 'Profiling',
+        'ikon' => 'mdi-account-group',
         'anak' => [
-            ['slug' => 'pengambilan-kontrak', 'label' => 'Pengambilan Jururawat Kontrak'],
-            ['slug' => 'status-perkhidmatan', 'label' => 'Status Perkhidmatan'],
-            ['slug' => 'pengumpulan-statistik', 'label' => 'Pengumpulan Statistik'],
+            ['slug' => 'profiling-dashboard', 'label' => 'Dashboard'],
+            ['slug' => 'maklumat-jururawat', 'label' => 'Maklumat Jururawat'],
+            ['slug' => 'senarai-cuti-sakit', 'label' => 'Senarai Jururawat Cuti Sakit'],
+            ['slug' => 'senarai-meninggal-dunia', 'label' => 'Senarai Jururawat Meninggal Dunia'],
+            ['slug' => 'statistik', 'label' => 'Statistik'],
         ],
     ],
     [
