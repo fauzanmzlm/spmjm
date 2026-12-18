@@ -25,7 +25,7 @@
             </div>
         </div>
         <button type="button" class="btn btn-primary mt-3 mt-md-0" data-toggle="modal" data-target="#modal-status">
-            Kemas Kini
+            <i class="mdi mdi-pencil mr-1"></i> Kemas Kini
         </button>
     </div>
 

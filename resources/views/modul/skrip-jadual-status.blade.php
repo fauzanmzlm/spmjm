@@ -7,17 +7,35 @@
 <script src="{{ asset('js/buttons.html5.min.js') }}"></script>
 <script src="{{ asset('js/buttons.print.min.js') }}"></script>
 <style>
-    .dt-toolbar-main,
+    .dt-toolbar-main {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+    }
     .dt-toolbar-main .dataTables_length,
+    .dt-toolbar-main .dataTables_length label {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        width: auto;
+        float: none;
+        margin: 0;
+    }
+    .dt-toolbar-main .dataTables_length select {
+        width: auto;
+        display: inline-block;
+        margin: 0 .35rem;
+    }
     .dt-export-buttons {
         display: inline-flex;
         align-items: center;
         flex-wrap: nowrap;
         width: auto;
         float: none;
-        margin: 0;
+        margin: 0 0 0 8px;
+        gap: 6px;
     }
-    .dt-export-buttons { margin-left: 8px; gap: 6px; }
     .dt-export-buttons .btn {
         width: 32px;
         height: 32px;
@@ -25,6 +43,13 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+    }
+    .dataTables_paginate {
+        text-align: right;
+    }
+    .dataTables_paginate .pagination {
+        justify-content: flex-end;
+        margin-bottom: 0;
     }
     #jadual-status thead > tr > th { position: relative; padding-right: 2.2em; }
     #jadual-status thead > tr > th.sorting:before,

@@ -18,7 +18,7 @@
         <p class="text-muted mb-0">{{ $ayat }}</p>
     </div>
     <button type="button" class="btn btn-primary mt-3 mt-md-0" data-toggle="modal" data-target="#modal-status" data-mod="tambah">
-        Tambah
+        <i class="mdi mdi-plus mr-1"></i> Tambah
     </button>
 </div>
 
