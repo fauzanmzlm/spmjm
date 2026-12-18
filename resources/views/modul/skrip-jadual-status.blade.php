@@ -51,7 +51,7 @@
         justify-content: flex-end;
         margin-bottom: 0;
     }
-    #jadual-status thead > tr > th { position: relative; padding-right: 2.2em; }
+    #jadual-status thead > tr > th:not(:last-child) { position: relative; padding-right: 2.2em; }
     #jadual-status thead > tr > th.sorting:before,
     #jadual-status thead > tr > th.sorting:after,
     #jadual-status thead > tr > th.sorting_asc:before,
@@ -95,7 +95,7 @@
             pageLength: 10,
             lengthMenu: [[5, 10, 15, -1], [5, 10, 15, 'Semua']],
             order: [[1, 'asc']],
-            columnDefs: [{ targets: 0, orderable: false, searchable: false }],
+            columnDefs: [{ targets: [0, -1], orderable: false, searchable: false }],
             buttons: {
                 dom: {
                     container: { tag: 'div', className: 'dt-export-buttons' },
@@ -118,8 +118,34 @@
             });
         }).draw();
 
-        $('#jadual-status tbody').on('click', 'tr.baris-rekod', function () {
+        $('#jadual-status tbody').on('click', 'tr.baris-rekod', function (acara) {
+            if ($(acara.target).closest('.lajur-tindakan').length) {
+                return;
+            }
             window.location = $(this).data('href');
+        });
+        $('#jadual-status tbody').on('click', '.js-hapus', function () {
+            if (!window.confirm('Hapus rekod ini daripada senarai?')) {
+                return;
+            }
+            jadual.row($(this).closest('tr')).remove().draw();
+        });
+        $('#jadual-status tbody').on('click', '.js-kemaskini', function () {
+            var rekod = $(this).data('rekod');
+            $('#tajuk-modal-status').text('Kemas Kini');
+            $('#nama-jururawat').val(rekod.nama || '');
+            $('#no-kp').val(rekod.no_kp || '');
+            $('#gred-jawatan').val(rekod.gred || '');
+            $('#jenis-pendaftaran').val(rekod.jenis || '');
+            $('#keterangan').val(rekod.keterangan || '');
+            if ($('#tempoh').length) {
+                $('#tempoh').val(rekod.tempoh || '');
+                $('#tarikh-mula').val(rekod.mula || '');
+                $('#tarikh-tamat').val(rekod.tamat || '');
+            }
+            if ($('#tarikh-meninggal').length) {
+                $('#tarikh-meninggal').val(rekod.tarikh || '');
+            }
         });
 
         $('#borang-status').on('submit', function (acara) {

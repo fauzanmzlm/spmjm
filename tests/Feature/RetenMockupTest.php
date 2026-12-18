@@ -95,6 +95,9 @@ class RetenMockupTest extends TestCase
             ->assertSee('Nur Aisyah Binti Rahman')
             ->assertSee('Tarikh Mula')
             ->assertSee('Tempoh (Hari)')
+            ->assertSee('Tindakan')
+            ->assertSee('Lihat')
+            ->assertSee('Hapus')
             ->assertDontSee('Tarikh Meninggal')
             ->assertDontSee('Bayangan');
 

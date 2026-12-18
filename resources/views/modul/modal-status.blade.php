@@ -3,6 +3,24 @@
     $praisi = $praisi ?? null;
 @endphp
 
+<style>
+    #modal-status select.form-control {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: linear-gradient(45deg, transparent 50%, #7987a1 50%), linear-gradient(135deg, #7987a1 50%, transparent 50%);
+        background-position: calc(100% - 1.05rem) 50%, calc(100% - 0.7rem) 50%;
+        background-size: 0.35rem 0.35rem, 0.35rem 0.35rem;
+        background-repeat: no-repeat;
+        padding-right: 2rem;
+    }
+    #modal-status .input-group > .form-control {
+        height: auto;
+    }
+    #modal-status .input-group-append .btn {
+        display: inline-flex;
+        align-items: center;
+    }
+</style>
 <div class="modal fade" id="modal-status" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-status" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
@@ -29,9 +47,11 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label for="no-kp">No. KP</label>
-                                <div class="d-flex">
+                                <div class="input-group">
                                     <input type="text" id="no-kp" name="no_kp" class="form-control" value="{{ $praisi['no_kp'] ?? '' }}" autocomplete="off">
-                                    <button type="button" class="btn btn-light ml-2" id="cari-no-kp">Cari</button>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-light" id="cari-no-kp"><i class="mdi mdi-magnify mr-1"></i>Cari</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
