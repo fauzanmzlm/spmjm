@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\LaporanStatistik;
 use App\Support\Menu;
+use App\Support\RekodStatusKesihatan;
 use Illuminate\View\View;
 
 class ModulController extends Controller
@@ -17,6 +18,37 @@ class ModulController extends Controller
         return view('modul.tunjuk', [
             'halaman' => $halaman,
             'laporan' => $slug === 'statistik' ? LaporanStatistik::semua() : [],
+            'rekodStatus' => match ($slug) {
+                'senarai-cuti-sakit' => RekodStatusKesihatan::cuti(),
+                'senarai-meninggal-dunia' => RekodStatusKesihatan::meninggal(),
+                default => [],
+            },
+        ]);
+    }
+
+    public function cuti(string $id): View
+    {
+        $rekod = RekodStatusKesihatan::cutiSatu($id);
+
+        abort_if($rekod === null, 404);
+
+        return view('modul.status-perincian', [
+            'jenis' => 'cuti',
+            'rekod' => $rekod,
+            'senaraiRekod' => RekodStatusKesihatan::cuti(),
+        ]);
+    }
+
+    public function meninggal(string $id): View
+    {
+        $rekod = RekodStatusKesihatan::meninggalSatu($id);
+
+        abort_if($rekod === null, 404);
+
+        return view('modul.status-perincian', [
+            'jenis' => 'meninggal',
+            'rekod' => $rekod,
+            'senaraiRekod' => RekodStatusKesihatan::meninggal(),
         ]);
     }
 

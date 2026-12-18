@@ -7,6 +7,10 @@
         @include('modul.profiling-dashboard')
     @elseif ($halaman['slug'] === 'statistik')
         @include('modul.statistik')
+    @elseif ($halaman['slug'] === 'senarai-cuti-sakit')
+        @include('modul.senarai-status', ['jenis' => 'cuti', 'rekod' => $rekodStatus])
+    @elseif ($halaman['slug'] === 'senarai-meninggal-dunia')
+        @include('modul.senarai-status', ['jenis' => 'meninggal', 'rekod' => $rekodStatus])
     @else
     <div class="dashboard-header d-flex flex-column grid-margin">
         <div class="d-flex align-items-center justify-content-between flex-wrap border-bottom pb-3">

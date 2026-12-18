@@ -78,9 +78,50 @@ class RetenMockupTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('modul.tunjuk', 'senarai-cuti-sakit'))
+            ->get(route('modul.tunjuk', 'maklumat-jururawat'))
             ->assertOk()
             ->assertSee('Belum dibina')
             ->assertDontSee('Hospital Pendang');
+    }
+
+    public function test_cuti_sakit_dan_meninggal_diasingkan(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('modul.tunjuk', 'senarai-cuti-sakit'))
+            ->assertOk()
+            ->assertSee('Senarai Jururawat Cuti Sakit')
+            ->assertSee('Nur Aisyah Binti Rahman')
+            ->assertSee('Tarikh Mula')
+            ->assertSee('Tempoh (Hari)')
+            ->assertDontSee('Tarikh Meninggal')
+            ->assertDontSee('Bayangan');
+
+        $this->actingAs($user)
+            ->get(route('modul.cuti.tunjuk', 'cs-1'))
+            ->assertOk()
+            ->assertSee('Demam dan jangkitan tekak')
+            ->assertSee('Kemas Kini')
+            ->assertDontSee('Tarikh Meninggal');
+
+        $this->actingAs($user)
+            ->get(route('modul.tunjuk', 'senarai-meninggal-dunia'))
+            ->assertOk()
+            ->assertSee('Senarai Jururawat Meninggal Dunia')
+            ->assertSee('Farah Nabila Binti Yusof')
+            ->assertSee('Tarikh Meninggal')
+            ->assertDontSee('Tempoh (Hari)')
+            ->assertDontSee('Bayangan');
+
+        $this->actingAs($user)
+            ->get(route('modul.meninggal.tunjuk', 'md-1'))
+            ->assertOk()
+            ->assertSee('Meninggal dunia di hospital selepas sakit yang berpanjangan.')
+            ->assertDontSee('Tarikh Mula Cuti Sakit');
+
+        $this->actingAs($user)
+            ->get(route('modul.cuti.tunjuk', 'tiada'))
+            ->assertNotFound();
     }
 }
