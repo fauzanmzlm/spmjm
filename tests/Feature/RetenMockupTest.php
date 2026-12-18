@@ -96,6 +96,8 @@ class RetenMockupTest extends TestCase
             ->assertSee('Tarikh Mula')
             ->assertSee('Tempoh (Hari)')
             ->assertSee('Tindakan')
+            ->assertSee('tinymce.min.js', false)
+            ->assertSee("language: 'ms'", false)
             ->assertSee('btn-info', false)
             ->assertSee('btn-warning', false)
             ->assertSee('btn-danger', false)

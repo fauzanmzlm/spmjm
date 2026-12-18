@@ -137,7 +137,7 @@
             $('#no-kp').val(rekod.no_kp || '');
             $('#gred-jawatan').val(rekod.gred || '');
             $('#jenis-pendaftaran').val(rekod.jenis || '');
-            $('#keterangan').val(rekod.keterangan || '');
+            window.isiKeterangan(rekod.keterangan || '');
             if ($('#tempoh').length) {
                 $('#tempoh').val(rekod.tempoh || '');
                 $('#tarikh-mula').val(rekod.mula || '');
@@ -154,6 +154,7 @@
         });
         $('#set-semula').on('click', function () {
             document.getElementById('borang-status').reset();
+            window.isiKeterangan(document.getElementById('keterangan').value);
         });
         $('#cari-no-kp').on('click', function () {
             var contoh = JSON.parse(document.getElementById('contoh-rekod').textContent || '[]');
@@ -169,6 +170,7 @@
         $('#modal-status').on('show.bs.modal', function (acara) {
             if ($(acara.relatedTarget).data('mod') === 'tambah') {
                 document.getElementById('borang-status').reset();
+                window.isiKeterangan(document.getElementById('keterangan').value);
                 $('#tajuk-modal-status').text('Tambah');
             }
         });

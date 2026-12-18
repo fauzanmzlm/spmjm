@@ -74,6 +74,9 @@
         });
         document.getElementById('set-semula').addEventListener('click', function () {
             document.getElementById('borang-status').reset();
+            if (window.isiKeterangan) {
+                window.isiKeterangan(document.getElementById('keterangan').value);
+            }
         });
         document.getElementById('cari-no-kp').addEventListener('click', function () {
             var contoh = JSON.parse(document.getElementById('contoh-rekod').textContent || '[]');

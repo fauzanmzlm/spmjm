@@ -20,6 +20,10 @@
         display: inline-flex;
         align-items: center;
     }
+    .tox-tinymce-aux,
+    .tox-dialog-wrap {
+        z-index: 1600 !important;
+    }
 </style>
 <div class="modal fade" id="modal-status" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-status" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
@@ -117,3 +121,52 @@
 </div>
 
 <script type="application/json" id="contoh-rekod">@json($rekod)</script>
+
+@push('scripts')
+    <script src="{{ asset('js/tinymce/tinymce.min.js') }}"></script>
+    <script>
+        (function () {
+            window.isiKeterangan = function (teks) {
+                var medan = document.getElementById('keterangan');
+                var nilai = teks || '';
+                if (medan) {
+                    medan.value = nilai;
+                }
+                var editor = window.tinymce && window.tinymce.get('keterangan');
+                if (editor) {
+                    editor.setContent(nilai, { format: 'text' });
+                }
+            };
+
+            document.addEventListener('focusin', function (acara) {
+                if (acara.target.closest && acara.target.closest('.tox-tinymce-aux, .tox-dialog')) {
+                    acara.stopPropagation();
+                }
+            }, true);
+
+            var dipasang = false;
+            window.jQuery('#modal-status').on('shown.bs.modal', function () {
+                if (dipasang || !window.tinymce) {
+                    return;
+                }
+                dipasang = true;
+                window.tinymce.init({
+                    selector: '#keterangan',
+                    license_key: 'gpl',
+                    language: 'ms',
+                    language_url: @json(asset('js/tinymce/langs/ms.js')),
+                    base_url: @json(asset('js/tinymce')),
+                    suffix: '.min',
+                    menubar: false,
+                    branding: false,
+                    promotion: false,
+                    statusbar: false,
+                    height: 220,
+                    plugins: 'lists link',
+                    toolbar: 'bold italic underline | bullist numlist | link | undo redo',
+                    content_style: 'body { font-family: Roboto, sans-serif; font-size: 14px; }'
+                });
+            });
+        })();
+    </script>
+@endpush
