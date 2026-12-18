@@ -59,9 +59,9 @@
                                         <td>{{ $baris['tarikh'] }}</td>
                                     @endif
                                     <td class="text-nowrap lajur-tindakan">
-                                        <a class="btn btn-sm btn-light mr-1" href="{{ route($laluanButiran, $baris['id']) }}"><i class="mdi mdi-eye mr-1"></i>Lihat</a>
-                                        <button type="button" class="btn btn-sm btn-light mr-1 js-kemaskini" data-toggle="modal" data-target="#modal-status" data-rekod='@json($baris)'><i class="mdi mdi-pencil mr-1"></i>Kemas Kini</button>
-                                        <button type="button" class="btn btn-sm btn-light js-hapus"><i class="mdi mdi-delete mr-1"></i>Hapus</button>
+                                        <a class="btn btn-sm btn-info mr-1" href="{{ route($laluanButiran, $baris['id']) }}"><i class="mdi mdi-eye mr-1"></i>Lihat</a>
+                                        <button type="button" class="btn btn-sm btn-warning mr-1 js-kemaskini" data-toggle="modal" data-target="#modal-status" data-rekod='@json($baris)'><i class="mdi mdi-pencil mr-1"></i>Kemas Kini</button>
+                                        <button type="button" class="btn btn-sm btn-danger js-hapus"><i class="mdi mdi-delete mr-1"></i>Hapus</button>
                                     </td>
                                 </tr>
                             @endforeach

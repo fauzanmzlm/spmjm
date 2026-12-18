@@ -99,15 +99,15 @@
             buttons: {
                 dom: {
                     container: { tag: 'div', className: 'dt-export-buttons' },
-                    button: { tag: 'button', className: 'btn btn-sm btn-light' },
+                    button: { tag: 'button', className: 'btn btn-sm' },
                     buttonLiner: { tag: 'span' }
                 },
                 buttons: [
-                    { extend: 'copy', text: '<i class="mdi mdi-content-copy"></i>', titleAttr: 'Salin', attr: { 'aria-label': 'Salin' } },
-                    { extend: 'csv', text: '<i class="mdi mdi-file-delimited"></i>', titleAttr: 'CSV', attr: { 'aria-label': 'CSV' } },
-                    { extend: 'excel', text: '<i class="mdi mdi-file-excel"></i>', titleAttr: 'Excel', attr: { 'aria-label': 'Excel' } },
-                    { extend: 'pdf', text: '<i class="mdi mdi-file-pdf-box"></i>', titleAttr: 'PDF', attr: { 'aria-label': 'PDF' }, orientation: 'landscape', pageSize: 'A4' },
-                    { extend: 'print', text: '<i class="mdi mdi-printer"></i>', titleAttr: 'Cetak', attr: { 'aria-label': 'Cetak' } }
+                    { extend: 'copy', className: 'btn-secondary', text: '<i class="mdi mdi-content-copy"></i>', titleAttr: 'Salin', attr: { 'aria-label': 'Salin' } },
+                    { extend: 'csv', className: 'btn-info', text: '<i class="mdi mdi-file-delimited"></i>', titleAttr: 'CSV', attr: { 'aria-label': 'CSV' } },
+                    { extend: 'excel', className: 'btn-success', text: '<i class="mdi mdi-file-excel"></i>', titleAttr: 'Excel', attr: { 'aria-label': 'Excel' } },
+                    { extend: 'pdf', className: 'btn-danger', text: '<i class="mdi mdi-file-pdf-box"></i>', titleAttr: 'PDF', attr: { 'aria-label': 'PDF' }, orientation: 'landscape', pageSize: 'A4' },
+                    { extend: 'print', className: 'btn-primary', text: '<i class="mdi mdi-printer"></i>', titleAttr: 'Cetak', attr: { 'aria-label': 'Cetak' } }
                 ]
             }
         });

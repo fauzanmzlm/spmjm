@@ -50,7 +50,7 @@
                                 <div class="input-group">
                                     <input type="text" id="no-kp" name="no_kp" class="form-control" value="{{ $praisi['no_kp'] ?? '' }}" autocomplete="off">
                                     <div class="input-group-append">
-                                        <button type="button" class="btn btn-light" id="cari-no-kp"><i class="mdi mdi-magnify mr-1"></i>Cari</button>
+                                        <button type="button" class="btn btn-primary" id="cari-no-kp"><i class="mdi mdi-magnify mr-1"></i>Cari</button>
                                     </div>
                                 </div>
                             </div>
@@ -108,7 +108,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" id="set-semula">Set Semula</button>
+                    <button type="button" class="btn btn-secondary" id="set-semula">Set Semula</button>
                     <button type="submit" class="btn btn-primary">Simpan</button>
                 </div>
             </form>
