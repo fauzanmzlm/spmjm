@@ -3,10 +3,10 @@
 @php
     $baharu = $rekod === null;
     $tajuk = $baharu ? 'Pendaftaran Baharu' : 'Kemas Kini';
-    $ikhtisas = $rekod['kelayakan_ikhtisas'] ?? [['kelayakan' => '', 'bidang' => '', 'tarikh' => '']];
-    $akademik = $rekod['kelayakan_akademik'] ?? [['kelayakan' => '', 'tarikh' => '']];
-    $pengalaman = $rekod['pengalaman'] ?? [['dari' => '', 'hingga' => '', 'bidang' => '', 'sebagai' => '']];
-    $majikan = $rekod['majikan'] ?? [['nama' => '', 'mula' => '', 'tamat' => '']];
+    $ikhtisas = data_get($rekod, 'kelayakan_ikhtisas', []);
+    $akademik = data_get($rekod, 'kelayakan_akademik', []);
+    $pengalaman = data_get($rekod, 'pengalaman', []);
+    $majikan = data_get($rekod, 'majikan', []);
     $jumlah = \App\Support\RekodJururawat::jumlahTranskrip();
     $kembali = $baharu
         ? route('modul.tunjuk', 'maklumat-jururawat')
@@ -237,25 +237,20 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="card-title mb-0">Kelayakan Ikhtisas</h6>
-                        <button type="button" class="btn btn-sm btn-primary" data-tambah-baris="jadual-ikhtisas"><i class="mdi mdi-plus"></i></button>
+                        <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#modal-ikhtisas" data-mod="tambah"><i class="mdi mdi-plus mr-1"></i>Tambah</button>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0" id="jadual-ikhtisas">
-                            <thead><tr><th>Bil</th><th>Kelayakan</th><th>Bidang</th><th>Tarikh Kelayakan</th></tr></thead>
+                        <table class="table table-hover mb-0 jadual-borang" id="jadual-ikhtisas">
+                            <thead><tr><th>Bil</th><th>Kelayakan</th><th>Bidang</th><th>Tarikh Kelayakan</th><th>Tindakan</th></tr></thead>
                             <tbody>
                                 @foreach ($ikhtisas as $baris)
+                                    @continue($baris['kelayakan'] === '' && $baris['bidang'] === '' && $baris['tarikh'] === '')
                                     <tr>
-                                        <td class="nombor-baris align-middle">{{ $loop->iteration }}.</td>
-                                        <td>
-                                            <select name="ikhtisas_kelayakan[]" class="form-control">
-                                                <option value="">Pilih</option>
-                                                @foreach (\App\Support\RekodJururawat::kelayakanIkhtisas() as $pilihan)
-                                                    <option value="{{ $pilihan }}" @selected($baris['kelayakan'] === $pilihan)>{{ $pilihan }}</option>
-                                                @endforeach
-                                            </select>
-                                        </td>
-                                        <td><input type="text" name="ikhtisas_bidang[]" class="form-control" value="{{ $baris['bidang'] }}"></td>
-                                        <td><input type="text" name="ikhtisas_tarikh[]" class="form-control" value="{{ $baris['tarikh'] }}"></td>
+                                        <td></td>
+                                        <td>{{ $baris['kelayakan'] }}</td>
+                                        <td>{{ $baris['bidang'] }}</td>
+                                        <td>{{ $baris['tarikh'] }}</td>
+                                        <td class="text-nowrap">@include('modul.separa.tindakan-baris')</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -270,20 +265,24 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h6 class="card-title mb-0">Kelayakan Akademik</h6>
-                                <button type="button" class="btn btn-sm btn-primary" data-tambah-baris="jadual-akademik"><i class="mdi mdi-plus"></i></button>
+                                <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#modal-akademik" data-mod="tambah"><i class="mdi mdi-plus mr-1"></i>Tambah</button>
                             </div>
-                            <table class="table table-sm mb-0" id="jadual-akademik">
-                                <thead><tr><th>Bil</th><th>Kelayakan</th><th>Tarikh Kelayakan</th></tr></thead>
-                                <tbody>
-                                    @foreach ($akademik as $baris)
-                                        <tr>
-                                            <td class="nombor-baris align-middle">{{ $loop->iteration }}.</td>
-                                            <td><input type="text" name="akademik_kelayakan[]" class="form-control" value="{{ $baris['kelayakan'] }}"></td>
-                                            <td><input type="text" name="akademik_tarikh[]" class="form-control" value="{{ $baris['tarikh'] }}"></td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0 jadual-borang" id="jadual-akademik">
+                                    <thead><tr><th>Bil</th><th>Kelayakan</th><th>Tarikh Kelayakan</th><th>Tindakan</th></tr></thead>
+                                    <tbody>
+                                        @foreach ($akademik as $baris)
+                                            @continue($baris['kelayakan'] === '' && $baris['tarikh'] === '')
+                                            <tr>
+                                                <td></td>
+                                                <td>{{ $baris['kelayakan'] }}</td>
+                                                <td>{{ $baris['tarikh'] }}</td>
+                                                <td class="text-nowrap">@include('modul.separa.tindakan-baris')</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -292,19 +291,21 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h6 class="card-title mb-0">Pengalaman Bekerja</h6>
-                                <button type="button" class="btn btn-sm btn-primary" data-tambah-baris="jadual-pengalaman"><i class="mdi mdi-plus"></i></button>
+                                <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#modal-pengalaman" data-mod="tambah"><i class="mdi mdi-plus mr-1"></i>Tambah</button>
                             </div>
                             <div class="table-responsive">
-                                <table class="table table-sm mb-0" id="jadual-pengalaman">
-                                    <thead><tr><th>Bil</th><th>Dari</th><th>Hingga</th><th>Bidang</th><th>Sebagai</th></tr></thead>
+                                <table class="table table-hover mb-0 jadual-borang" id="jadual-pengalaman">
+                                    <thead><tr><th>Bil</th><th>Dari</th><th>Hingga</th><th>Bidang</th><th>Sebagai</th><th>Tindakan</th></tr></thead>
                                     <tbody>
                                         @foreach ($pengalaman as $baris)
+                                            @continue($baris['dari'] === '' && $baris['hingga'] === '' && $baris['bidang'] === '' && $baris['sebagai'] === '')
                                             <tr>
-                                                <td class="nombor-baris align-middle">{{ $loop->iteration }}.</td>
-                                                <td><input type="text" name="pengalaman_dari[]" class="form-control" value="{{ $baris['dari'] }}"></td>
-                                                <td><input type="text" name="pengalaman_hingga[]" class="form-control" value="{{ $baris['hingga'] }}"></td>
-                                                <td><input type="text" name="pengalaman_bidang[]" class="form-control" value="{{ $baris['bidang'] }}"></td>
-                                                <td><input type="text" name="pengalaman_sebagai[]" class="form-control" value="{{ $baris['sebagai'] }}"></td>
+                                                <td></td>
+                                                <td>{{ $baris['dari'] }}</td>
+                                                <td>{{ $baris['hingga'] }}</td>
+                                                <td>{{ $baris['bidang'] }}</td>
+                                                <td>{{ $baris['sebagai'] }}</td>
+                                                <td class="text-nowrap">@include('modul.separa.tindakan-baris')</td>
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -318,16 +319,17 @@
             <div class="card grid-margin">
                 <div class="card-body">
                     <h6 class="card-title">Latihan Transkrip</h6>
-                    <div class="table-responsive" style="max-height: 360px;">
-                        <table class="table table-sm mb-3">
-                            <thead><tr><th>Bil</th><th>Latihan</th><th>Masa LJM</th><th>Masa Catit</th></tr></thead>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-3 jadual-borang" id="jadual-transkrip">
+                            <thead><tr><th>Bil</th><th>Latihan</th><th>Masa LJM</th><th>Masa Catit</th><th>Tindakan</th></tr></thead>
                             <tbody>
                                 @foreach (\App\Support\RekodJururawat::transkrip() as $baris)
                                     <tr>
-                                        <td>{{ $loop->iteration }}</td>
+                                        <td></td>
                                         <td>{{ $baris['nama'] }}</td>
-                                        <td style="width: 8rem;"><input type="text" class="form-control" name="masa_ljm[]" value="{{ $baharu ? '' : $baris['masa'].' '.$baris['unit'] }}"></td>
-                                        <td style="width: 8rem;"><input type="text" class="form-control" name="masa_catit[]"></td>
+                                        <td>{{ $baharu ? '' : $baris['masa'].' '.$baris['unit'] }}</td>
+                                        <td></td>
+                                        <td class="text-nowrap">@include('modul.separa.tindakan-baris', ['hapus' => false])</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -354,18 +356,20 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="card-title mb-0">Majikan</h6>
-                        <button type="button" class="btn btn-sm btn-primary" data-tambah-baris="jadual-majikan"><i class="mdi mdi-plus"></i></button>
+                        <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#modal-majikan" data-mod="tambah"><i class="mdi mdi-plus mr-1"></i>Tambah</button>
                     </div>
                     <div class="table-responsive">
-                        <table class="table table-sm mb-0" id="jadual-majikan">
-                            <thead><tr><th>Bil</th><th>Majikan</th><th>Tempoh Sah Laku</th><th>Tarikh Tamat</th></tr></thead>
+                        <table class="table table-hover mb-0 jadual-borang" id="jadual-majikan">
+                            <thead><tr><th>Bil</th><th>Majikan</th><th>Tempoh Sah Laku</th><th>Tarikh Tamat</th><th>Tindakan</th></tr></thead>
                             <tbody>
                                 @foreach ($majikan as $baris)
+                                    @continue($baris['nama'] === '' && $baris['mula'] === '' && $baris['tamat'] === '')
                                     <tr>
-                                        <td class="nombor-baris align-middle">{{ $loop->iteration }}.</td>
-                                        <td><input type="text" name="majikan_nama[]" class="form-control" value="{{ $baris['nama'] }}"></td>
-                                        <td><input type="text" name="majikan_mula[]" class="form-control" value="{{ $baris['mula'] }}"></td>
-                                        <td><input type="text" name="majikan_tamat[]" class="form-control" value="{{ $baris['tamat'] }}"></td>
+                                        <td></td>
+                                        <td>{{ $baris['nama'] }}</td>
+                                        <td>{{ $baris['mula'] }}</td>
+                                        <td>{{ $baris['tamat'] }}</td>
+                                        <td class="text-nowrap">@include('modul.separa.tindakan-baris')</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -419,38 +423,160 @@
                 <button type="submit" class="btn btn-primary">Simpan</button>
             </div>
         </form>
+
+        <div class="modal fade" id="modal-ikhtisas" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-ikhtisas" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form class="modal-content" id="borang-ikhtisas">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tajuk-modal-ikhtisas">Tambah</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="ikhtisas-kelayakan">Kelayakan</label>
+                            <select id="ikhtisas-kelayakan" class="form-control">
+                                <option value="">Pilih</option>
+                                @foreach (\App\Support\RekodJururawat::kelayakanIkhtisas() as $pilihan)
+                                    <option value="{{ $pilihan }}">{{ $pilihan }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ikhtisas-bidang">Bidang</label>
+                            <input type="text" id="ikhtisas-bidang" class="form-control">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="ikhtisas-tarikh">Tarikh Kelayakan</label>
+                            <input type="text" id="ikhtisas-tarikh" class="form-control" placeholder="dd/MM/yyyy">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modal-akademik" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-akademik" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form class="modal-content" id="borang-akademik">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tajuk-modal-akademik">Tambah</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="akademik-kelayakan">Kelayakan</label>
+                            <input type="text" id="akademik-kelayakan" class="form-control">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="akademik-tarikh">Tarikh Kelayakan</label>
+                            <input type="text" id="akademik-tarikh" class="form-control">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modal-pengalaman" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-pengalaman" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form class="modal-content" id="borang-pengalaman">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tajuk-modal-pengalaman">Tambah</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label for="pengalaman-dari">Dari</label>
+                                <input type="text" id="pengalaman-dari" class="form-control" placeholder="dd/MM/yyyy">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label for="pengalaman-hingga">Hingga</label>
+                                <input type="text" id="pengalaman-hingga" class="form-control" placeholder="dd/MM/yyyy">
+                            </div>
+                            <div class="col-md-6 form-group mb-md-0">
+                                <label for="pengalaman-bidang">Bidang</label>
+                                <input type="text" id="pengalaman-bidang" class="form-control">
+                            </div>
+                            <div class="col-md-6 form-group mb-0">
+                                <label for="pengalaman-sebagai">Sebagai</label>
+                                <input type="text" id="pengalaman-sebagai" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modal-majikan" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-majikan" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form class="modal-content" id="borang-majikan">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tajuk-modal-majikan">Tambah</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="majikan-nama">Majikan</label>
+                            <input type="text" id="majikan-nama" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label for="majikan-mula">Tempoh Sah Laku</label>
+                            <input type="text" id="majikan-mula" class="form-control" placeholder="dd/MM/yyyy">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="majikan-tamat">Tarikh Tamat</label>
+                            <input type="text" id="majikan-tamat" class="form-control" placeholder="dd/MM/yyyy">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="modal fade" id="modal-transkrip" tabindex="-1" role="dialog" aria-labelledby="tajuk-modal-transkrip" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <form class="modal-content" id="borang-transkrip">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tajuk-modal-transkrip">Kemas Kini</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="font-weight-bold" id="transkrip-subjek"></p>
+                        <div class="form-group">
+                            <label for="transkrip-ljm">Masa LJM</label>
+                            <input type="text" id="transkrip-ljm" class="form-control">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="transkrip-catit">Masa Catit</label>
+                            <input type="text" id="transkrip-catit" class="form-control">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <script type="application/json" id="contoh-jururawat">@json($contohKp)</script>
 @endsection
 
 @push('scripts')
-    <script>
-        document.getElementById('borang-jururawat').addEventListener('submit', function (acara) {
-            acara.preventDefault();
-            window.location = @json($kembali);
-        });
-        document.getElementById('semak-no-kp').addEventListener('click', function () {
-            var contoh = JSON.parse(document.getElementById('contoh-jururawat').textContent || '[]');
-            var nombor = document.getElementById('no_kp').value.trim();
-            var padanan = contoh.find(function (rekod) { return rekod.no_kp === nombor; });
-            if (!padanan) {
-                return;
-            }
-            document.getElementById('nama').value = padanan.nama;
-        });
-        document.querySelectorAll('[data-tambah-baris]').forEach(function (butang) {
-            butang.addEventListener('click', function () {
-                var badan = document.querySelector('#' + butang.getAttribute('data-tambah-baris') + ' tbody');
-                var salinan = badan.querySelector('tr').cloneNode(true);
-                salinan.querySelectorAll('input, select, textarea').forEach(function (medan) {
-                    medan.value = '';
-                });
-                badan.appendChild(salinan);
-                badan.querySelectorAll('.nombor-baris').forEach(function (sel, indeks) {
-                    sel.textContent = (indeks + 1) + '.';
-                });
-            });
-        });
-    </script>
+    @include('modul.skrip-jadual-borang')
 @endpush

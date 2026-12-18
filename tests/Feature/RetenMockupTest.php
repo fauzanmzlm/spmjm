@@ -117,7 +117,10 @@ class RetenMockupTest extends TestCase
             ->get(route('modul.jururawat.kemaskini', 'jr-1'))
             ->assertOk()
             ->assertSee('Siti Mariam Binti Hassan')
-            ->assertSee('Kelayakan Ikhtisas');
+            ->assertSee('Kelayakan Ikhtisas')
+            ->assertSee('modal-ikhtisas', false)
+            ->assertSee('js-hapus-baris', false)
+            ->assertDontSee('ikhtisas_kelayakan', false);
 
         $this->actingAs($user)
             ->get(route('modul.jururawat.apc', ['jr-1', 'apc-2026']))
