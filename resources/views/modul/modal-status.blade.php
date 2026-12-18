@@ -13,12 +13,20 @@
         background-repeat: no-repeat;
         padding-right: 2rem;
     }
-    #modal-status .input-group > .form-control {
-        height: auto;
+    #modal-status .input-group {
+        flex-wrap: nowrap;
+        height: 2.375rem;
+    }
+    #modal-status .input-group > .form-control,
+    #modal-status .input-group-append,
+    #modal-status .input-group-append .btn {
+        height: 2.375rem;
     }
     #modal-status .input-group-append .btn {
         display: inline-flex;
         align-items: center;
+        padding-top: 0;
+        padding-bottom: 0;
     }
     .tox-tinymce-aux,
     .tox-dialog-wrap {
