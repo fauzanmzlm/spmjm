@@ -46,23 +46,15 @@
         <div>
             <div class="d-flex align-items-center flex-wrap mb-2">
                 <h4 class="mb-0 font-weight-bold">Dashboard</h4>
-                <span class="badge badge-warning reten-lencana ml-2">Bayangan</span>
                 <div class="d-none d-md-flex ml-3">
                     <p class="text-muted mb-0 tx-13">Profiling</p>
                     <i class="mdi mdi-chevron-right text-muted"></i>
                     <p class="text-muted mb-0 tx-13">Dashboard</p>
                 </div>
             </div>
-            <p class="text-muted mb-2">Reten anggota kejururawatan · JKN Kedah · Oktober 2026</p>
             <p class="mb-0 tx-13 text-muted" style="max-width: 46rem;">
-                Bayangan skrin yang akan ada pada sistem sebenar. Angka di bawah ialah contoh satu negeri dan satu tempoh, diambil daripada buku kerja reten. Ini bukan bacaan rasmi semasa.
+                Ringkasan modul Profiling. Setiap blok di bawah ialah satu statistik. Blok baharu boleh ditambah di sini tanpa menukar kepala halaman.
             </p>
-        </div>
-        <div class="mt-3 mt-md-0 text-md-right">
-            <p class="mb-1 tx-13"><span class="text-muted">Disediakan</span> Wan Shafina binti Wan Hussin</p>
-            <p class="mb-1 tx-13 text-muted">Penyelia Jururawat Negeri U9</p>
-            <p class="mb-1 tx-13"><span class="text-muted">Disemak</span> Zaitun binti Abdul Wahab</p>
-            <p class="mb-0 tx-13 text-muted">Ketua Penyelia Jururawat Negeri U12</p>
         </div>
     </div>
     <div class="mb-3">
@@ -86,8 +78,8 @@
 
 <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
     <div>
-        <h5 class="mb-1 font-weight-bold">Ringkasan pengisian</h5>
-        <p class="text-muted mb-0 tx-13">AHK 2 · Oktober 2026 · JKN, perubatan dan kesihatan awam</p>
+        <h5 class="mb-1 font-weight-bold">Ringkasan Pengisian</h5>
+        <p class="text-muted mb-0 tx-13">AHK 2 · Oktober 2026 · JKN, perubatan dan kesihatan awam. Disediakan oleh Wan Shafina binti Wan Hussin. Disemak oleh Zaitun binti Abdul Wahab.</p>
     </div>
     <button type="button" class="btn btn-sm btn-outline-primary js-eksport-excel mt-2"
         data-jadual="jadual-ahk2"
@@ -153,7 +145,7 @@
     <div class="col-12 grid-margin">
         <div class="card">
             <div class="card-body">
-                <h6 class="card-title mb-3">Pecahan kategori</h6>
+                <h6 class="card-title mb-3">Pecahan Kategori</h6>
                 <div class="table-responsive">
                     <table class="table table-hover mb-0" id="jadual-ahk2">
                         <thead>
@@ -162,9 +154,9 @@
                                 <th class="text-right">Jawatan</th>
                                 <th class="text-right">Isi</th>
                                 <th class="text-right">Kosong</th>
-                                <th>Kadar pengisian</th>
-                                <th class="text-right">Kosong perubatan</th>
-                                <th class="text-right">Kosong kesihatan awam</th>
+                                <th>Kadar Pengisian</th>
+                                <th class="text-right">Kosong Perubatan</th>
+                                <th class="text-right">Kosong Kesihatan Awam</th>
                                 <th class="text-right">Kosong JKN</th>
                             </tr>
                         </thead>
@@ -231,7 +223,7 @@
 
 <div class="d-flex align-items-center justify-content-between flex-wrap mb-3" id="kekuatan">
     <div>
-        <h5 class="mb-1 font-weight-bold">Kekuatan mengikut fasiliti</h5>
+        <h5 class="mb-1 font-weight-bold">Kekuatan Mengikut Fasiliti</h5>
         <p class="text-muted mb-0 tx-13">AHK 3 · September 2026 · suku terkini sebelum Oktober, bukan serahan lewat</p>
     </div>
 </div>
@@ -259,14 +251,14 @@
                             <tr>
                                 <th>Hospital</th>
                                 <th>Kategori</th>
-                                <th class="text-right">Jawatan jururawat</th>
+                                <th class="text-right">Jawatan Jururawat</th>
                                 <th class="text-right">Isi</th>
                                 <th class="text-right">Kosong</th>
-                                <th>Kadar kosong</th>
+                                <th>Kadar Kosong</th>
                                 <th class="text-right">Jawatan JM</th>
                                 <th class="text-right">Isi JM</th>
                                 <th class="text-right">Kosong JM</th>
-                                <th>Penolong jururawat</th>
+                                <th>Penolong Jururawat</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -359,7 +351,7 @@
             <div class="card-body">
                 <div class="d-flex align-items-start justify-content-between flex-wrap mb-3">
                     <div>
-                        <h6 class="card-title mb-1">Pejabat kesihatan daerah</h6>
+                        <h6 class="card-title mb-1">Pejabat Kesihatan Daerah</h6>
                         <p class="text-muted mb-0 tx-13">Disusun mengikut jawatan jururawat yang kosong.</p>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary js-eksport-excel mt-2"
@@ -375,16 +367,16 @@
                         <thead>
                             <tr>
                                 <th>Daerah</th>
-                                <th class="text-right">Jawatan jururawat</th>
+                                <th class="text-right">Jawatan Jururawat</th>
                                 <th class="text-right">Isi</th>
                                 <th class="text-right">Kosong</th>
-                                <th>Kadar kosong</th>
+                                <th>Kadar Kosong</th>
                                 <th class="text-right">Jawatan JM</th>
                                 <th class="text-right">Isi JM</th>
                                 <th class="text-right">Kosong JM</th>
-                                <th class="text-right">Jawatan penolong</th>
-                                <th class="text-right">Isi penolong</th>
-                                <th class="text-right">Kosong penolong</th>
+                                <th class="text-right">Jawatan Penolong</th>
+                                <th class="text-right">Isi Penolong</th>
+                                <th class="text-right">Kosong Penolong</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -493,7 +485,7 @@
             <div class="card-body">
                 <div class="d-flex align-items-start justify-content-between flex-wrap mb-3">
                     <div>
-                        <h6 class="card-title mb-1">Jururawat kanan U41, U42 dan U44</h6>
+                        <h6 class="card-title mb-1">Jururawat Kanan U41, U42 Dan U44</h6>
                         <p class="text-muted mb-0 tx-13">AHK 4 · Oktober 2026. Disusun mengikut kadar kosong, bukan saiz hospital. Jumlah negeri: 17 kosong.</p>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary js-eksport-excel mt-2"
@@ -512,7 +504,7 @@
                                 <th class="text-right">Jawatan</th>
                                 <th class="text-right">Isi</th>
                                 <th class="text-right">Kosong</th>
-                                <th>Kadar kosong</th>
+                                <th>Kadar Kosong</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -624,7 +616,7 @@
                             <tr>
                                 <th>Bil</th>
                                 <th>Nama</th>
-                                <th>Jawatan / gred</th>
+                                <th>Jawatan / Gred</th>
                                 <th>Pergerakan</th>
                                 <th>Tarikh</th>
                                 <th>Tempat</th>
