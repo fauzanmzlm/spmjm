@@ -3,6 +3,9 @@
 @section('title', $halaman['label'].' · SPMJM')
 
 @section('content')
+    @if ($halaman['slug'] === 'pengumpulan-statistik')
+        @include('modul.pengumpulan-statistik')
+    @else
     <div class="dashboard-header d-flex flex-column grid-margin">
         <div class="d-flex align-items-center justify-content-between flex-wrap border-bottom pb-3">
             <div class="d-flex align-items-center">
@@ -27,4 +30,5 @@
             </div>
         </div>
     </div>
+    @endif
 @endsection
