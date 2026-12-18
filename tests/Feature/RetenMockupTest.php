@@ -78,10 +78,61 @@ class RetenMockupTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get(route('modul.tunjuk', 'maklumat-jururawat'))
+            ->get(route('modul.tunjuk', 'pendaftaran-pengguna'))
             ->assertOk()
             ->assertSee('Belum dibina')
             ->assertDontSee('Hospital Pendang');
+    }
+
+    public function test_maklumat_jururawat_ada_senarai_butiran_dan_apc(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('modul.tunjuk', 'maklumat-jururawat'))
+            ->assertOk()
+            ->assertSee('Maklumat Jururawat')
+            ->assertSee('Siti Mariam Binti Hassan')
+            ->assertSee('No. Pendaftaran')
+            ->assertSee('Tindakan')
+            ->assertDontSee('Belum dibina')
+            ->assertDontSee('750108045220')
+            ->assertDontSee('norshidah.is@moh.gov.my');
+
+        $this->actingAs($user)
+            ->get(route('modul.jururawat.tunjuk', 'jr-1'))
+            ->assertOk()
+            ->assertSee('Maklumat Latihan')
+            ->assertSee('HS-Anatomy, Physiology & Biochemistry')
+            ->assertSee('Semak')
+            ->assertDontSee('750108045220');
+
+        $this->actingAs($user)
+            ->get(route('modul.jururawat.baharu'))
+            ->assertOk()
+            ->assertSee('Pendaftaran Baharu')
+            ->assertSee('No. KP / Tentera / Pasport');
+
+        $this->actingAs($user)
+            ->get(route('modul.jururawat.kemaskini', 'jr-1'))
+            ->assertOk()
+            ->assertSee('Siti Mariam Binti Hassan')
+            ->assertSee('Kelayakan Ikhtisas');
+
+        $this->actingAs($user)
+            ->get(route('modul.jururawat.apc', ['jr-1', 'apc-2026']))
+            ->assertOk()
+            ->assertSee('Kebidanan I')
+            ->assertSee('Simpan & Pilih', false)
+            ->assertSee('Hospital Sultanah Bahiyah');
+
+        $this->actingAs($user)
+            ->get(route('modul.jururawat.tunjuk', 'tiada'))
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->get(route('modul.jururawat.apc', ['jr-1', 'tiada']))
+            ->assertNotFound();
     }
 
     public function test_cuti_sakit_dan_meninggal_diasingkan(): void

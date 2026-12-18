@@ -11,6 +11,8 @@
         @include('modul.senarai-status', ['jenis' => 'cuti', 'rekod' => $rekodStatus])
     @elseif ($halaman['slug'] === 'senarai-meninggal-dunia')
         @include('modul.senarai-status', ['jenis' => 'meninggal', 'rekod' => $rekodStatus])
+    @elseif ($halaman['slug'] === 'maklumat-jururawat')
+        @include('modul.senarai-jururawat', ['rekod' => $jururawat])
     @else
     <div class="dashboard-header d-flex flex-column grid-margin">
         <div class="d-flex align-items-center justify-content-between flex-wrap border-bottom pb-3">

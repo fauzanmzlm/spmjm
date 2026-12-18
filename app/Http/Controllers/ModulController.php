@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\LaporanStatistik;
 use App\Support\Menu;
+use App\Support\RekodJururawat;
 use App\Support\RekodStatusKesihatan;
 use Illuminate\View\View;
 
@@ -23,7 +24,40 @@ class ModulController extends Controller
                 'senarai-meninggal-dunia' => RekodStatusKesihatan::meninggal(),
                 default => [],
             },
+            'jururawat' => $slug === 'maklumat-jururawat' ? RekodJururawat::semua() : [],
         ]);
+    }
+
+    public function jururawat(string $id): View
+    {
+        $rekod = RekodJururawat::cari($id);
+
+        abort_if($rekod === null, 404);
+
+        return view('modul.jururawat-perincian', ['rekod' => $rekod]);
+    }
+
+    public function jururawatBaharu(): View
+    {
+        return view('modul.jururawat-borang', ['rekod' => null]);
+    }
+
+    public function jururawatKemaskini(string $id): View
+    {
+        $rekod = RekodJururawat::cari($id);
+
+        abort_if($rekod === null, 404);
+
+        return view('modul.jururawat-borang', ['rekod' => $rekod]);
+    }
+
+    public function jururawatApc(string $id, string $apc): View
+    {
+        $padanan = RekodJururawat::apc($id, $apc);
+
+        abort_if($padanan === null, 404);
+
+        return view('modul.jururawat-apc', $padanan);
     }
 
     public function cuti(string $id): View
