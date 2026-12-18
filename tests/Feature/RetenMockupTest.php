@@ -28,24 +28,49 @@ class RetenMockupTest extends TestCase
             ->assertDontSee('Sumber Manusia')
             ->assertDontSee('710423025792');
 
-        $this->actingAs($user)
-            ->get(route('modul.tunjuk', 'statistik'))
-            ->assertOk()
+        $senarai = $this->actingAs($user)
+            ->get(route('modul.tunjuk', 'statistik'));
+
+        $senarai->assertOk()
             ->assertSee('Profiling')
-            ->assertSee('Tamat perkhidmatan')
-            ->assertSee('Jantina, bangsa dan umur')
-            ->assertSee('Senarai kelayakan')
-            ->assertSee('Bilangan kursus pengkhususan')
-            ->assertSee('Bilangan ijazah, sarjana dan PhD')
-            ->assertSee('Kedudukan Anggota Kejururawatan Mengikut Jantina, Bangsa Dan Umur')
+            ->assertSee('Jururawat yang bersara, letak jawatan, dibuang kerja dan meninggal dunia')
+            ->assertSee('Kedudukan mengikut jantina, bangsa dan umur')
+            ->assertSee('Senarai sijil pengkhususan, pos basik dan diploma lanjutan')
+            ->assertSee('Bilangan jururawat mengikut kursus pengkhususan')
+            ->assertSee('Bilangan jururawat berijazah, sarjana dan PhD')
+            ->assertSee('AHK 1')
+            ->assertSee('Setiap bulan')
+            ->assertDontSee('Norkhomisah binti Che Sa')
+            ->assertDontSee('Bayangan')
+            ->assertDontSee('bayangan')
+            ->assertDontSee('710423025792');
+
+        $this->actingAs($user)
+            ->get(route('modul.statistik.tunjuk', 'ahk-1'))
+            ->assertOk()
+            ->assertSee('Semua statistik')
+            ->assertSee('Jururawat yang bersara, letak jawatan, dibuang kerja dan meninggal dunia')
             ->assertSee('Norkhomisah binti Che Sa')
-            ->assertSee('AHK1-keluar-oktober-2026.xlsx')
-            ->assertSee('AHK5-jantina-bangsa-umur.xlsx')
-            ->assertSee('Disember 2024')
+            ->assertSee('AHK1-tamat-perkhidmatan-oktober-2026.xlsx')
+            ->assertSee('Oktober 2026')
+            ->assertDontSee('Bayangan')
+            ->assertDontSee('bayangan')
             ->assertDontSee('710423025792')
             ->assertDontSee('01110930394')
-            ->assertDontSee('Kuala Kangkung')
-            ->assertDontSee('Sumber Manusia');
+            ->assertDontSee('Kuala Kangkung');
+
+        $this->actingAs($user)
+            ->get(route('modul.statistik.tunjuk', 'ahk-5'))
+            ->assertOk()
+            ->assertSee('Kedudukan mengikut jantina, bangsa dan umur')
+            ->assertSee('Disember 2024')
+            ->assertSee('Tiada bacaan semasa')
+            ->assertDontSee('Norkhomisah binti Che Sa')
+            ->assertDontSee('Bayangan');
+
+        $this->actingAs($user)
+            ->get(route('modul.statistik.tunjuk', 'tiada'))
+            ->assertNotFound();
     }
 
     public function test_modul_lain_kekal_placeholder(): void
