@@ -21,6 +21,7 @@ use App\Models\NurseQualification;
 use App\Models\NurseSickLeave;
 use App\Models\QualificationLevel;
 use App\Models\Specialization;
+use App\Models\State;
 use App\Models\TrainingType;
 use App\Models\User;
 use App\Models\Ward;
@@ -69,11 +70,18 @@ class DatabaseSeeder extends Seeder
             NursingGradeCatalog::grade('JURURAWAT', 'U7'),
         ]);
 
+        $states = State::query()->get()->keyBy('code');
+
         $facility = Facility::query()->create([
             'code' => 'HKL',
             'name' => 'Hospital Kuala Lumpur',
-            'state' => 'W.P. Kuala Lumpur',
+            'state_id' => $states['KUL']->id,
+            'type' => 'hospital',
+            'sector' => 'perubatan',
+            'hospital_category' => 'hospital_negeri',
         ]);
+
+        $this->seedKedahFacilities($states['KDH']);
 
         $icu = Ward::query()->create(['facility_id' => $facility->id, 'code' => 'ICU', 'name' => 'Unit Rawatan Rapi']);
         $ot = Ward::query()->create(['facility_id' => $facility->id, 'code' => 'OT', 'name' => 'Dewan Bedah']);
@@ -255,6 +263,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Matron ICU', 'email' => 'matron@profiling.demo', 'role' => 'matron', 'ward_id' => $icu->id],
             ['name' => 'Pegawai HR', 'email' => 'hr@profiling.demo', 'role' => 'hr'],
             ['name' => 'Juruaudit', 'email' => 'auditor@profiling.demo', 'role' => 'auditor'],
+            ['name' => 'Pegawai HR JKN Kedah', 'email' => 'hr.kedah@profiling.demo', 'role' => 'hr', 'state_id' => $states['KDH']->id],
         ];
 
         foreach ($users as $row) {
@@ -278,6 +287,17 @@ class DatabaseSeeder extends Seeder
         foreach ($nurses as $nurse) {
             $nurse->refreshCompleteness();
         }
+    }
+
+    /**
+     * Demo hierarchy for one state: the JKN, a hospital, and a PKD with a clinic under it.
+     */
+    private function seedKedahFacilities(State $kedah): void
+    {
+        Facility::query()->create(['code' => 'JKNKDH', 'name' => 'JKN Kedah (Pengurusan)', 'state_id' => $kedah->id, 'type' => 'jkn', 'sector' => 'pengurusan']);
+        Facility::query()->create(['code' => 'HSB', 'name' => 'Hospital Sultanah Bahiyah', 'state_id' => $kedah->id, 'type' => 'hospital', 'sector' => 'perubatan', 'hospital_category' => 'pakar_major']);
+        $pkd = Facility::query()->create(['code' => 'PKDKS', 'name' => 'PKD Kota Setar', 'state_id' => $kedah->id, 'type' => 'pkd', 'sector' => 'kesihatan_awam']);
+        Facility::query()->create(['code' => 'KKBAS', 'name' => 'Klinik Kesihatan Bandar Alor Setar', 'state_id' => $kedah->id, 'parent_id' => $pkd->id, 'type' => 'klinik_kesihatan', 'sector' => 'kesihatan_awam']);
     }
 
     /**

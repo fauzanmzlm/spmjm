@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Filament\Pages\DashboardProfiling;
 use App\Filament\Pages\Kelengkapan;
+use App\Filament\Pages\KualitiData;
 use App\Filament\Pages\Laporan;
 use App\Filament\Pages\ModulBelumDibina;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
@@ -112,6 +113,7 @@ class SpmjmMenu
             'profiling-dashboard' => DashboardProfiling::getUrl(),
             'nurses' => NurseResource::getUrl(),
             'kelengkapan' => Kelengkapan::getUrl(),
+            'kualiti-data' => KualitiData::getUrl(),
             'approval-requests' => ApprovalRequestResource::getUrl(),
             'document-types' => DocumentTypeResource::getUrl(),
             'document-checklists' => DocumentChecklistResource::getUrl(),

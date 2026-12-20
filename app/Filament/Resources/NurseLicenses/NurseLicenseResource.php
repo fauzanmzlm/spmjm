@@ -58,6 +58,8 @@ class NurseLicenseResource extends Resource
         $user = auth()->user();
         if ($user?->isRole('matron')) {
             $query->whereHas('nurse', fn (Builder $nurse) => $nurse->where('ward_id', $user->ward_id));
+        } elseif ($user?->isRole('hr', 'auditor', 'admin') && $user->regionLevel() !== 'kebangsaan') {
+            $query->whereHas('nurse', fn (Builder $nurse): Builder => AccessScope::withinRegion($nurse, $user));
         }
 
         return $query;

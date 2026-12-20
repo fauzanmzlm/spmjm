@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'role', 'nurse_id', 'ward_id'])]
+#[Fillable(['name', 'email', 'password', 'role', 'nurse_id', 'ward_id', 'state_id', 'facility_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -41,6 +41,37 @@ class User extends Authenticatable implements FilamentUser
     public function ward(): BelongsTo
     {
         return $this->belongsTo(Ward::class);
+    }
+
+    public function state(): BelongsTo
+    {
+        return $this->belongsTo(State::class);
+    }
+
+    public function facility(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class);
+    }
+
+    /**
+     * Geographic level the user works at: a facility (and its sub-facilities), a state JKN, or the whole country (KKM).
+     */
+    public function regionLevel(): string
+    {
+        return match (true) {
+            filled($this->facility_id) => 'fasiliti',
+            filled($this->state_id) => 'negeri',
+            default => 'kebangsaan',
+        };
+    }
+
+    public function regionLabel(): string
+    {
+        return match ($this->regionLevel()) {
+            'fasiliti' => 'Fasiliti: '.($this->facility?->name ?? '-'),
+            'negeri' => 'JKN: '.($this->state?->name ?? '-'),
+            default => 'Seluruh negara (KKM)',
+        };
     }
 
     public function isRole(string ...$roles): bool

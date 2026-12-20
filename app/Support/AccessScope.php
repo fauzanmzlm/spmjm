@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Facility;
 use App\Models\Nurse;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,8 +18,30 @@ class AccessScope
         return match ($user->role) {
             'nurse' => $query->whereKey($user->nurse_id ?: 0),
             'matron' => $query->where('ward_id', $user->ward_id ?: 0),
-            'hr', 'auditor', 'admin' => $query,
+            'hr', 'auditor', 'admin' => self::withinRegion($query, $user),
             default => $query->whereRaw('1 = 0'),
+        };
+    }
+
+    /**
+     * Limit a nurse query to the user's region: their facility (with sub-facilities), their state, or everything for KKM.
+     */
+    public static function withinRegion(Builder $nurseQuery, User $user): Builder
+    {
+        return match ($user->regionLevel()) {
+            'fasiliti' => $nurseQuery->whereIn('facility_id', Facility::selfAndDescendantIds((int) $user->facility_id)),
+            'negeri' => $nurseQuery->whereIn('facility_id', Facility::query()->select('id')->where('state_id', $user->state_id)),
+            default => $nurseQuery,
+        };
+    }
+
+    public static function isWithinRegion(User $user, Nurse $nurse): bool
+    {
+        return match ($user->regionLevel()) {
+            'fasiliti' => in_array((int) $nurse->facility_id, Facility::selfAndDescendantIds((int) $user->facility_id), true),
+            'negeri' => $nurse->facility_id !== null
+                && Facility::query()->whereKey($nurse->facility_id)->where('state_id', $user->state_id)->exists(),
+            default => true,
         };
     }
 
@@ -31,7 +54,7 @@ class AccessScope
         return match ($user->role) {
             'nurse' => (int) $user->nurse_id === (int) $nurse->id,
             'matron' => (int) $user->ward_id === (int) $nurse->ward_id,
-            'hr', 'auditor', 'admin' => true,
+            'hr', 'auditor', 'admin' => self::isWithinRegion($user, $nurse),
             default => false,
         };
     }

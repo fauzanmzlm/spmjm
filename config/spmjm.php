@@ -127,6 +127,7 @@ return [
                 ['slug' => 'pengesahan', 'label' => 'Pengesahan & Permintaan', 'screen' => 'approval-requests'],
                 ['slug' => 'penempatan', 'label' => 'Penempatan & Pergerakan', 'screen' => 'nurse-placements'],
                 ['slug' => 'statistik', 'label' => 'Statistik'],
+                ['slug' => 'kualiti-data', 'label' => 'Kualiti Data', 'screen' => 'kualiti-data'],
             ],
         ],
         [
