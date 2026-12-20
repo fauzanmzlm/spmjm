@@ -42,7 +42,7 @@
     </div>
 
     <div class="flex flex-wrap gap-2">
-        @foreach (\App\Filament\Pages\Statistik::REPORTS as $key => $label)
+        @foreach ($this->getReports() as $key => $label)
             <x-filament::button
                 wire:click="setReport('{{ $key }}')"
                 :color="$this->report === $key ? 'primary' : 'gray'"
@@ -54,6 +54,6 @@
     </div>
 
     <div wire:loading.class="opacity-50">
-        @include('filament.pages.statistik.'.$this->report, ['statistics' => $statistics])
+        @include('filament.pages.statistik.'.$this->report, ['statistics' => $statistics, 'establishment' => $this->establishment()])
     </div>
 </x-filament-panels::page>

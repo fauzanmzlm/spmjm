@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Facility;
 use App\Models\State;
+use App\Support\EstablishmentStatistics;
 use App\Support\NursingStatistics;
 use App\Support\SpmjmMenu;
 use BackedEnum;
@@ -17,10 +18,20 @@ class Statistik extends Page
     public const AHK6_ROW_LIMIT = 200;
 
     /**
+     * Reports built from warrant posts, hidden from users who may not see them.
+     *
+     * @var list<string>
+     */
+    public const ESTABLISHMENT_REPORTS = ['ahk2', 'ahk3', 'ahk4'];
+
+    /**
      * @var array<string, string>
      */
     public const REPORTS = [
         'ringkasan' => 'Ringkasan',
+        'ahk2' => 'AHK 2 · Perjawatan Mengikut Gred',
+        'ahk3' => 'AHK 3 · Perjawatan Mengikut Fasiliti',
+        'ahk4' => 'AHK 4 · Jawatan U41/U42',
         'ahk5' => 'AHK 5 · Jantina, Bangsa & Umur',
         'ahk7' => 'AHK 7 · Pos Basik',
         'ahk13' => 'AHK 13 · Ijazah & Pascasiswazah',
@@ -51,6 +62,8 @@ class Statistik extends Page
 
     private ?NursingStatistics $statistics = null;
 
+    private ?EstablishmentStatistics $establishment = null;
+
     public static function canAccess(): bool
     {
         return SpmjmMenu::canSeeStaffModules(auth()->user());
@@ -69,7 +82,7 @@ class Statistik extends Page
 
     public function setReport(string $report): void
     {
-        if (array_key_exists($report, self::REPORTS)) {
+        if (array_key_exists($report, $this->getReports())) {
             $this->report = $report;
         }
     }
@@ -91,6 +104,21 @@ class Statistik extends Page
         }
 
         $this->statistics = null;
+        $this->establishment = null;
+    }
+
+    /**
+     * Reports the user may open.
+     *
+     * @return array<string, string>
+     */
+    public function getReports(): array
+    {
+        if (EstablishmentStatistics::canView(auth()->user())) {
+            return self::REPORTS;
+        }
+
+        return array_diff_key(self::REPORTS, array_flip(self::ESTABLISHMENT_REPORTS));
     }
 
     public function canChooseState(): bool
@@ -130,6 +158,16 @@ class Statistik extends Page
     public function statistics(): NursingStatistics
     {
         return $this->statistics ??= new NursingStatistics(
+            auth()->user(),
+            $this->stateId,
+            $this->sector,
+            $this->facilityId,
+        );
+    }
+
+    public function establishment(): EstablishmentStatistics
+    {
+        return $this->establishment ??= new EstablishmentStatistics(
             auth()->user(),
             $this->stateId,
             $this->sector,

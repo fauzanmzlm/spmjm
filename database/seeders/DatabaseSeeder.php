@@ -8,6 +8,8 @@ use App\Models\ApprovalRequest;
 use App\Models\Country;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentType;
+use App\Models\Establishment;
+use App\Models\EstablishmentLine;
 use App\Models\Facility;
 use App\Models\Grade;
 use App\Models\LicenseType;
@@ -25,6 +27,7 @@ use App\Models\State;
 use App\Models\TrainingType;
 use App\Models\User;
 use App\Models\Ward;
+use App\Support\EstablishmentLineCatalog;
 use App\Support\NurseProfileLookupCatalog;
 use App\Support\NursingGradeCatalog;
 use Illuminate\Database\Seeder;
@@ -62,6 +65,7 @@ class DatabaseSeeder extends Seeder
         }
 
         NursingGradeCatalog::sync();
+        EstablishmentLineCatalog::sync();
         NurseProfileLookupCatalog::sync();
 
         $grades = collect([
@@ -82,6 +86,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->seedKedahFacilities($states['KDH']);
+        $this->seedEstablishments($facility);
 
         $icu = Ward::query()->create(['facility_id' => $facility->id, 'code' => 'ICU', 'name' => 'Unit Rawatan Rapi']);
         $ot = Ward::query()->create(['facility_id' => $facility->id, 'code' => 'OT', 'name' => 'Dewan Bedah']);
@@ -298,6 +303,22 @@ class DatabaseSeeder extends Seeder
         Facility::query()->create(['code' => 'HSB', 'name' => 'Hospital Sultanah Bahiyah', 'state_id' => $kedah->id, 'type' => 'hospital', 'sector' => 'perubatan', 'hospital_category' => 'pakar_major']);
         $pkd = Facility::query()->create(['code' => 'PKDKS', 'name' => 'PKD Kota Setar', 'state_id' => $kedah->id, 'type' => 'pkd', 'sector' => 'kesihatan_awam']);
         Facility::query()->create(['code' => 'KKBAS', 'name' => 'Klinik Kesihatan Bandar Alor Setar', 'state_id' => $kedah->id, 'parent_id' => $pkd->id, 'type' => 'klinik_kesihatan', 'sector' => 'kesihatan_awam']);
+    }
+
+    /**
+     * Demo warrant posts for the hospital whose nurses are seeded, so the AHK 2-4 reports have data.
+     */
+    private function seedEstablishments(Facility $facility): void
+    {
+        $posts = ['U7' => 2, 'U6-U7' => 3, 'U5-U6-U7' => 12, 'U42' => 2, 'U41' => 4];
+
+        foreach (EstablishmentLine::query()->whereIn('code', array_keys($posts))->get() as $line) {
+            Establishment::query()->create([
+                'facility_id' => $facility->id,
+                'establishment_line_id' => $line->id,
+                'posts' => $posts[$line->code],
+            ]);
+        }
     }
 
     /**

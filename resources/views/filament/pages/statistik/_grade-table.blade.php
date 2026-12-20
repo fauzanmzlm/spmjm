@@ -1,9 +1,17 @@
 {{--
     Grade-by-column table in the layout of the AHK returns.
-    $result: array{groups: list<array{label, rows: list<array{label, cells}>, total}>, total}
+    $result: array{groups: list<array{label, rows: list<array{label, indent?: bool, cells}>, total}>, total}
     $columnGroups: list<array{label: string|null, columns: array<string, string>}>
+    $rowHeader: optional first column heading; $emptyMessage: optional text when there are no groups.
+    A null cell is left blank; a negative cell (more filled than posts) is shown in red.
 --}}
 @php
+    $rowHeader ??= 'Jawatan / Gred';
+    $emptyMessage ??= 'Tiada gred dalam katalog.';
+    $cellClasses = fn (?int $value): array => [
+        'text-gray-300 dark:text-gray-600' => $value === 0,
+        'text-danger-600 dark:text-danger-400' => $value !== null && $value < 0,
+    ];
     $columnCount = collect($columnGroups)->sum(fn (array $group): int => count($group['columns']));
 @endphp
 
@@ -11,7 +19,7 @@
     <table class="w-full text-sm whitespace-nowrap tabular-nums">
         <thead class="bg-gray-50 text-gray-600 dark:bg-white/5 dark:text-gray-300">
             <tr>
-                <th rowspan="2" class="sticky start-0 bg-gray-50 px-3 py-2 text-start font-medium dark:bg-gray-800">Jawatan / Gred</th>
+                <th rowspan="2" class="sticky start-0 bg-gray-50 px-3 py-2 text-start font-medium dark:bg-gray-800">{{ $rowHeader }}</th>
                 @foreach ($columnGroups as $group)
                     @if ($group['label'] === null)
                         @foreach ($group['columns'] as $label)
@@ -42,13 +50,18 @@
                 </tr>
                 @foreach ($group['rows'] as $row)
                     <tr class="border-t border-gray-100 dark:border-white/5">
-                        <td class="sticky start-0 bg-white px-3 py-1.5 text-gray-950 dark:bg-gray-900 dark:text-white">{{ $row['label'] }}</td>
+                        <td @class([
+                            'sticky start-0 bg-white py-1.5 dark:bg-gray-900',
+                            'ps-8 pe-3 text-xs text-gray-500 dark:text-gray-400' => $row['indent'] ?? false,
+                            'px-3 text-gray-950 dark:text-white' => ! ($row['indent'] ?? false),
+                        ])>{{ $row['label'] }}</td>
                         @foreach ($columnGroups as $columnGroup)
                             @foreach ($columnGroup['columns'] as $key => $label)
                                 <td @class([
                                     'px-3 py-1.5 text-end',
                                     'border-s border-gray-200 dark:border-white/10' => $loop->first,
-                                    'text-gray-300 dark:text-gray-600' => $row['cells'][$key] === 0,
+                                    'text-xs' => $row['indent'] ?? false,
+                                    ...$cellClasses($row['cells'][$key]),
                                 ])>{{ $row['cells'][$key] }}</td>
                             @endforeach
                         @endforeach
@@ -58,13 +71,13 @@
                     <td class="sticky start-0 bg-white px-3 py-1.5 dark:bg-gray-900">Jumlah {{ $group['label'] }}</td>
                     @foreach ($columnGroups as $columnGroup)
                         @foreach ($columnGroup['columns'] as $key => $label)
-                            <td @class(['px-3 py-1.5 text-end', 'border-s border-gray-200 dark:border-white/10' => $loop->first])>{{ $group['total'][$key] }}</td>
+                            <td @class(['px-3 py-1.5 text-end', 'border-s border-gray-200 dark:border-white/10' => $loop->first, 'text-danger-600 dark:text-danger-400' => $group['total'][$key] < 0])>{{ $group['total'][$key] }}</td>
                         @endforeach
                     @endforeach
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $columnCount + 1 }}" class="px-3 py-4 text-gray-500">Tiada gred dalam katalog.</td>
+                    <td colspan="{{ $columnCount + 1 }}" class="px-3 py-4 text-gray-500">{{ $emptyMessage }}</td>
                 </tr>
             @endforelse
         </tbody>
@@ -73,7 +86,7 @@
                 <td class="sticky start-0 bg-gray-50 px-3 py-2 dark:bg-gray-800">Jumlah keseluruhan</td>
                 @foreach ($columnGroups as $columnGroup)
                     @foreach ($columnGroup['columns'] as $key => $label)
-                        <td @class(['px-3 py-2 text-end', 'border-s border-gray-200 dark:border-white/10' => $loop->first])>{{ $result['total'][$key] }}</td>
+                        <td @class(['px-3 py-2 text-end', 'border-s border-gray-200 dark:border-white/10' => $loop->first, 'text-danger-600 dark:text-danger-400' => $result['total'][$key] < 0])>{{ $result['total'][$key] }}</td>
                     @endforeach
                 @endforeach
             </tr>

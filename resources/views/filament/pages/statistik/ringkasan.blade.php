@@ -34,11 +34,26 @@
         <div class="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{{ number_format($summary['categories']['lain']) }}</div>
         <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">PPP, JSPS atau tiada gred</div>
     </x-filament::section>
-    <x-filament::section>
-        <div class="text-sm text-gray-500 dark:text-gray-400">Perjawatan &amp; kekosongan</div>
-        <div class="mt-1 text-lg font-medium text-gray-400 dark:text-gray-500">Belum tersedia</div>
-        <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">Memerlukan data waran (Fasa 3)</div>
-    </x-filament::section>
+    @if (\App\Support\EstablishmentStatistics::canView(auth()->user()))
+        @php
+            $posts = $establishment->summary();
+        @endphp
+        <x-filament::section>
+            <div class="text-sm text-gray-500 dark:text-gray-400">Jawatan kosong</div>
+            @if ($posts['posts'] === 0)
+                <div class="mt-1 text-lg font-medium text-gray-400 dark:text-gray-500">Tiada waran direkod</div>
+                <a href="{{ \App\Filament\Pages\Perjawatan::getUrl() }}" class="mt-1 block text-xs font-medium text-primary-600 underline dark:text-primary-400">Masukkan perjawatan</a>
+            @else
+                <div class="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{{ number_format($posts['vacant']) }}</div>
+                <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {{ round($posts['vacant'] / $posts['posts'] * 100) }}% daripada {{ number_format($posts['posts']) }} jawatan
+                    @if ($posts['over'] > 0)
+                        · lebih isi {{ number_format($posts['over']) }}
+                    @endif
+                </div>
+            @endif
+        </x-filament::section>
+    @endif
 </div>
 
 <x-filament::section class="mt-6" :heading="'Mengikut '.strtolower($breakdown['by'])">
