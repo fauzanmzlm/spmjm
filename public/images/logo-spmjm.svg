@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Logo SPMJM">
+  <rect x="2" y="2" width="92" height="92" rx="24" fill="#1d4ed8"/>
+  <rect x="8" y="8" width="80" height="80" rx="20" fill="#1e40af"/>
+  <path d="M48 73.5c-1.6 0-20.4-12.2-26.2-23.6C17.4 40.8 20.2 29.4 30.4 26.6c5.6-1.6 11.2.6 14.2 5.2.7 1.1 2.1 1.1 2.8 0 3-4.6 8.6-6.8 14.2-5.2 10.2 2.8 13 14.2 8.6 23.3C68.4 61.3 49.6 73.5 48 73.5Z" fill="#eff6ff"/>
+  <path d="M27.5 48.2h11.2l3.6-8.4 6.4 17.6 4.4-9.2H68.5" fill="none" stroke="#1d4ed8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

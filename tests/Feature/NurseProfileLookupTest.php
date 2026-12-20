@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Nurses\Pages\EditNurse;
+use App\Models\JobTitle;
+use App\Models\Nurse;
+use App\Models\NurseEmployer;
+use App\Models\NurseTrainingTranscript;
+use App\Models\NurseWorkExperience;
+use App\Models\TrainingTranscriptItem;
+use App\Models\User;
+use App\Models\WorkField;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class NurseProfileLookupTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    public function test_admin_sees_new_maintenance_menus_and_seeded_lookups(): void
+    {
+        $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Tahap Kelayakan')
+            ->assertDontSee('Kelayakan Ikhtisas')
+            ->assertSee('Kelayakan Akademik')
+            ->assertSee('Bidang Kerja')
+            ->assertSee('Jawatan')
+            ->assertSee('Negara')
+            ->assertSee('Negeri')
+            ->assertSee('Taraf Perkahwinan');
+
+        $this->actingAs($admin)
+            ->get('/admin/countries')
+            ->assertOk()
+            ->assertSee('Malaysia');
+
+        $this->actingAs($admin)
+            ->get('/admin/states')
+            ->assertOk()
+            ->assertSee('Selangor')
+            ->assertSee('W.P. Putrajaya');
+
+        $this->actingAs($admin)
+            ->get('/admin/marital-statuses')
+            ->assertOk()
+            ->assertSee('Berkahwin');
+
+        $this->assertSame(55, TrainingTranscriptItem::query()->count());
+    }
+
+    public function test_nurse_cannot_open_new_maintenance_lists(): void
+    {
+        $nurse = User::query()->where('email', 'jururawat@profiling.demo')->first();
+
+        $this->actingAs($nurse)
+            ->get('/admin/countries')
+            ->assertForbidden();
+
+        $this->actingAs($nurse)
+            ->get('/admin/marital-statuses')
+            ->assertForbidden();
+
+        $this->actingAs($nurse)
+            ->get('/admin/qualification-levels')
+            ->assertForbidden();
+    }
+
+    public function test_admin_sees_personal_fields_and_transcript_catalog_on_nurse_profile(): void
+    {
+        $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+        $nurse = Nurse::query()->where('staff_no', 'N001')->first();
+
+        $this->actingAs($admin)
+            ->get('/admin/jururawat/'.$nurse->id)
+            ->assertOk()
+            ->assertSee('No. Pasport')
+            ->assertSee('Tempat Lahir')
+            ->assertSee('Umur')
+            ->assertSee('Penduduk Tetap')
+            ->assertSee('Alamat Tetap')
+            ->assertSee('Alamat Surat-menyurat')
+            ->assertSee('HS-Anatomy, Physiology & Biochemistry')
+            ->assertSee('Jumlah Teori')
+            ->assertSee('Jumlah Amali')
+            ->assertSee('Nursing Sciences');
+    }
+
+    public function test_hr_can_save_work_experience_employer_and_transcript_hours(): void
+    {
+        $hr = User::query()->where('email', 'hr@profiling.demo')->first();
+        $nurse = Nurse::query()->where('staff_no', 'N001')->first();
+        $field = WorkField::query()->create(['code' => 'ICU', 'name' => 'Rawatan Rapi', 'is_active' => true]);
+        $title = JobTitle::query()->create(['code' => 'SN', 'name' => 'Jururawat', 'is_active' => true]);
+        $item = TrainingTranscriptItem::query()->where('sort_order', 1)->first();
+
+        Livewire::actingAs($hr)
+            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
+            ->callAction('tambahPengalaman', [
+                'started_on' => '2015-01-01',
+                'ended_on' => '2018-12-31',
+                'work_field_id' => $field->id,
+                'job_title_id' => $title->id,
+            ])
+            ->assertHasNoActionErrors()
+            ->callAction('tambahMajikan', [
+                'employer_name' => 'Hospital Kuala Lumpur',
+                'valid_from' => '2015-01-01',
+                'expires_at' => '2026-12-31',
+            ])
+            ->assertHasNoActionErrors()
+            ->set('masaCatit.'.$item->id, 100)
+            ->call('kiraTranskrip')
+            ->assertSee('100');
+
+        $this->assertDatabaseHas('nurse_work_experiences', [
+            'nurse_id' => $nurse->id,
+            'work_field_id' => $field->id,
+            'job_title_id' => $title->id,
+        ]);
+        $this->assertDatabaseHas('nurse_employers', [
+            'nurse_id' => $nurse->id,
+            'employer_name' => 'Hospital Kuala Lumpur',
+        ]);
+        $this->assertSame(100, NurseTrainingTranscript::query()
+            ->where('nurse_id', $nurse->id)
+            ->where('training_transcript_item_id', $item->id)
+            ->value('recorded_duration'));
+        $this->assertSame(1, NurseWorkExperience::query()->where('nurse_id', $nurse->id)->count());
+        $this->assertSame(1, NurseEmployer::query()->where('nurse_id', $nurse->id)->count());
+    }
+}

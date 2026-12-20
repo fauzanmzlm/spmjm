@@ -1,0 +1,220 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Completeness;
+use App\Support\LicenseRules;
+use App\Support\NurseProfileLookupCatalog;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Nurse extends Model
+{
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return [
+            'date_of_birth' => 'date',
+            'registration_date' => 'date',
+            'appointed_at' => 'date',
+            'training_started_on' => 'date',
+            'training_ended_on' => 'date',
+            'board_exam_on' => 'date',
+            'intake_month' => 'integer',
+            'intake_year' => 'integer',
+            'requires_tpc' => 'boolean',
+            'is_permanent_resident' => 'boolean',
+            'disciplinary_flag' => 'boolean',
+            'completeness_score' => 'integer',
+        ];
+    }
+
+    public function grade(): BelongsTo
+    {
+        return $this->belongsTo(Grade::class);
+    }
+
+    public function facility(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class);
+    }
+
+    public function ward(): BelongsTo
+    {
+        return $this->belongsTo(Ward::class);
+    }
+
+    public function user(): HasOne
+    {
+        return $this->hasOne(User::class);
+    }
+
+    public function licenses(): HasMany
+    {
+        return $this->hasMany(NurseLicense::class);
+    }
+
+    public function apcLicenses(): HasMany
+    {
+        return $this->hasMany(NurseLicense::class)
+            ->whereHas('licenseType', fn (Builder $query): Builder => $query->where('code', 'APC'));
+    }
+
+    public function qualifications(): HasMany
+    {
+        return $this->hasMany(NurseQualification::class);
+    }
+
+    public function professionalQualifications(): HasMany
+    {
+        return $this->hasMany(NurseQualification::class)
+            ->where('kind', NurseQualification::KIND_IKHTISAS);
+    }
+
+    public function academicQualifications(): HasMany
+    {
+        return $this->hasMany(NurseQualification::class)
+            ->where('kind', NurseQualification::KIND_AKADEMIK);
+    }
+
+    public function workExperiences(): HasMany
+    {
+        return $this->hasMany(NurseWorkExperience::class)->orderByDesc('started_on');
+    }
+
+    public function employers(): HasMany
+    {
+        return $this->hasMany(NurseEmployer::class)->orderByDesc('valid_from');
+    }
+
+    public function sickLeaves(): HasMany
+    {
+        return $this->hasMany(NurseSickLeave::class)->orderByDesc('started_on');
+    }
+
+    public function trainingTranscripts(): HasMany
+    {
+        return $this->hasMany(NurseTrainingTranscript::class);
+    }
+
+    public function nationalityCountry(): BelongsTo
+    {
+        return $this->belongsTo(Country::class, 'nationality_country_id');
+    }
+
+    public function maritalStatus(): BelongsTo
+    {
+        return $this->belongsTo(MaritalStatus::class);
+    }
+
+    public function addressCountry(): BelongsTo
+    {
+        return $this->belongsTo(Country::class, 'address_country_id');
+    }
+
+    public function mailingState(): BelongsTo
+    {
+        return $this->belongsTo(State::class, 'mailing_state_id');
+    }
+
+    public function race(): BelongsTo
+    {
+        return $this->belongsTo(Race::class);
+    }
+
+    public function religion(): BelongsTo
+    {
+        return $this->belongsTo(Religion::class);
+    }
+
+    public function trainingInstitution(): BelongsTo
+    {
+        return $this->belongsTo(TrainingInstitution::class);
+    }
+
+    public function sponsorship(): BelongsTo
+    {
+        return $this->belongsTo(Sponsorship::class);
+    }
+
+    public function trainingInstitutionTypeLabel(): string
+    {
+        return NurseProfileLookupCatalog::institutionTypes()[$this->training_institution_type] ?? '-';
+    }
+
+    public function intakeSessionLabel(): string
+    {
+        $month = NurseProfileLookupCatalog::months()[$this->intake_month] ?? null;
+
+        if (! $month || ! $this->intake_year) {
+            return '-';
+        }
+
+        return $month.' '.$this->intake_year;
+    }
+
+    public function age(): ?int
+    {
+        return $this->date_of_birth?->age;
+    }
+
+    public function credentials(): HasMany
+    {
+        return $this->hasMany(NurseCredential::class);
+    }
+
+    public function cpdRecords(): HasMany
+    {
+        return $this->hasMany(NurseCpdRecord::class);
+    }
+
+    public function placements(): HasMany
+    {
+        return $this->hasMany(NursePlacement::class)->orderByDesc('start_date');
+    }
+
+    public function currentPlacement(): HasOne
+    {
+        return $this->hasOne(NursePlacement::class)->where('is_current', true);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(NurseDocument::class);
+    }
+
+    public function approvalRequests(): HasMany
+    {
+        return $this->hasMany(ApprovalRequest::class);
+    }
+
+    public function currentLicense(): ?NurseLicense
+    {
+        $code = $this->requires_tpc ? 'TPC' : 'APC';
+
+        return $this->licenses
+            ->first(fn (NurseLicense $license): bool => $license->licenseType?->code === $code)
+            ?? $this->licenses()->whereHas('licenseType', fn ($query) => $query->where('code', $code))->latest('expires_at')->first();
+    }
+
+    public function canPractice(): bool
+    {
+        return LicenseRules::canPractice($this);
+    }
+
+    public function practiceLabel(): string
+    {
+        return $this->canPractice() ? 'Boleh amal' : 'Tidak boleh amal';
+    }
+
+    public function refreshCompleteness(): void
+    {
+        $this->forceFill([
+            'completeness_score' => Completeness::score($this->fresh(['documents.documentType', 'licenses.licenseType', 'grade'])),
+        ])->saveQuietly();
+    }
+}
