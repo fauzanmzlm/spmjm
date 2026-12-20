@@ -7,6 +7,7 @@ use App\Filament\Pages\Kelengkapan;
 use App\Filament\Pages\KualitiData;
 use App\Filament\Pages\Laporan;
 use App\Filament\Pages\ModulBelumDibina;
+use App\Filament\Pages\Statistik;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
 use App\Filament\Resources\ApcTypes\ApcTypeResource;
 use App\Filament\Resources\ApprovalRequests\ApprovalRequestResource;
@@ -114,6 +115,7 @@ class SpmjmMenu
             'nurses' => NurseResource::getUrl(),
             'kelengkapan' => Kelengkapan::getUrl(),
             'kualiti-data' => KualitiData::getUrl(),
+            'statistik' => Statistik::getUrl(),
             'approval-requests' => ApprovalRequestResource::getUrl(),
             'document-types' => DocumentTypeResource::getUrl(),
             'document-checklists' => DocumentChecklistResource::getUrl(),

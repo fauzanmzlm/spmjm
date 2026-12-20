@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\Facility;
+use App\Models\State;
+use App\Support\NursingStatistics;
+use App\Support\SpmjmMenu;
+use BackedEnum;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
+
+class Statistik extends Page
+{
+    public const AHK6_ROW_LIMIT = 200;
+
+    /**
+     * @var array<string, string>
+     */
+    public const REPORTS = [
+        'ringkasan' => 'Ringkasan',
+        'ahk5' => 'AHK 5 · Jantina, Bangsa & Umur',
+        'ahk7' => 'AHK 7 · Pos Basik',
+        'ahk13' => 'AHK 13 · Ijazah & Pascasiswazah',
+        'ahk6' => 'AHK 6 · Senarai Kelayakan',
+    ];
+
+    protected string $view = 'filament.pages.statistik';
+
+    protected static ?string $slug = 'statistik';
+
+    protected static ?string $navigationLabel = 'Statistik';
+
+    protected static ?string $title = 'Statistik Kejururawatan';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Profiling';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
+
+    protected static ?int $navigationSort = 6;
+
+    public string $report = 'ringkasan';
+
+    public ?int $stateId = null;
+
+    public ?string $sector = null;
+
+    public ?int $facilityId = null;
+
+    private ?NursingStatistics $statistics = null;
+
+    public static function canAccess(): bool
+    {
+        return SpmjmMenu::canSeeStaffModules(auth()->user());
+    }
+
+    public function mount(): void
+    {
+        $this->stateId = auth()->user()?->state_id;
+    }
+
+    public function getSubheading(): string|Htmlable|null
+    {
+        return 'Dikira terus daripada rekod jururawat aktif pada '.now()->format('d.m.Y').'. Skop: '
+            .auth()->user()?->regionLabel().'.';
+    }
+
+    public function setReport(string $report): void
+    {
+        if (array_key_exists($report, self::REPORTS)) {
+            $this->report = $report;
+        }
+    }
+
+    public function updated(string $property): void
+    {
+        if ($property === 'stateId') {
+            $this->facilityId = null;
+        }
+
+        if (! $this->canChooseState()) {
+            $this->stateId = auth()->user()?->state_id;
+        }
+
+        $this->sector = array_key_exists((string) $this->sector, Facility::SECTORS) ? $this->sector : null;
+
+        if ($this->facilityId && ! array_key_exists($this->facilityId, $this->getFacilityOptions())) {
+            $this->facilityId = null;
+        }
+
+        $this->statistics = null;
+    }
+
+    public function canChooseState(): bool
+    {
+        return auth()->user()?->regionLevel() === 'kebangsaan';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getStateOptions(): array
+    {
+        return State::query()
+            ->when(! $this->canChooseState(), fn (Builder $query): Builder => $query->whereKey(auth()->user()?->state_id))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * Facilities the user may filter by: within their region and the chosen state.
+     *
+     * @return array<int, string>
+     */
+    public function getFacilityOptions(): array
+    {
+        $user = auth()->user();
+
+        return Facility::query()
+            ->when($user?->regionLevel() === 'fasiliti', fn (Builder $query): Builder => $query->whereKey(Facility::selfAndDescendantIds((int) $user->facility_id)))
+            ->when($this->stateId, fn (Builder $query): Builder => $query->where('state_id', $this->stateId))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    public function statistics(): NursingStatistics
+    {
+        return $this->statistics ??= new NursingStatistics(
+            auth()->user(),
+            $this->stateId,
+            $this->sector,
+            $this->facilityId,
+        );
+    }
+}
