@@ -59,7 +59,6 @@ class SpmjmShellTest extends TestCase
             ->assertSee('Jururawat')
             ->assertDontSee('Senarai Jururawat')
             ->assertDontSee('Cuti Sakit')
-            ->assertDontSee('Meninggal Dunia')
             ->assertDontSee('Maklumat Jururawat')
             ->assertSee('Kurikulum')
             ->assertDontSee('Profiling Jururawat');
@@ -86,7 +85,29 @@ class SpmjmShellTest extends TestCase
             ->assertDontSee('Penyelenggaraan')
             ->assertDontSee('Pendaftaran dan APC')
             ->assertDontSee('Kurikulum')
+            ->assertDontSee('Meninggal Dunia')
             ->assertDontSee('Belum dibina');
+    }
+
+    #[DataProvider('deathRecordViewerEmails')]
+    public function test_hr_auditor_and_admin_see_meninggal_dunia_menu(string $email): void
+    {
+        $user = User::query()->where('email', $email)->first();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Meninggal Dunia');
+    }
+
+    public function test_matron_does_not_see_meninggal_dunia_menu(): void
+    {
+        $matron = User::query()->where('email', 'matron@profiling.demo')->first();
+
+        $this->actingAs($matron)
+            ->get('/admin')
+            ->assertOk()
+            ->assertDontSee('Meninggal Dunia');
     }
 
     public function test_staff_can_open_placeholder_page(): void
@@ -163,6 +184,18 @@ class SpmjmShellTest extends TestCase
     /**
      * @return array<string, array{0: string}>
      */
+    public static function deathRecordViewerEmails(): array
+    {
+        return [
+            'hr' => ['hr@profiling.demo'],
+            'auditor' => ['auditor@profiling.demo'],
+            'admin' => ['admin@profiling.demo'],
+        ];
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
     public static function existingStaffScreens(): array
     {
         return [
@@ -172,6 +205,7 @@ class SpmjmShellTest extends TestCase
             'placements' => ['/admin/nurse-placements'],
             'approvals' => ['/admin/approval-requests'],
             'completeness' => ['/admin/kelengkapan'],
+            'meninggal-dunia' => ['/admin/meninggal-dunia'],
             'reports' => ['/admin/laporan'],
             'users' => ['/admin/users'],
             'facilities' => ['/admin/facilities'],

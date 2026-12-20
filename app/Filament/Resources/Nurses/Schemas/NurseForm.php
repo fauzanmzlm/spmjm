@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Nurses\Schemas;
 
 use App\Models\Country;
 use App\Models\MaritalStatus;
+use App\Models\Nurse;
 use App\Models\Race;
 use App\Models\Religion;
 use App\Models\Sponsorship;
@@ -152,11 +153,17 @@ class NurseForm
                             'kontrak' => 'Kontrak',
                             'sementara' => 'Sementara',
                         ]),
-                        Select::make('current_status')->label(Labels::titleCase('Status semasa'))->options([
-                            'aktif' => 'Aktif',
-                            'tidak_aktif' => 'Tidak aktif',
-                            'digantung' => 'Digantung',
-                        ]),
+                        Select::make('current_status')
+                            ->label(Labels::titleCase('Status semasa'))
+                            ->options(fn (?Nurse $record): array => $record?->isDeceased()
+                                ? ['meninggal' => 'Meninggal Dunia']
+                                : [
+                                    'aktif' => 'Aktif',
+                                    'tidak_aktif' => 'Tidak aktif',
+                                    'digantung' => 'Digantung',
+                                ])
+                            ->disabled(fn (?Nurse $record): bool => $record?->isDeceased() ?? false)
+                            ->dehydrated(fn (?Nurse $record): bool => ! ($record?->isDeceased() ?? false)),
                         Select::make('facility_id')->label(Labels::titleCase('Fasiliti'))->relationship('facility', 'name')->searchable(),
                         Select::make('ward_id')->label(Labels::titleCase('Wad / unit'))->relationship('ward', 'name')->searchable(),
                         DatePicker::make('appointed_at')->label(Labels::titleCase('Tarikh lantikan')),

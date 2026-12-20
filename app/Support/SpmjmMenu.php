@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Filament\Pages\DashboardProfiling;
 use App\Filament\Pages\Kelengkapan;
 use App\Filament\Pages\Laporan;
+use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\ModulBelumDibina;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
 use App\Filament\Resources\ApcTypes\ApcTypeResource;
@@ -127,6 +128,7 @@ class SpmjmMenu
             'training-institutions' => TrainingInstitutionResource::getUrl(),
             'sponsorships' => SponsorshipResource::getUrl(),
             'nurse-placements' => NursePlacementResource::getUrl(),
+            'meninggal-dunia' => MeninggalDunia::getUrl(),
             'laporan' => Laporan::getUrl(),
             default => ModulBelumDibina::getUrl(['modul' => $item['slug']]),
         };
@@ -146,6 +148,7 @@ class SpmjmMenu
             'facilities', 'service-schemes', 'grades', 'wards', 'license-types', 'apc-types', 'specializations', 'training-types', 'training-transcript-items', 'document-types', 'qualification-levels', 'academic-qualifications', 'work-fields', 'job-titles', 'countries', 'states', 'marital-statuses', 'races', 'religions', 'training-institutions', 'sponsorships' => AccessScope::canManageSettings($user),
             'audit-logs' => AccessScope::canViewAudit($user),
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
+            'meninggal-dunia' => AccessScope::canViewDeathRecords($user),
             'laporan' => AccessScope::canExport($user),
             default => true,
         };

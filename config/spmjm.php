@@ -126,6 +126,7 @@ return [
                 ['slug' => 'kelengkapan', 'label' => 'Dokumen & Pematuhan', 'screen' => 'kelengkapan'],
                 ['slug' => 'pengesahan', 'label' => 'Pengesahan & Permintaan', 'screen' => 'approval-requests'],
                 ['slug' => 'penempatan', 'label' => 'Penempatan & Pergerakan', 'screen' => 'nurse-placements'],
+                ['slug' => 'meninggal-dunia', 'label' => 'Meninggal Dunia', 'screen' => 'meninggal-dunia'],
                 ['slug' => 'statistik', 'label' => 'Statistik'],
             ],
         ],
@@ -142,6 +143,16 @@ return [
             'icon' => 'chart-bar',
             'items' => [
                 ['slug' => 'laporan', 'label' => 'Laporan & Eksport', 'screen' => 'laporan'],
+            ],
+        ],
+    ],
+    'jpn' => [
+        'matches' => [
+            [
+                'ic_no' => '920303086543',
+                'name' => 'Farah Idris',
+                'died_on' => '2026-11-02',
+                'notes' => 'Rekod kematian JPN',
             ],
         ],
     ],

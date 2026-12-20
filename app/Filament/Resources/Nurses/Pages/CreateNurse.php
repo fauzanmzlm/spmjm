@@ -15,6 +15,10 @@ class CreateNurse extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
+        if (($data['current_status'] ?? null) === 'meninggal') {
+            $data['current_status'] = 'aktif';
+        }
+
         $record = parent::handleRecordCreation($data);
         $record->refreshCompleteness();
         AuditLogger::log('create', $record);

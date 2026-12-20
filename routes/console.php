@@ -9,3 +9,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('licenses:notify-expiry')->daily();
+
+Schedule::command('deaths:sync-jpn')
+    ->monthlyOn(1, '02:00')
+    ->withoutOverlapping()
+    ->onOneServer();

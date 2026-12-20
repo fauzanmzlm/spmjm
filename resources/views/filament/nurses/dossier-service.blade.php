@@ -21,6 +21,16 @@
             <dt class="text-sm text-gray-500 dark:text-gray-400">{{ \App\Support\Labels::titleCase('Sijil sementara') }}</dt>
             <dd class="mt-1 font-medium text-gray-950 dark:text-white">{{ $nurse->requires_tpc ? 'Diperlukan' : 'Tidak diperlukan' }}</dd>
         </div>
+        @if ($nurse->isDeceased())
+            <div>
+                <dt class="text-sm text-gray-500 dark:text-gray-400">{{ \App\Support\Labels::titleCase('Tarikh meninggal') }}</dt>
+                <dd class="mt-1 font-medium text-gray-950 dark:text-white">{{ $profile['diedOn'] ?: '-' }}</dd>
+            </div>
+            <div class="sm:col-span-2">
+                <dt class="text-sm text-gray-500 dark:text-gray-400">{{ \App\Support\Labels::titleCase('Keterangan') }}</dt>
+                <dd class="mt-1 font-medium text-gray-950 dark:text-white">{{ $profile['deathNotes'] ?: '-' }}</dd>
+            </div>
+        @endif
         <div class="sm:col-span-2">
             <dt class="text-sm text-gray-500 dark:text-gray-400">{{ \App\Support\Labels::titleCase('Item tertunggak') }}</dt>
             <dd class="mt-2">

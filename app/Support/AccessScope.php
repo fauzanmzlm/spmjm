@@ -46,6 +46,16 @@ class AccessScope
         return $user?->isRole('hr', 'admin') ?? false;
     }
 
+    public static function canViewDeathRecords(?User $user): bool
+    {
+        return $user?->isRole('hr', 'auditor', 'admin') ?? false;
+    }
+
+    public static function canManageDeathRecords(?User $user): bool
+    {
+        return self::canManageRecords($user);
+    }
+
     public static function canApprove(?User $user): bool
     {
         return $user?->isRole('matron', 'hr', 'admin') ?? false;
