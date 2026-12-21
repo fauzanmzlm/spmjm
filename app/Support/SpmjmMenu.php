@@ -8,6 +8,7 @@ use App\Filament\Pages\KualitiData;
 use App\Filament\Pages\Laporan;
 use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\ModulBelumDibina;
+use App\Filament\Pages\PemisahanPerkhidmatan;
 use App\Filament\Pages\Perjawatan;
 use App\Filament\Pages\Statistik;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
@@ -119,6 +120,7 @@ class SpmjmMenu
             'kualiti-data' => KualitiData::getUrl(),
             'statistik' => Statistik::getUrl(),
             'perjawatan' => Perjawatan::getUrl(),
+            'pemisahan-perkhidmatan' => PemisahanPerkhidmatan::getUrl(),
             'approval-requests' => ApprovalRequestResource::getUrl(),
             'document-types' => DocumentTypeResource::getUrl(),
             'document-checklists' => DocumentChecklistResource::getUrl(),
@@ -156,6 +158,7 @@ class SpmjmMenu
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
             'perjawatan' => EstablishmentStatistics::canView($user),
             'meninggal-dunia' => AccessScope::canViewDeathRecords($user),
+            'pemisahan-perkhidmatan' => AccessScope::canViewWorkforceMovements($user),
             'laporan' => AccessScope::canExport($user),
             default => true,
         };

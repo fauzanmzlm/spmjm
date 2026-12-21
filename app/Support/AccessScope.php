@@ -74,6 +74,14 @@ class AccessScope
         return $user?->isRole('hr', 'auditor', 'admin') ?? false;
     }
 
+    /**
+     * Separations, grade history and the AHK 1 / Gain & Lost returns: JKN and KKM staff, not ward matrons.
+     */
+    public static function canViewWorkforceMovements(?User $user): bool
+    {
+        return $user?->isRole('hr', 'auditor', 'admin') ?? false;
+    }
+
     public static function canManageDeathRecords(?User $user): bool
     {
         return self::canManageRecords($user);

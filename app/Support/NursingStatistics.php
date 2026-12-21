@@ -477,7 +477,7 @@ class NursingStatistics
      * @param  array<string, int>  $emptyCells
      * @return array{groups: list<array{label: string, rows: list<array{label: string, cells: array<string, int>}>, total: array<string, int>}>, total: array<string, int>}
      */
-    private function groupByScheme(array $schemeCodes, array $cellsByGrade, array $emptyCells): array
+    public static function groupByScheme(array $schemeCodes, array $cellsByGrade, array $emptyCells): array
     {
         $catalogueOrder = [];
 

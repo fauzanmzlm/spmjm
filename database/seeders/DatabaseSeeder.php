@@ -17,6 +17,7 @@ use App\Models\Nurse;
 use App\Models\NurseCpdRecord;
 use App\Models\NurseCredential;
 use App\Models\NurseDocument;
+use App\Models\NurseGradeHistory;
 use App\Models\NurseLicense;
 use App\Models\NursePlacement;
 use App\Models\NurseQualification;
@@ -291,6 +292,29 @@ class DatabaseSeeder extends Seeder
 
         foreach ($nurses as $nurse) {
             $nurse->refreshCompleteness();
+        }
+
+        $this->seedMovements($facility);
+    }
+
+    /**
+     * Demo promotion this month for the Gain & Lost report.
+     */
+    private function seedMovements(Facility $facility): void
+    {
+        $promoted = Nurse::query()
+            ->where('facility_id', $facility->id)
+            ->where('grade_id', NursingGradeCatalog::grade('JURURAWAT', 'U6')->id)
+            ->first();
+
+        if ($promoted) {
+            NurseGradeHistory::query()->create([
+                'nurse_id' => $promoted->id,
+                'from_grade_id' => NursingGradeCatalog::grade('JURURAWAT', 'U5')->id,
+                'to_grade_id' => $promoted->grade_id,
+                'effective_on' => now()->toDateString(),
+                'facility_id' => $facility->id,
+            ]);
         }
     }
 

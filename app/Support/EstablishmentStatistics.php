@@ -91,22 +91,11 @@ class EstablishmentStatistics
      */
     public function facilityQuery(): Builder
     {
-        $query = Facility::query();
-
         if (! self::canView($this->user)) {
-            return $query->whereRaw('1 = 0');
+            return Facility::query()->whereRaw('1 = 0');
         }
 
-        match ($this->user->regionLevel()) {
-            'fasiliti' => $query->whereKey(Facility::selfAndDescendantIds((int) $this->user->facility_id)),
-            'negeri' => $query->where('state_id', $this->user->state_id),
-            default => null,
-        };
-
-        return $query
-            ->when($this->stateId, fn (Builder $facility): Builder => $facility->where('state_id', $this->stateId))
-            ->when($this->sector, fn (Builder $facility): Builder => $facility->where('sector', $this->sector))
-            ->when($this->facilityId, fn (Builder $facility): Builder => $facility->whereKey(Facility::selfAndDescendantIds($this->facilityId)));
+        return (new RegionFacilities($this->user, $this->stateId, $this->sector, $this->facilityId))->query();
     }
 
     /**

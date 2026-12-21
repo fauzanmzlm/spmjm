@@ -28,6 +28,14 @@
                 </x-filament::input.select>
             </x-filament::input.wrapper>
         </label>
+        @if (in_array($this->report, \App\Filament\Pages\Statistik::MONTHLY_REPORTS, true))
+            <label class="grid gap-1 text-sm">
+                <span class="font-medium text-gray-700 dark:text-gray-200">Bulan</span>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="month" wire:model.live="month" max="{{ now()->format('Y-m') }}" />
+                </x-filament::input.wrapper>
+            </label>
+        @endif
         <label class="grid min-w-64 gap-1 text-sm">
             <span class="font-medium text-gray-700 dark:text-gray-200">Fasiliti</span>
             <x-filament::input.wrapper>
@@ -54,6 +62,6 @@
     </div>
 
     <div wire:loading.class="opacity-50">
-        @include('filament.pages.statistik.'.$this->report, ['statistics' => $statistics, 'establishment' => $this->establishment()])
+        @include('filament.pages.statistik.'.$this->report, ['statistics' => $statistics, 'establishment' => $this->establishment(), 'movements' => $this->movements()])
     </div>
 </x-filament-panels::page>

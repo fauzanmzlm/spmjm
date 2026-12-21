@@ -4,14 +4,17 @@ namespace App\Filament\Pages;
 
 use App\Models\Facility;
 use App\Models\State;
+use App\Support\AccessScope;
 use App\Support\EstablishmentStatistics;
 use App\Support\NursingStatistics;
 use App\Support\SpmjmMenu;
+use App\Support\WorkforceMovementStatistics;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class Statistik extends Page
 {
@@ -29,6 +32,7 @@ class Statistik extends Page
      */
     public const REPORTS = [
         'ringkasan' => 'Ringkasan',
+        'ahk1' => 'AHK 1 · Persaraan & Pemisahan',
         'ahk2' => 'AHK 2 · Perjawatan Mengikut Gred',
         'ahk3' => 'AHK 3 · Perjawatan Mengikut Fasiliti',
         'ahk4' => 'AHK 4 · Jawatan U41/U42',
@@ -36,7 +40,15 @@ class Statistik extends Page
         'ahk7' => 'AHK 7 · Pos Basik',
         'ahk13' => 'AHK 13 · Ijazah & Pascasiswazah',
         'ahk6' => 'AHK 6 · Senarai Kelayakan',
+        'gainlost' => 'Gain & Lost',
     ];
+
+    /**
+     * Reports of staff movements within one month, which show the month filter.
+     *
+     * @var list<string>
+     */
+    public const MONTHLY_REPORTS = ['ahk1', 'gainlost'];
 
     protected string $view = 'filament.pages.statistik';
 
@@ -64,6 +76,13 @@ class Statistik extends Page
 
     private ?EstablishmentStatistics $establishment = null;
 
+    private ?WorkforceMovementStatistics $movements = null;
+
+    /**
+     * Reporting month of AHK 1 and Gain & Lost, as YYYY-MM.
+     */
+    public string $month = '';
+
     public static function canAccess(): bool
     {
         return SpmjmMenu::canSeeStaffModules(auth()->user());
@@ -72,6 +91,7 @@ class Statistik extends Page
     public function mount(): void
     {
         $this->stateId = auth()->user()?->state_id;
+        $this->month = now()->format('Y-m');
     }
 
     public function getSubheading(): string|Htmlable|null
@@ -103,8 +123,13 @@ class Statistik extends Page
             $this->facilityId = null;
         }
 
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->month)) {
+            $this->month = now()->format('Y-m');
+        }
+
         $this->statistics = null;
         $this->establishment = null;
+        $this->movements = null;
     }
 
     /**
@@ -114,11 +139,12 @@ class Statistik extends Page
      */
     public function getReports(): array
     {
-        if (EstablishmentStatistics::canView(auth()->user())) {
-            return self::REPORTS;
-        }
+        $hidden = [
+            ...(EstablishmentStatistics::canView(auth()->user()) ? [] : self::ESTABLISHMENT_REPORTS),
+            ...(AccessScope::canViewWorkforceMovements(auth()->user()) ? [] : self::MONTHLY_REPORTS),
+        ];
 
-        return array_diff_key(self::REPORTS, array_flip(self::ESTABLISHMENT_REPORTS));
+        return array_diff_key(self::REPORTS, array_flip($hidden));
     }
 
     public function canChooseState(): bool
@@ -163,6 +189,22 @@ class Statistik extends Page
             $this->sector,
             $this->facilityId,
         );
+    }
+
+    public function movements(): WorkforceMovementStatistics
+    {
+        return $this->movements ??= new WorkforceMovementStatistics(
+            auth()->user(),
+            $this->month,
+            $this->stateId,
+            $this->sector,
+            $this->facilityId,
+        );
+    }
+
+    public function monthLabel(): string
+    {
+        return Carbon::createFromFormat('!Y-m', $this->month)->locale('ms')->translatedFormat('F Y');
     }
 
     public function establishment(): EstablishmentStatistics
