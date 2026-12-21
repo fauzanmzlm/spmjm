@@ -4,9 +4,14 @@ namespace App\Support;
 
 use App\Filament\Pages\DashboardProfiling;
 use App\Filament\Pages\Kelengkapan;
+use App\Filament\Pages\KualitiData;
 use App\Filament\Pages\Laporan;
 use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\ModulBelumDibina;
+use App\Filament\Pages\PemisahanPerkhidmatan;
+use App\Filament\Pages\Perjawatan;
+use App\Filament\Pages\RetenBulanan;
+use App\Filament\Pages\Statistik;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
 use App\Filament\Resources\ApcTypes\ApcTypeResource;
 use App\Filament\Resources\ApprovalRequests\ApprovalRequestResource;
@@ -113,6 +118,11 @@ class SpmjmMenu
             'profiling-dashboard' => DashboardProfiling::getUrl(),
             'nurses' => NurseResource::getUrl(),
             'kelengkapan' => Kelengkapan::getUrl(),
+            'kualiti-data' => KualitiData::getUrl(),
+            'statistik' => Statistik::getUrl(),
+            'perjawatan' => Perjawatan::getUrl(),
+            'pemisahan-perkhidmatan' => PemisahanPerkhidmatan::getUrl(),
+            'reten-bulanan' => RetenBulanan::getUrl(),
             'approval-requests' => ApprovalRequestResource::getUrl(),
             'document-types' => DocumentTypeResource::getUrl(),
             'document-checklists' => DocumentChecklistResource::getUrl(),
@@ -148,7 +158,10 @@ class SpmjmMenu
             'facilities', 'service-schemes', 'grades', 'wards', 'license-types', 'apc-types', 'specializations', 'training-types', 'training-transcript-items', 'document-types', 'qualification-levels', 'academic-qualifications', 'work-fields', 'job-titles', 'countries', 'states', 'marital-statuses', 'races', 'religions', 'training-institutions', 'sponsorships' => AccessScope::canManageSettings($user),
             'audit-logs' => AccessScope::canViewAudit($user),
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
+            'perjawatan' => EstablishmentStatistics::canView($user),
             'meninggal-dunia' => AccessScope::canViewDeathRecords($user),
+            'pemisahan-perkhidmatan' => AccessScope::canViewWorkforceMovements($user),
+            'reten-bulanan' => MonthlyReturnWorkflow::canView($user),
             'laporan' => AccessScope::canExport($user),
             default => true,
         };

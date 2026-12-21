@@ -15,6 +15,29 @@ class Nurse extends Model
 {
     protected $guarded = [];
 
+    /**
+     * Record every grade change after the first grade is assigned, for promotions in Gain & Lost.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (Nurse $nurse): void {
+            $previousGradeId = $nurse->getOriginal('grade_id');
+
+            if (! $nurse->wasChanged('grade_id') || ! $previousGradeId || ! $nurse->grade_id) {
+                return;
+            }
+
+            NurseGradeHistory::query()->create([
+                'nurse_id' => $nurse->id,
+                'from_grade_id' => $previousGradeId,
+                'to_grade_id' => $nurse->grade_id,
+                'effective_on' => now()->toDateString(),
+                'facility_id' => $nurse->facility_id,
+                'recorded_by' => auth()->id(),
+            ]);
+        });
+    }
+
     protected function casts(): array
     {
         return [
@@ -58,6 +81,16 @@ class Nurse extends Model
     public function user(): HasOne
     {
         return $this->hasOne(User::class);
+    }
+
+    public function separation(): HasOne
+    {
+        return $this->hasOne(NurseSeparation::class);
+    }
+
+    public function gradeHistories(): HasMany
+    {
+        return $this->hasMany(NurseGradeHistory::class);
     }
 
     public function licenses(): HasMany

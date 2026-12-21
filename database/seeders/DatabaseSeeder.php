@@ -8,6 +8,8 @@ use App\Models\ApprovalRequest;
 use App\Models\Country;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentType;
+use App\Models\Establishment;
+use App\Models\EstablishmentLine;
 use App\Models\Facility;
 use App\Models\Grade;
 use App\Models\LicenseType;
@@ -15,15 +17,18 @@ use App\Models\Nurse;
 use App\Models\NurseCpdRecord;
 use App\Models\NurseCredential;
 use App\Models\NurseDocument;
+use App\Models\NurseGradeHistory;
 use App\Models\NurseLicense;
 use App\Models\NursePlacement;
 use App\Models\NurseQualification;
 use App\Models\NurseSickLeave;
 use App\Models\QualificationLevel;
 use App\Models\Specialization;
+use App\Models\State;
 use App\Models\TrainingType;
 use App\Models\User;
 use App\Models\Ward;
+use App\Support\EstablishmentLineCatalog;
 use App\Support\NurseProfileLookupCatalog;
 use App\Support\NursingGradeCatalog;
 use Illuminate\Database\Seeder;
@@ -61,6 +66,7 @@ class DatabaseSeeder extends Seeder
         }
 
         NursingGradeCatalog::sync();
+        EstablishmentLineCatalog::sync();
         NurseProfileLookupCatalog::sync();
 
         $grades = collect([
@@ -69,11 +75,19 @@ class DatabaseSeeder extends Seeder
             NursingGradeCatalog::grade('JURURAWAT', 'U7'),
         ]);
 
+        $states = State::query()->get()->keyBy('code');
+
         $facility = Facility::query()->create([
             'code' => 'HKL',
             'name' => 'Hospital Kuala Lumpur',
-            'state' => 'W.P. Kuala Lumpur',
+            'state_id' => $states['KUL']->id,
+            'type' => 'hospital',
+            'sector' => 'perubatan',
+            'hospital_category' => 'hospital_negeri',
         ]);
+
+        $this->seedKedahFacilities($states['KDH']);
+        $this->seedEstablishments($facility);
 
         $icu = Ward::query()->create(['facility_id' => $facility->id, 'code' => 'ICU', 'name' => 'Unit Rawatan Rapi']);
         $ot = Ward::query()->create(['facility_id' => $facility->id, 'code' => 'OT', 'name' => 'Dewan Bedah']);
@@ -255,6 +269,8 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Matron ICU', 'email' => 'matron@profiling.demo', 'role' => 'matron', 'ward_id' => $icu->id],
             ['name' => 'Pegawai HR', 'email' => 'hr@profiling.demo', 'role' => 'hr'],
             ['name' => 'Juruaudit', 'email' => 'auditor@profiling.demo', 'role' => 'auditor'],
+            ['name' => 'Pegawai HR JKN Kedah', 'email' => 'hr.kedah@profiling.demo', 'role' => 'hr', 'state_id' => $states['KDH']->id],
+            ['name' => 'Penyelia HR JKN Kedah', 'email' => 'penyelia.kedah@profiling.demo', 'role' => 'hr', 'state_id' => $states['KDH']->id],
         ];
 
         foreach ($users as $row) {
@@ -277,6 +293,56 @@ class DatabaseSeeder extends Seeder
 
         foreach ($nurses as $nurse) {
             $nurse->refreshCompleteness();
+        }
+
+        $this->seedMovements($facility);
+    }
+
+    /**
+     * Demo promotion this month for the Gain & Lost report.
+     */
+    private function seedMovements(Facility $facility): void
+    {
+        $promoted = Nurse::query()
+            ->where('facility_id', $facility->id)
+            ->where('grade_id', NursingGradeCatalog::grade('JURURAWAT', 'U6')->id)
+            ->first();
+
+        if ($promoted) {
+            NurseGradeHistory::query()->create([
+                'nurse_id' => $promoted->id,
+                'from_grade_id' => NursingGradeCatalog::grade('JURURAWAT', 'U5')->id,
+                'to_grade_id' => $promoted->grade_id,
+                'effective_on' => now()->toDateString(),
+                'facility_id' => $facility->id,
+            ]);
+        }
+    }
+
+    /**
+     * Demo hierarchy for one state: the JKN, a hospital, and a PKD with a clinic under it.
+     */
+    private function seedKedahFacilities(State $kedah): void
+    {
+        Facility::query()->create(['code' => 'JKNKDH', 'name' => 'JKN Kedah (Pengurusan)', 'state_id' => $kedah->id, 'type' => 'jkn', 'sector' => 'pengurusan']);
+        Facility::query()->create(['code' => 'HSB', 'name' => 'Hospital Sultanah Bahiyah', 'state_id' => $kedah->id, 'type' => 'hospital', 'sector' => 'perubatan', 'hospital_category' => 'pakar_major']);
+        $pkd = Facility::query()->create(['code' => 'PKDKS', 'name' => 'PKD Kota Setar', 'state_id' => $kedah->id, 'type' => 'pkd', 'sector' => 'kesihatan_awam']);
+        Facility::query()->create(['code' => 'KKBAS', 'name' => 'Klinik Kesihatan Bandar Alor Setar', 'state_id' => $kedah->id, 'parent_id' => $pkd->id, 'type' => 'klinik_kesihatan', 'sector' => 'kesihatan_awam']);
+    }
+
+    /**
+     * Demo warrant posts for the hospital whose nurses are seeded, so the AHK 2-4 reports have data.
+     */
+    private function seedEstablishments(Facility $facility): void
+    {
+        $posts = ['U7' => 2, 'U6-U7' => 3, 'U5-U6-U7' => 12, 'U42' => 2, 'U41' => 4];
+
+        foreach (EstablishmentLine::query()->whereIn('code', array_keys($posts))->get() as $line) {
+            Establishment::query()->create([
+                'facility_id' => $facility->id,
+                'establishment_line_id' => $line->id,
+                'posts' => $posts[$line->code],
+            ]);
         }
     }
 

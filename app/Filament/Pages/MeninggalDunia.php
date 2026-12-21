@@ -77,7 +77,7 @@ class MeninggalDunia extends Page implements HasTable
 
     public function mount(): void
     {
-        if (DeathCandidate::query()->pending()->exists()) {
+        if ($this->scopedCandidates()->pending()->exists()) {
             $this->activeTab = 'menunggu';
         }
     }
@@ -108,8 +108,8 @@ class MeninggalDunia extends Page implements HasTable
             ->first();
 
         return [
-            'pending' => DeathCandidate::query()->pending()->count(),
-            'deceasedThisMonth' => Nurse::query()
+            'pending' => $this->scopedCandidates()->pending()->count(),
+            'deceasedThisMonth' => $this->scopedNurses()
                 ->where('current_status', 'meninggal')
                 ->whereMonth('died_on', now()->month)
                 ->whereYear('died_on', now()->year)
@@ -170,13 +170,13 @@ class MeninggalDunia extends Page implements HasTable
                 ->label(Labels::titleCase('Eksport rekod'))
                 ->visible(fn (): bool => $this->canExport())
                 ->authorize(fn (): bool => $this->canExport())
-                ->modifyQueryUsing(fn (): Builder => Nurse::query()->with('grade')->where('current_status', 'meninggal')),
+                ->modifyQueryUsing(fn (): Builder => $this->scopedNurses()->with('grade')->where('current_status', 'meninggal')),
             ExportAction::make('eksportMenunggu')
                 ->exporter(PendingDeathExporter::class)
                 ->label(Labels::titleCase('Eksport menunggu'))
                 ->visible(fn (): bool => $this->canExport())
                 ->authorize(fn (): bool => $this->canExport())
-                ->modifyQueryUsing(fn (): Builder => DeathCandidate::query()->with('nurse')->pending()),
+                ->modifyQueryUsing(fn (): Builder => $this->scopedCandidates()->with('nurse')->pending()),
         ];
     }
 
@@ -314,7 +314,7 @@ class MeninggalDunia extends Page implements HasTable
             return null;
         }
 
-        return Nurse::query()
+        return $this->scopedNurses()
             ->with(['grade', 'ward'])
             ->whereKey($this->selectedNurseId)
             ->first();
@@ -329,7 +329,7 @@ class MeninggalDunia extends Page implements HasTable
     {
         return $table
             ->query(
-                DeathCandidate::query()
+                $this->scopedCandidates()
                     ->with(['nurse.grade'])
                     ->pending()
             )
@@ -463,7 +463,7 @@ class MeninggalDunia extends Page implements HasTable
     {
         return $table
             ->query(
-                Nurse::query()
+                $this->scopedNurses()
                     ->with('grade')
                     ->where('current_status', 'meninggal')
             )
@@ -608,7 +608,7 @@ class MeninggalDunia extends Page implements HasTable
 
     private function selectNurse(int $nurseId): void
     {
-        $nurse = Nurse::query()->with(['grade', 'ward'])->whereKey($nurseId)->first();
+        $nurse = $this->scopedNurses()->with(['grade', 'ward'])->whereKey($nurseId)->first();
 
         abort_unless($nurse, 404);
 
@@ -626,7 +626,7 @@ class MeninggalDunia extends Page implements HasTable
         $trimmed = trim($icNo);
         $normalized = IdentityNumber::normalize($trimmed);
 
-        return Nurse::query()
+        return $this->scopedNurses()
             ->with(['grade', 'ward'])
             ->where(function (Builder $query) use ($trimmed, $normalized): void {
                 $query->where('ic_no', $trimmed)
@@ -634,5 +634,28 @@ class MeninggalDunia extends Page implements HasTable
             })
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Nurses in the user's region (their facility, their state's JKN, or the whole country).
+     */
+    private function scopedNurses(): Builder
+    {
+        return AccessScope::nurses(Nurse::query(), auth()->user());
+    }
+
+    /**
+     * Death candidates whose matched nurse is in the user's region; a national user also sees unmatched candidates.
+     */
+    private function scopedCandidates(): Builder
+    {
+        $user = auth()->user();
+        $query = DeathCandidate::query();
+
+        if ($user?->regionLevel() === 'kebangsaan') {
+            return $query;
+        }
+
+        return $query->whereHas('nurse', fn (Builder $nurse): Builder => AccessScope::nurses($nurse, $user));
     }
 }

@@ -127,7 +127,11 @@ return [
                 ['slug' => 'pengesahan', 'label' => 'Pengesahan & Permintaan', 'screen' => 'approval-requests'],
                 ['slug' => 'penempatan', 'label' => 'Penempatan & Pergerakan', 'screen' => 'nurse-placements'],
                 ['slug' => 'meninggal-dunia', 'label' => 'Meninggal Dunia', 'screen' => 'meninggal-dunia'],
-                ['slug' => 'statistik', 'label' => 'Statistik'],
+                ['slug' => 'pemisahan-perkhidmatan', 'label' => 'Pemisahan Perkhidmatan', 'screen' => 'pemisahan-perkhidmatan'],
+                ['slug' => 'statistik', 'label' => 'Statistik', 'screen' => 'statistik'],
+                ['slug' => 'reten-bulanan', 'label' => 'Reten Bulanan', 'screen' => 'reten-bulanan'],
+                ['slug' => 'perjawatan', 'label' => 'Perjawatan', 'screen' => 'perjawatan'],
+                ['slug' => 'kualiti-data', 'label' => 'Kualiti Data', 'screen' => 'kualiti-data'],
             ],
         ],
         [
