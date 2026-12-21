@@ -30,7 +30,14 @@ class Nurse extends Model
             'is_permanent_resident' => 'boolean',
             'disciplinary_flag' => 'boolean',
             'completeness_score' => 'integer',
+            'died_on' => 'date',
+            'death_snapshot' => 'array',
         ];
+    }
+
+    public function isDeceased(): bool
+    {
+        return $this->current_status === 'meninggal';
     }
 
     public function grade(): BelongsTo

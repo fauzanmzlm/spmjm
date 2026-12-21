@@ -44,11 +44,12 @@ class StatusChart extends ChartWidget
                         $nurses->where('current_status', 'aktif')->count(),
                         $nurses->where('current_status', 'tidak_aktif')->count(),
                         $nurses->where('current_status', 'digantung')->count(),
+                        $nurses->where('current_status', 'meninggal')->count(),
                     ],
-                    'backgroundColor' => ['#16a34a', '#94a3b8', '#dc2626'],
+                    'backgroundColor' => ['#16a34a', '#94a3b8', '#dc2626', '#6b7280'],
                 ],
             ],
-            'labels' => ['Aktif', 'Tidak aktif', 'Digantung'],
+            'labels' => ['Aktif', 'Tidak aktif', 'Digantung', 'Meninggal Dunia'],
         ];
     }
 

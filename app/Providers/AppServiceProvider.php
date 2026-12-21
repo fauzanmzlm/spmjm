@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\JpnDeathRegistry;
+use App\Support\Jpn\FakeJpnDeathRegistry;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -20,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(JpnDeathRegistry::class, FakeJpnDeathRegistry::class);
     }
 
     /**

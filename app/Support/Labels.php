@@ -97,6 +97,16 @@ class Labels
             'aktif' => 'Aktif',
             'tidak_aktif' => 'Tidak aktif',
             'digantung' => 'Digantung',
+            'meninggal' => 'Meninggal Dunia',
+        ]);
+    }
+
+    public static function deathSource(?string $value): string
+    {
+        return self::get($value, [
+            'jpn' => 'JPN',
+            'import' => 'Import',
+            'manual' => 'Manual',
         ]);
     }
 

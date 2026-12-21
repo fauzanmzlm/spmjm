@@ -470,6 +470,15 @@ class EditNurse extends EditRecord
             $data['nationality'] = Country::query()->whereKey($data['nationality_country_id'])->value('name');
         }
 
+        /** @var Nurse $record */
+        $record = $this->getRecord();
+
+        if ($record->isDeceased()) {
+            $data['current_status'] = 'meninggal';
+        } elseif (($data['current_status'] ?? null) === 'meninggal') {
+            $data['current_status'] = $record->current_status;
+        }
+
         return $data;
     }
 

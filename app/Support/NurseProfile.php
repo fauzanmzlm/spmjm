@@ -71,6 +71,8 @@ class NurseProfile
             'missing' => Completeness::missing($nurse),
             'completeness' => (int) $nurse->completeness_score,
             'statusLabel' => Labels::nurseStatus($nurse->current_status),
+            'diedOn' => $nurse->died_on?->format('d/m/Y'),
+            'deathNotes' => $nurse->death_notes,
             'employmentLabel' => Labels::employment($nurse->employment_status),
             'educations' => $qualifications
                 ->where('kind', NurseQualification::KIND_AKADEMIK)

@@ -4,7 +4,7 @@
         alt="Jata Negara"
         class="h-16 w-auto"
     >
-    <p class="text-sm leading-tight font-medium uppercase text-gray-950 dark:text-white">
+    <p class="text-xs leading-tight font-medium uppercase text-gray-950 dark:text-white">
         Kementerian Kesihatan Malaysia
     </p>
 </div>

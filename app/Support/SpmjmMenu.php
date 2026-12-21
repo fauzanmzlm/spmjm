@@ -6,6 +6,7 @@ use App\Filament\Pages\DashboardProfiling;
 use App\Filament\Pages\Kelengkapan;
 use App\Filament\Pages\KualitiData;
 use App\Filament\Pages\Laporan;
+use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\ModulBelumDibina;
 use App\Filament\Pages\Perjawatan;
 use App\Filament\Pages\Statistik;
@@ -133,6 +134,7 @@ class SpmjmMenu
             'training-institutions' => TrainingInstitutionResource::getUrl(),
             'sponsorships' => SponsorshipResource::getUrl(),
             'nurse-placements' => NursePlacementResource::getUrl(),
+            'meninggal-dunia' => MeninggalDunia::getUrl(),
             'laporan' => Laporan::getUrl(),
             default => ModulBelumDibina::getUrl(['modul' => $item['slug']]),
         };
@@ -153,6 +155,7 @@ class SpmjmMenu
             'audit-logs' => AccessScope::canViewAudit($user),
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
             'perjawatan' => EstablishmentStatistics::canView($user),
+            'meninggal-dunia' => AccessScope::canViewDeathRecords($user),
             'laporan' => AccessScope::canExport($user),
             default => true,
         };

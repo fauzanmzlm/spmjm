@@ -19,10 +19,20 @@
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-2xl font-semibold tracking-tight text-white">{{ $nurse->name }}</h2>
-                    <x-filament::badge :color="$nurse->current_status === 'aktif' ? 'success' : 'gray'">
+                    <x-filament::badge :color="$nurse->current_status === 'aktif' ? 'success' : ($nurse->isDeceased() ? 'danger' : 'gray')">
                         {{ $profile['statusLabel'] }}
                     </x-filament::badge>
                 </div>
+                @if ($nurse->isDeceased())
+                    <p class="mt-2 text-sm text-white/80">
+                        {{ \App\Support\Labels::titleCase('Tarikh meninggal') }}:
+                        {{ $profile['diedOn'] ?: '-' }}
+                    </p>
+                    <p class="mt-1 text-sm text-white/70">
+                        {{ \App\Support\Labels::titleCase('Keterangan') }}:
+                        {{ $profile['deathNotes'] ?: '-' }}
+                    </p>
+                @endif
                 <p class="mt-1 text-sm text-white/80">
                     {{ $nurse->staff_no }}
                     <span class="text-white/40">/</span>

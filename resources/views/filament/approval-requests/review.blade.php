@@ -22,7 +22,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <h2 class="text-2xl font-semibold tracking-tight text-white">{{ $nurse?->name ?: '-' }}</h2>
                             @if ($nurse)
-                                <x-filament::badge :color="$nurse->current_status === 'aktif' ? 'success' : 'gray'">
+                                <x-filament::badge :color="$nurse->current_status === 'aktif' ? 'success' : ($nurse->isDeceased() ? 'danger' : 'gray')">
                                     {{ $review['nurseStatusLabel'] }}
                                 </x-filament::badge>
                             @endif
