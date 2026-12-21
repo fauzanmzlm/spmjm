@@ -1,13 +1,6 @@
 @php
     $result = $establishment->ahk2();
-    $sectorShort = ['pengurusan' => 'U', 'perubatan' => 'P', 'kesihatan_awam' => 'K', 'jumlah' => 'Jumlah'];
-    $columnGroups = collect(['J' => 'Jawatan (J)', 'I' => 'Isi (I)', 'K' => 'Kosong (K)'])
-        ->map(fn ($label, $measure) => [
-            'label' => $label,
-            'columns' => collect($sectorShort)->mapWithKeys(fn ($name, $sector) => ["{$measure}_{$sector}" => $name])->all(),
-        ])
-        ->values()
-        ->all();
+    $columnGroups = \App\Support\ReturnColumns::ahk2();
 @endphp
 
 @include('filament.pages.statistik._establishment-note', [

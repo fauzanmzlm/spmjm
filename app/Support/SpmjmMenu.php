@@ -10,6 +10,7 @@ use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\ModulBelumDibina;
 use App\Filament\Pages\PemisahanPerkhidmatan;
 use App\Filament\Pages\Perjawatan;
+use App\Filament\Pages\RetenBulanan;
 use App\Filament\Pages\Statistik;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
 use App\Filament\Resources\ApcTypes\ApcTypeResource;
@@ -121,6 +122,7 @@ class SpmjmMenu
             'statistik' => Statistik::getUrl(),
             'perjawatan' => Perjawatan::getUrl(),
             'pemisahan-perkhidmatan' => PemisahanPerkhidmatan::getUrl(),
+            'reten-bulanan' => RetenBulanan::getUrl(),
             'approval-requests' => ApprovalRequestResource::getUrl(),
             'document-types' => DocumentTypeResource::getUrl(),
             'document-checklists' => DocumentChecklistResource::getUrl(),
@@ -159,6 +161,7 @@ class SpmjmMenu
             'perjawatan' => EstablishmentStatistics::canView($user),
             'meninggal-dunia' => AccessScope::canViewDeathRecords($user),
             'pemisahan-perkhidmatan' => AccessScope::canViewWorkforceMovements($user),
+            'reten-bulanan' => MonthlyReturnWorkflow::canView($user),
             'laporan' => AccessScope::canExport($user),
             default => true,
         };

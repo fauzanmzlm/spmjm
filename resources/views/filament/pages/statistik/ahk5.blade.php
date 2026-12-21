@@ -1,14 +1,6 @@
 @php
     $result = $statistics->ahk5();
-    $races = \App\Support\NursingStatistics::RACE_COLUMNS;
-    $bands = array_keys(\App\Support\NursingStatistics::AGE_BANDS);
-    $columnGroups = [
-        ['label' => null, 'columns' => ['isian' => 'Isian']],
-        ['label' => 'Perempuan · bangsa', 'columns' => collect($races)->mapWithKeys(fn ($label, $key) => ["P_{$key}" => $key])->put('P_bangsa', 'Jumlah')->all()],
-        ['label' => 'Lelaki · bangsa', 'columns' => collect($races)->mapWithKeys(fn ($label, $key) => ["L_{$key}" => $key])->put('L_bangsa', 'Jumlah')->all()],
-        ['label' => 'Perempuan · umur', 'columns' => collect($bands)->mapWithKeys(fn ($band) => ["P_{$band}" => $band])->put('P_umur', 'Jumlah')->all()],
-        ['label' => 'Lelaki · umur', 'columns' => collect($bands)->mapWithKeys(fn ($band) => ["L_{$band}" => $band])->put('L_umur', 'Jumlah')->all()],
-    ];
+    $columnGroups = \App\Support\ReturnColumns::ahk5();
     $gaps = array_filter([
         $result['unclassified']['gender'] ? $result['unclassified']['gender'].' tiada jantina' : null,
         $result['unclassified']['race'] ? $result['unclassified']['race'].' tiada bangsa' : null,

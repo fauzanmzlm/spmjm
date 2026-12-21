@@ -1,10 +1,7 @@
 @php
     $result = $movements->ahk1();
     $rows = $movements->ahk1Rows();
-    $columnGroups = [
-        ['label' => 'Sebab', 'columns' => \App\Support\WorkforceMovementStatistics::AHK1_REASONS],
-        ['label' => null, 'columns' => ['jumlah' => 'Jumlah']],
-    ];
+    $columnGroups = \App\Support\ReturnColumns::ahk1();
 @endphp
 
 <div class="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400">

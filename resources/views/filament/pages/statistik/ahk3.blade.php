@@ -1,13 +1,6 @@
 @php
     $result = $establishment->ahk3();
-    $categories = [...\App\Models\EstablishmentLine::CATEGORIES, 'jumlah' => 'Jumlah'];
-    $columnGroups = collect($categories)
-        ->map(fn ($label, $category) => [
-            'label' => $label,
-            'columns' => ["{$category}_J" => 'J', "{$category}_I" => 'I', "{$category}_K" => 'K'],
-        ])
-        ->values()
-        ->all();
+    $columnGroups = \App\Support\ReturnColumns::ahk3();
 @endphp
 
 @include('filament.pages.statistik._establishment-note', [

@@ -270,6 +270,7 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Pegawai HR', 'email' => 'hr@profiling.demo', 'role' => 'hr'],
             ['name' => 'Juruaudit', 'email' => 'auditor@profiling.demo', 'role' => 'auditor'],
             ['name' => 'Pegawai HR JKN Kedah', 'email' => 'hr.kedah@profiling.demo', 'role' => 'hr', 'state_id' => $states['KDH']->id],
+            ['name' => 'Penyelia HR JKN Kedah', 'email' => 'penyelia.kedah@profiling.demo', 'role' => 'hr', 'state_id' => $states['KDH']->id],
         ];
 
         foreach ($users as $row) {
