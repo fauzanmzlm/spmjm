@@ -19,8 +19,8 @@ class TrainingInstitutionsTable
                 TextColumn::make('name')->label(Labels::titleCase('Nama'))->searchable(),
                 TextColumn::make('type')
                     ->label(Labels::titleCase('Jenis'))
-                    ->formatStateUsing(fn (string $state): string => Labels::titleCase(
-                        NurseProfileLookupCatalog::institutionTypes()[$state] ?? $state
+                    ->formatStateUsing(fn (int|string $state): string => Labels::titleCase(
+                        NurseProfileLookupCatalog::institutionTypes()[(int) $state] ?? (string) $state
                     )),
                 IconColumn::make('is_active')->label(Labels::titleCase('Aktif'))->boolean(),
             ])

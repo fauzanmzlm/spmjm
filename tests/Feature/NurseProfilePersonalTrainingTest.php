@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Nurses\Pages\EditNurse;
 use App\Models\Nurse;
+use App\Models\TrainingInstitution;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,6 +41,7 @@ class NurseProfilePersonalTrainingTest extends TestCase
             ->assertSee('Agama')
             ->assertSee('Negeri Surat Menyurat')
             ->assertSee('ILKKM Bukit Mertajam, Pulau Pinang (Kejururawatan)')
+            ->assertSee('Kerajaan')
             ->assertSee('Julai 1995')
             ->assertSee('01/07/1995')
             ->assertSee('01/06/1998')
@@ -71,7 +73,10 @@ class NurseProfilePersonalTrainingTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/training-institutions')
             ->assertOk()
-            ->assertSee('ILKKM Bukit Mertajam, Pulau Pinang (Kejururawatan)');
+            ->assertSee('ILKKM Bukit Mertajam, Pulau Pinang (Kejururawatan)')
+            ->assertSee('Kerajaan');
+
+        $this->assertSame(1, TrainingInstitution::query()->where('code', 'ILKKM_BM')->first()?->type);
 
         $this->actingAs($admin)
             ->get('/admin/sponsorships')
@@ -123,6 +128,7 @@ class NurseProfilePersonalTrainingTest extends TestCase
 
         Livewire::actingAs($hr)
             ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
+            ->assertSee('Kerajaan')
             ->fillForm([
                 'army_no' => 'T12345',
                 'home_phone' => '034567890',
@@ -135,7 +141,7 @@ class NurseProfilePersonalTrainingTest extends TestCase
         $this->assertSame('T12345', $nurse->army_no);
         $this->assertSame('034567890', $nurse->home_phone);
         $this->assertSame('0121112222', $nurse->phone);
-        $this->assertSame('kerajaan', $nurse->training_institution_type);
+        $this->assertSame(1, $nurse->training_institution_type);
         $this->assertSame('1998-06-01', $nurse->board_exam_on?->toDateString());
     }
 }

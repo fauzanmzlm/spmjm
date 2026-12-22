@@ -51,6 +51,7 @@ class Nurse extends Model
             'board_exam_on' => 'date',
             'intake_month' => 'integer',
             'intake_year' => 'integer',
+            'training_institution_type' => 'integer',
             'requires_tpc' => 'boolean',
             'is_permanent_resident' => 'boolean',
             'disciplinary_flag' => 'boolean',

@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\DB;
 
 class NurseProfileLookupCatalog
 {
+    public const KERAJAAN = 1;
+
+    public const SWASTA = 2;
+
+    public const LUAR_NEGARA = 3;
+
     /**
      * @return list<array{code: string, name: string}>
      */
@@ -51,7 +57,7 @@ class NurseProfileLookupCatalog
     }
 
     /**
-     * @return list<array{code: string, name: string, type: string}>
+     * @return list<array{code: string, name: string, type: int}>
      */
     public static function institutions(): array
     {
@@ -59,7 +65,7 @@ class NurseProfileLookupCatalog
             [
                 'code' => 'ILKKM_BM',
                 'name' => 'ILKKM Bukit Mertajam, Pulau Pinang (Kejururawatan)',
-                'type' => 'kerajaan',
+                'type' => self::KERAJAAN,
             ],
         ];
     }
@@ -97,14 +103,14 @@ class NurseProfileLookupCatalog
     }
 
     /**
-     * @return array<string, string>
+     * @return array<int, string>
      */
     public static function institutionTypes(): array
     {
         return [
-            'kerajaan' => 'Kerajaan',
-            'swasta' => 'Swasta',
-            'luar_negara' => 'Luar Negara',
+            self::KERAJAAN => 'Kerajaan',
+            self::SWASTA => 'Swasta',
+            self::LUAR_NEGARA => 'Luar Negara',
         ];
     }
 
@@ -133,7 +139,7 @@ class NurseProfileLookupCatalog
             ->update([
                 'race_id' => $raceId,
                 'religion_id' => $religionId,
-                'training_institution_type' => 'kerajaan',
+                'training_institution_type' => self::KERAJAAN,
                 'training_institution_id' => $institutionId,
                 'sponsorship_id' => $sponsorshipId,
                 'intake_month' => 7,
@@ -146,7 +152,7 @@ class NurseProfileLookupCatalog
     }
 
     /**
-     * @param  list<array{code: string, name: string, type?: string}>  $rows
+     * @param  list<array{code: string, name: string, type?: int}>  $rows
      */
     private static function syncTable(string $table, array $rows): void
     {

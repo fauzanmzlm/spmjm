@@ -17,6 +17,7 @@ class TrainingInstitution extends Model
     protected function casts(): array
     {
         return [
+            'type' => 'integer',
             'is_active' => 'boolean',
         ];
     }

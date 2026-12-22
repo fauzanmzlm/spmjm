@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\TrainingInstitution;
+use App\Support\NurseProfileLookupCatalog;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +19,7 @@ class TrainingInstitutionFactory extends Factory
         return [
             'code' => strtoupper(fake()->unique()->lexify('???')),
             'name' => fake()->unique()->company(),
-            'type' => 'kerajaan',
+            'type' => NurseProfileLookupCatalog::KERAJAAN,
             'is_active' => true,
         ];
     }

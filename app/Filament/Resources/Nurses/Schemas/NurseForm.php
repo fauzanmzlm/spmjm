@@ -187,7 +187,7 @@ class NurseForm
     /**
      * @return array<int, string>
      */
-    private static function institutionOptions(?string $type, ?int $currentId = null): array
+    private static function institutionOptions(int|string|null $type, ?int $currentId = null): array
     {
         return TrainingInstitution::query()
             ->where(function (Builder $query) use ($currentId): void {
