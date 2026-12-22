@@ -2,7 +2,7 @@
     $result = $statistics->ahk6(\App\Filament\Pages\Statistik::AHK6_ROW_LIMIT);
 @endphp
 
-<p class="mb-3 text-sm text-gray-500 dark:text-gray-400">BKJ-BOR-AHK 6 · Senarai jururawat yang mempunyai sijil pos basik, ijazah sarjana muda, sarjana atau PhD.</p>
+<p class="mb-3 text-sm text-gray-500 dark:text-gray-400">BKJ-BOR-AHK 6 · Senarai jururawat yang mempunyai sijil Pos Basik, Ijazah Sarjana Muda, Sarjana atau PhD.</p>
 
 <x-filament::section>
     @if ($result['rows'] === [])
@@ -20,7 +20,7 @@
                         <th class="px-3 py-2 text-start font-medium">No. KP</th>
                         <th class="px-3 py-2 text-start font-medium">Gred</th>
                         <th class="px-3 py-2 text-start font-medium">Fasiliti</th>
-                        <th class="px-3 py-2 text-start font-medium">Pos basik (tarikh tamat)</th>
+                        <th class="px-3 py-2 text-start font-medium">Pos Basik (Tarikh Tamat)</th>
                         @foreach (\App\Support\NursingStatistics::DEGREE_LEVELS as $label)
                             <th class="px-3 py-2 text-start font-medium">{{ $label }}</th>
                         @endforeach

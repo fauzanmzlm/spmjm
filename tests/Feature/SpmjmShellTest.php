@@ -58,7 +58,6 @@ class SpmjmShellTest extends TestCase
             ->assertSee('Profiling')
             ->assertSee('Jururawat')
             ->assertDontSee('Senarai Jururawat')
-            ->assertDontSee('Cuti Sakit')
             ->assertDontSee('Maklumat Jururawat')
             ->assertSee('Kurikulum')
             ->assertDontSee('Profiling Jururawat');
@@ -108,6 +107,27 @@ class SpmjmShellTest extends TestCase
             ->get('/admin')
             ->assertOk()
             ->assertDontSee('Meninggal Dunia');
+    }
+
+    #[DataProvider('deathRecordViewerEmails')]
+    public function test_hr_auditor_and_admin_see_cuti_sakit_menu(string $email): void
+    {
+        $user = User::query()->where('email', $email)->first();
+
+        $this->actingAs($user)
+            ->get('/admin')
+            ->assertOk()
+            ->assertSee('Cuti Sakit');
+    }
+
+    public function test_matron_does_not_see_cuti_sakit_menu(): void
+    {
+        $matron = User::query()->where('email', 'matron@profiling.demo')->first();
+
+        $this->actingAs($matron)
+            ->get('/admin')
+            ->assertOk()
+            ->assertDontSee('Cuti Sakit');
     }
 
     public function test_staff_can_open_placeholder_page(): void
@@ -206,6 +226,7 @@ class SpmjmShellTest extends TestCase
             'approvals' => ['/admin/approval-requests'],
             'completeness' => ['/admin/kelengkapan'],
             'meninggal-dunia' => ['/admin/meninggal-dunia'],
+            'cuti-sakit' => ['/admin/cuti-sakit'],
             'reports' => ['/admin/laporan'],
             'users' => ['/admin/users'],
             'facilities' => ['/admin/facilities'],

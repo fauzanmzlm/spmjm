@@ -69,7 +69,7 @@
                         <th class="px-3 py-2 text-end font-medium">Jururawat</th>
                         <th class="px-3 py-2 text-end font-medium">JM</th>
                         <th class="px-3 py-2 text-end font-medium">PJ &amp; Bidan</th>
-                        <th class="px-3 py-2 text-end font-medium">Pos basik</th>
+                        <th class="px-3 py-2 text-end font-medium">Pos Basik</th>
                         <th class="px-3 py-2 text-end font-medium">Berijazah</th>
                     </tr>
                 </thead>

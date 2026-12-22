@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Filament\Pages\CutiSakit;
 use App\Filament\Pages\DashboardProfiling;
 use App\Filament\Pages\Kelengkapan;
 use App\Filament\Pages\KualitiData;
@@ -139,6 +140,7 @@ class SpmjmMenu
             'sponsorships' => SponsorshipResource::getUrl(),
             'nurse-placements' => NursePlacementResource::getUrl(),
             'meninggal-dunia' => MeninggalDunia::getUrl(),
+            'cuti-sakit' => CutiSakit::getUrl(),
             'laporan' => Laporan::getUrl(),
             default => ModulBelumDibina::getUrl(['modul' => $item['slug']]),
         };
@@ -160,6 +162,7 @@ class SpmjmMenu
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
             'perjawatan' => EstablishmentStatistics::canView($user),
             'meninggal-dunia' => AccessScope::canViewDeathRecords($user),
+            'cuti-sakit' => AccessScope::canViewSickLeaveRecords($user),
             'pemisahan-perkhidmatan' => AccessScope::canViewWorkforceMovements($user),
             'reten-bulanan' => MonthlyReturnWorkflow::canView($user),
             'laporan' => AccessScope::canExport($user),

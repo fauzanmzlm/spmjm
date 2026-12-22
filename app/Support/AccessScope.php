@@ -74,6 +74,11 @@ class AccessScope
         return $user?->isRole('hr', 'auditor', 'admin') ?? false;
     }
 
+    public static function canViewSickLeaveRecords(?User $user): bool
+    {
+        return $user?->isRole('hr', 'auditor', 'admin') ?? false;
+    }
+
     /**
      * Separations, grade history and the AHK 1 / Gain & Lost returns: JKN and KKM staff, not ward matrons.
      */

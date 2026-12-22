@@ -33,7 +33,7 @@
                         <th class="px-3 py-2 text-start font-medium">Jantina</th>
                         <th class="px-3 py-2 text-start font-medium">Gred</th>
                         <th class="px-3 py-2 text-start font-medium">Tempat bertugas</th>
-                        <th class="px-3 py-2 text-start font-medium">Pos basik</th>
+                        <th class="px-3 py-2 text-start font-medium">Pos Basik</th>
                         <th class="px-3 py-2 text-start font-medium">Tarikh</th>
                         <th class="px-3 py-2 text-start font-medium">Sebab</th>
                     </tr>

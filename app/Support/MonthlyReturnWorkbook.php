@@ -77,7 +77,7 @@ class MonthlyReturnWorkbook
 
         $this->pair('Perempuan', $summary['female']);
         $this->pair('Lelaki', $summary['male']);
-        $this->pair('Berkelayakan pos basik', $summary['post_basic']);
+        $this->pair('Berkelayakan Pos Basik', $summary['post_basic']);
         $this->pair('Berijazah', $summary['degree']);
         $this->blank();
 
@@ -108,7 +108,7 @@ class MonthlyReturnWorkbook
 
         $this->blank();
         $this->heading('Senarai nama');
-        $this->headerRow(['Bil', 'Nama', 'No. KP', 'Umur', 'Bangsa', 'Jantina', 'Gred', 'Tempat bertugas', 'Pos basik', 'Tarikh', 'Sebab']);
+        $this->headerRow(['Bil', 'Nama', 'No. KP', 'Umur', 'Bangsa', 'Jantina', 'Gred', 'Tempat Bertugas', 'Pos Basik', 'Tarikh', 'Sebab']);
 
         foreach ($this->snapshot['ahk1_rows'] as $index => $row) {
             $this->writer->addRow(Row::fromValues([
@@ -138,7 +138,7 @@ class MonthlyReturnWorkbook
     private function ahk6Sheet(): void
     {
         $this->startSheet('AHK 6', Statistik::REPORTS['ahk6']);
-        $this->headerRow(['Bil', 'Nama', 'No. KP', 'Gred', 'Fasiliti', 'Pos basik (tarikh tamat)', ...array_values(NursingStatistics::DEGREE_LEVELS)]);
+        $this->headerRow(['Bil', 'Nama', 'No. KP', 'Gred', 'Fasiliti', 'Pos Basik (Tarikh Tamat)', ...array_values(NursingStatistics::DEGREE_LEVELS)]);
 
         foreach ($this->snapshot['ahk6']['rows'] as $index => $row) {
             $this->writer->addRow(Row::fromValues([
