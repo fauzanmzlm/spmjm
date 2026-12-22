@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Nurses\Schemas;
 
 use App\Models\Country;
-use App\Models\MaritalStatus;
 use App\Models\Nurse;
 use App\Models\Race;
 use App\Models\Religion;
@@ -76,7 +75,7 @@ class NurseForm
                             Checkbox::make('is_permanent_resident')->label(Labels::titleCase('Penduduk tetap')),
                             Select::make('marital_status_id')
                                 ->label(Labels::titleCase('Taraf perkahwinan'))
-                                ->options(fn (): array => LookupOptions::active(MaritalStatus::class))
+                                ->options(fn ($record): array => LookupOptions::maritalStatuses($record?->marital_status_id))
                                 ->searchable(),
                             TextInput::make('phone')->label(Labels::titleCase('No. telefon bimbit')),
                             TextInput::make('home_phone')->label(Labels::titleCase('No. telefon rumah')),

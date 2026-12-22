@@ -7,6 +7,7 @@ use App\Filament\Resources\Nurses\RelationManagers\EmployersRelationManager;
 use App\Filament\Resources\Nurses\RelationManagers\WorkExperiencesRelationManager;
 use App\Livewire\Nurses\TrainingTranscriptTable;
 use App\Models\JobTitle;
+use App\Models\MaritalStatus;
 use App\Models\Nurse;
 use App\Models\NurseEmployer;
 use App\Models\NurseTrainingTranscript;
@@ -61,7 +62,15 @@ class NurseProfileLookupTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/marital-statuses')
             ->assertOk()
-            ->assertSee('Berkahwin');
+            ->assertSee('Berkahwin')
+            ->assertSee('Duda')
+            ->assertSee('Janda')
+            ->assertSee('Balu')
+            ->assertDontSee('Bercerai');
+
+        $this->assertSame(3, MaritalStatus::query()->where('code', 'DUDA')->first()?->id);
+        $this->assertSame(4, MaritalStatus::query()->where('code', 'JANDA')->first()?->id);
+        $this->assertSame(5, MaritalStatus::query()->where('code', 'BALU')->first()?->id);
 
         $this->assertSame(55, TrainingTranscriptItem::query()->count());
     }

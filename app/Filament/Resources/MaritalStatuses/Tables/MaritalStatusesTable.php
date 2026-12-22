@@ -14,10 +14,12 @@ class MaritalStatusesTable
     {
         return $table
             ->columns([
+                TextColumn::make('id')->label(Labels::titleCase('ID'))->sortable(),
                 TextColumn::make('code')->label(Labels::titleCase('Kod'))->searchable(),
                 TextColumn::make('name')->label(Labels::titleCase('Nama'))->searchable(),
                 IconColumn::make('is_active')->label(Labels::titleCase('Aktif'))->boolean(),
             ])
+            ->defaultSort('id')
             ->recordActions([
                 EditAction::make(),
             ]);

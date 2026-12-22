@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\MaritalStatus;
 use App\Models\NurseStatus;
 use App\Models\QualificationLevel;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +25,24 @@ class LookupOptions
                 }
             })
             ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function maritalStatuses(?int $currentId = null): array
+    {
+        return MaritalStatus::query()
+            ->where(function (Builder $query) use ($currentId): void {
+                $query->where('is_active', true);
+
+                if ($currentId) {
+                    $query->orWhereKey($currentId);
+                }
+            })
+            ->orderBy('id')
             ->pluck('name', 'id')
             ->all();
     }

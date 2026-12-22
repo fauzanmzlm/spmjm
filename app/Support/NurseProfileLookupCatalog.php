@@ -57,6 +57,20 @@ class NurseProfileLookupCatalog
     }
 
     /**
+     * @return list<array{id: int, code: string, name: string}>
+     */
+    public static function maritalStatuses(): array
+    {
+        return [
+            ['id' => 1, 'code' => 'BUJANG', 'name' => 'Bujang'],
+            ['id' => 2, 'code' => 'BERKAHWIN', 'name' => 'Berkahwin'],
+            ['id' => 3, 'code' => 'DUDA', 'name' => 'Duda'],
+            ['id' => 4, 'code' => 'JANDA', 'name' => 'Janda'],
+            ['id' => 5, 'code' => 'BALU', 'name' => 'Balu'],
+        ];
+    }
+
+    /**
      * @return list<array{code: string, name: string, type: int}>
      */
     public static function institutions(): array
@@ -119,7 +133,38 @@ class NurseProfileLookupCatalog
         self::syncTable('races', self::races());
         self::syncTable('religions', self::religions());
         self::syncTable('sponsorships', self::sponsorships());
+        self::syncMaritalStatuses();
         self::syncTable('training_institutions', self::institutions());
+    }
+
+    public static function syncMaritalStatuses(): void
+    {
+        $now = now();
+
+        foreach (self::maritalStatuses() as $row) {
+            $existing = DB::table('marital_statuses')->where('code', $row['code'])->first();
+            $values = [
+                'name' => $row['name'],
+                'is_active' => true,
+                'updated_at' => $now,
+            ];
+
+            if ($existing) {
+                DB::table('marital_statuses')->where('id', $existing->id)->update($values);
+
+                continue;
+            }
+
+            if (DB::table('marital_statuses')->where('id', $row['id'])->exists()) {
+                continue;
+            }
+
+            DB::table('marital_statuses')->insert($values + [
+                'id' => $row['id'],
+                'code' => $row['code'],
+                'created_at' => $now,
+            ]);
+        }
     }
 
     public static function fillDemoNurses(): void
