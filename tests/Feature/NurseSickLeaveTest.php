@@ -91,7 +91,8 @@ class NurseSickLeaveTest extends TestCase
             ->assertSee('Tarikh Tamat')
             ->assertSee('Tempoh (Hari)')
             ->assertSee('Demam dan selesema')
-            ->assertDontSee('Tambah');
+            ->assertDontSee('Tambah')
+            ->assertDontSee('Cipta');
     }
 
     public function test_hr_can_add_sick_leave_and_duration_counts_inclusive_days(): void
@@ -103,16 +104,21 @@ class NurseSickLeaveTest extends TestCase
             ->get('/admin/jururawat/'.$nurse->id.'/edit')
             ->assertOk()
             ->assertSee('Cuti Sakit')
-            ->assertSee('Tambah');
+            ->assertSee('Cipta')
+            ->assertSee('Tapisan')
+            ->assertSee('Carian');
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahCutiSakit', [
+            ->test(SickLeavesRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'description' => 'Sakit kepala',
                 'started_on' => '2026-01-01',
                 'ended_on' => '2026-01-03',
             ])
-            ->assertHasNoFormErrors()
+            ->assertHasNoTableActionErrors()
             ->assertSee('Sakit kepala')
             ->assertSee('3');
 
@@ -137,13 +143,16 @@ class NurseSickLeaveTest extends TestCase
         $before = NurseSickLeave::query()->where('nurse_id', $nurse->id)->count();
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahCutiSakit', [
+            ->test(SickLeavesRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'description' => 'Tarikh tidak sah',
                 'started_on' => '2026-01-03',
                 'ended_on' => '2026-01-01',
             ])
-            ->assertHasFormErrors([
+            ->assertHasTableActionErrors([
                 'ended_on' => 'Tarikh Tamat mesti pada atau selepas Tarikh Mula.',
             ]);
 
@@ -171,13 +180,16 @@ class NurseSickLeaveTest extends TestCase
         $record = NurseSickLeave::query()->where('nurse_id', $nurse->id)->first();
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('kemaskiniCutiSakit', [
+            ->test(SickLeavesRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('edit', $record, [
                 'description' => 'Demam dan selesema',
                 'started_on' => '2026-01-05',
                 'ended_on' => '2026-01-05',
-            ], ['sickLeave' => $record->id])
-            ->assertHasNoFormErrors();
+            ])
+            ->assertHasNoTableActionErrors();
 
         $record->refresh();
 

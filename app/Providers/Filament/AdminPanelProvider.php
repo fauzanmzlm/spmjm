@@ -18,6 +18,7 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -47,8 +48,16 @@ class AdminPanelProvider extends PanelProvider
                 fn (): View => view('filament.topbar-brand'),
             )
             ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn (): Htmlable|string => auth()->guest()
+                    ? view('filament.login-identity')
+                    : '',
+            )
+            ->renderHook(
                 PanelsRenderHook::SIMPLE_LAYOUT_END,
-                fn (): View => view('filament.login-footer'),
+                fn (): Htmlable|string => auth()->guest()
+                    ? view('filament.login-footer')
+                    : '',
             )
             ->databaseNotifications()
             ->maxContentWidth(Width::Full)

@@ -2,10 +2,20 @@
 
 namespace App\Filament\Resources\Nurses\RelationManagers;
 
+use App\Filament\Resources\Nurses\RelationManagers\Concerns\ManagesNurseProfileRecords;
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
 use App\Models\Nurse;
 use App\Models\NurseQualification;
+use App\Models\QualificationLevel;
+use App\Support\AuditLogger;
 use App\Support\Labels;
+use App\Support\LookupOptions;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,11 +26,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ProfessionalQualificationsRelationManager extends RelationManager
 {
+    use ManagesNurseProfileRecords;
     use ViewsNurseRelation;
 
     protected static string $relationship = 'professionalQualifications';
 
     protected static ?string $title = 'Kelayakan Ikhtisas';
+
+    protected static ?string $modelLabel = 'Kelayakan ikhtisas';
 
     protected static string|\BackedEnum|null $icon = Heroicon::OutlinedAcademicCap;
 
@@ -28,7 +41,21 @@ class ProfessionalQualificationsRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([]);
+        return $schema->components([
+            Select::make('qualification_level_id')
+                ->label(Labels::titleCase('Tahap kelayakan'))
+                ->options(function (): array {
+                    $record = $this->getMountedTableActionRecord();
+
+                    return LookupOptions::qualificationLevels(
+                        $record instanceof NurseQualification ? $record->qualification_level_id : null,
+                    );
+                })
+                ->searchable()
+                ->required(),
+            TextInput::make('field')->label(Labels::titleCase('Bidang'))->maxLength(255),
+            DatePicker::make('qualified_at')->label(Labels::titleCase('Tarikh kelayakan')),
+        ]);
     }
 
     public function table(Table $table): Table
@@ -97,6 +124,52 @@ class ProfessionalQualificationsRelationManager extends RelationManager
                     }),
             ])
             ->defaultSort('qualified_at', 'desc')
-            ->emptyStateHeading('Tiada rekod kelayakan ikhtisas.');
+            ->emptyStateHeading('Tiada rekod kelayakan ikhtisas.')
+            ->headerActions([
+                $this->editPageAction(CreateAction::make())
+                    ->mutateFormDataUsing(fn (array $data, CreateAction $action): array => $this->qualificationPayload(
+                        QualificationLevel::class,
+                        NurseQualification::KIND_IKHTISAS,
+                        'qualification_level_id',
+                        $data,
+                        null,
+                        $action,
+                        'Tahap kelayakan tidak aktif.',
+                    ))
+                    ->after(function (NurseQualification $record): void {
+                        AuditLogger::log('create', $record);
+                    }),
+            ])
+            ->recordActions([
+                $this->editPageAction(EditAction::make())
+                    ->mutateFormDataUsing(function (array $data, EditAction $action): array {
+                        $record = $this->mountedQualification();
+
+                        return $this->qualificationPayload(
+                            QualificationLevel::class,
+                            NurseQualification::KIND_IKHTISAS,
+                            'qualification_level_id',
+                            $data,
+                            $record->qualification_level_id,
+                            $action,
+                            'Tahap kelayakan tidak aktif.',
+                        );
+                    })
+                    ->after(function (NurseQualification $record): void {
+                        AuditLogger::log('update', $record);
+                    }),
+                $this->editPageAction(DeleteAction::make())
+                    ->before(function (NurseQualification $record): void {
+                        AuditLogger::log('delete', $record);
+                    }),
+            ]);
+    }
+
+    private function mountedQualification(): NurseQualification
+    {
+        $record = $this->getMountedTableActionRecord();
+        abort_unless($record instanceof NurseQualification, 404);
+
+        return $record;
     }
 }

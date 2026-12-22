@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Nurses\Pages\EditNurse;
 use App\Filament\Resources\Nurses\Pages\ViewNurse;
+use App\Filament\Resources\Nurses\RelationManagers\AcademicQualificationsRelationManager;
+use App\Filament\Resources\Nurses\RelationManagers\ProfessionalQualificationsRelationManager;
 use App\Filament\Resources\Specializations\Pages\ListSpecializations;
 use App\Models\AcademicQualification;
 use App\Models\Nurse;
@@ -70,10 +72,32 @@ class NurseQualificationTest extends TestCase
             ->assertDontSee('Maklumat Pos Basik')
             ->assertSee('Diploma Kejururawatan')
             ->assertSee('Penjagaan Rapi')
-            ->assertSee("mountAction('tambahAkademik')", false)
-            ->assertSee("mountAction('tambahIkhtisas')", false)
-            ->assertSee("mountAction('kemaskiniAkademik'", false)
-            ->assertSee("mountAction('kemaskiniIkhtisas'", false);
+            ->assertSee('Cipta')
+            ->assertSee('Tapisan')
+            ->assertSee('Carian')
+            ->assertDontSee("mountAction('tambahAkademik')", false)
+            ->assertDontSee("mountAction('tambahIkhtisas')", false);
+
+        $qualification = NurseQualification::query()
+            ->where('nurse_id', $nurse->id)
+            ->where('kind', NurseQualification::KIND_AKADEMIK)
+            ->first();
+
+        Livewire::actingAs($hr)
+            ->test(AcademicQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->assertTableActionVisible('create')
+            ->assertTableActionVisible('edit', $qualification)
+            ->assertTableActionVisible('delete', $qualification);
+
+        Livewire::actingAs($hr)
+            ->test(AcademicQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => ViewNurse::class,
+            ])
+            ->assertTableActionHidden('create');
     }
 
     public function test_nurse_sees_qualification_tables_without_manage_actions_on_own_profile(): void
@@ -129,12 +153,15 @@ class NurseQualificationTest extends TestCase
         ]);
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahAkademik', [
+            ->test(AcademicQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'academic_qualification_id' => $degree->id,
                 'qualified_at' => '2018-06-01',
             ])
-            ->assertHasNoActionErrors()
+            ->assertHasNoTableActionErrors()
             ->assertSee('Ijazah Sarjana Muda Kejururawatan');
 
         $education = NurseQualification::query()
@@ -153,12 +180,15 @@ class NurseQualificationTest extends TestCase
         ]);
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('kemaskiniAkademik', [
+            ->test(AcademicQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('edit', $education, [
                 'academic_qualification_id' => $masters->id,
                 'qualified_at' => '2022-06-01',
-            ], ['qualification' => $education->id])
-            ->assertHasNoActionErrors();
+            ])
+            ->assertHasNoTableActionErrors();
 
         $education->refresh();
 
@@ -180,13 +210,16 @@ class NurseQualificationTest extends TestCase
         $sarjana = QualificationLevel::query()->where('code', 'SARJANA')->first();
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahIkhtisas', [
+            ->test(ProfessionalQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'qualification_level_id' => $diploma->id,
                 'field' => 'Kejururawatan',
                 'qualified_at' => '2019-06-01',
             ])
-            ->assertHasNoActionErrors()
+            ->assertHasNoTableActionErrors()
             ->assertSee('DIPLOMA');
 
         $qualification = NurseQualification::query()
@@ -205,13 +238,16 @@ class NurseQualificationTest extends TestCase
         ]);
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('kemaskiniIkhtisas', [
+            ->test(ProfessionalQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('edit', $qualification, [
                 'qualification_level_id' => $sarjana->id,
                 'field' => 'Pentadbiran',
                 'qualified_at' => '2022-06-01',
-            ], ['qualification' => $qualification->id])
-            ->assertHasNoActionErrors();
+            ])
+            ->assertHasNoTableActionErrors();
 
         $qualification->refresh();
 
@@ -233,13 +269,16 @@ class NurseQualificationTest extends TestCase
         $before = NurseQualification::query()->where('nurse_id', $nurse->id)->count();
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahIkhtisas', [
+            ->test(ProfessionalQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'qualification_level_id' => null,
                 'field' => 'Kejururawatan',
                 'qualified_at' => '2018-06-01',
             ])
-            ->assertHasActionErrors(['qualification_level_id' => 'required']);
+            ->assertHasTableActionErrors(['qualification_level_id' => 'required']);
 
         $this->assertSame($before, NurseQualification::query()->where('nurse_id', $nurse->id)->count());
     }
@@ -251,12 +290,15 @@ class NurseQualificationTest extends TestCase
         $before = NurseQualification::query()->where('nurse_id', $nurse->id)->count();
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahAkademik', [
+            ->test(AcademicQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'academic_qualification_id' => null,
                 'qualified_at' => '2018-06-01',
             ])
-            ->assertHasActionErrors(['academic_qualification_id' => 'required']);
+            ->assertHasTableActionErrors(['academic_qualification_id' => 'required']);
 
         $this->assertSame($before, NurseQualification::query()->where('nurse_id', $nurse->id)->count());
     }
@@ -296,8 +338,14 @@ class NurseQualificationTest extends TestCase
 
         try {
             Livewire::actingAs($hr)
-                ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-                ->call('mountAction', 'kemaskiniAkademik', ['qualification' => $otherEducation->id]);
+                ->test(AcademicQualificationsRelationManager::class, [
+                    'ownerRecord' => $nurse,
+                    'pageClass' => EditNurse::class,
+                ])
+                ->callTableAction('edit', $otherEducation, [
+                    'academic_qualification_id' => $otherEducation->academic_qualification_id,
+                    'qualified_at' => '2024-01-01',
+                ]);
         } catch (\Throwable) {
             // The action must refuse a qualification that belongs to another nurse.
         }
@@ -306,6 +354,55 @@ class NurseQualificationTest extends TestCase
 
         $this->assertSame('Diploma Kejururawatan', $otherEducation->name);
         $this->assertSame($otherNurse->id, $otherEducation->nurse_id);
+    }
+
+    public function test_hr_can_delete_academic_qualification_and_writes_audit(): void
+    {
+        $hr = User::query()->where('email', 'hr@profiling.demo')->first();
+        $nurse = Nurse::query()->where('staff_no', 'N001')->first();
+        $education = NurseQualification::query()
+            ->where('nurse_id', $nurse->id)
+            ->where('kind', NurseQualification::KIND_AKADEMIK)
+            ->first();
+
+        Livewire::actingAs($hr)
+            ->test(AcademicQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('delete', $education)
+            ->assertHasNoTableActionErrors();
+
+        $this->assertDatabaseMissing('nurse_qualifications', [
+            'id' => $education->id,
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'delete',
+            'target_type' => NurseQualification::class,
+            'target_id' => $education->id,
+        ]);
+    }
+
+    public function test_hr_cannot_save_inactive_qualification_level(): void
+    {
+        $hr = User::query()->where('email', 'hr@profiling.demo')->first();
+        $nurse = Nurse::query()->where('staff_no', 'N004')->first();
+        $level = QualificationLevel::query()->where('code', 'DIPLOMA')->first();
+        $level->forceFill(['is_active' => false])->save();
+        $before = NurseQualification::query()->where('nurse_id', $nurse->id)->count();
+
+        Livewire::actingAs($hr)
+            ->test(ProfessionalQualificationsRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
+                'qualification_level_id' => $level->id,
+                'field' => 'Kejururawatan',
+                'qualified_at' => '2019-06-01',
+            ]);
+
+        $this->assertSame($before, NurseQualification::query()->where('nurse_id', $nurse->id)->count());
     }
 
     public function test_profile_escapes_academic_qualification_name(): void

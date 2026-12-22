@@ -2,10 +2,17 @@
 
 namespace App\Filament\Resources\Nurses\RelationManagers;
 
+use App\Filament\Resources\Nurses\RelationManagers\Concerns\ManagesNurseProfileRecords;
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
 use App\Models\Nurse;
 use App\Models\NurseSickLeave;
+use App\Support\AuditLogger;
 use App\Support\Labels;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -16,11 +23,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 class SickLeavesRelationManager extends RelationManager
 {
+    use ManagesNurseProfileRecords;
     use ViewsNurseRelation;
 
     protected static string $relationship = 'sickLeaves';
 
     protected static ?string $title = 'Cuti Sakit';
+
+    protected static ?string $modelLabel = 'Cuti sakit';
 
     protected static string|\BackedEnum|null $icon = Heroicon::OutlinedHeart;
 
@@ -28,7 +38,17 @@ class SickLeavesRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([]);
+        return $schema->components([
+            TextInput::make('description')->label(Labels::titleCase('Keterangan'))->required()->maxLength(255),
+            DatePicker::make('started_on')->label(Labels::titleCase('Tarikh Mula'))->required(),
+            DatePicker::make('ended_on')
+                ->label(Labels::titleCase('Tarikh Tamat'))
+                ->required()
+                ->afterOrEqual('started_on')
+                ->validationMessages([
+                    'after_or_equal' => 'Tarikh Tamat mesti pada atau selepas Tarikh Mula.',
+                ]),
+        ]);
     }
 
     public function table(Table $table): Table
@@ -84,6 +104,22 @@ class SickLeavesRelationManager extends RelationManager
                     }),
             ])
             ->defaultSort('started_on', 'desc')
-            ->emptyStateHeading('Tiada rekod cuti sakit.');
+            ->emptyStateHeading('Tiada rekod cuti sakit.')
+            ->headerActions([
+                $this->editPageAction(CreateAction::make())
+                    ->after(function (NurseSickLeave $record): void {
+                        AuditLogger::log('create', $record);
+                    }),
+            ])
+            ->recordActions([
+                $this->editPageAction(EditAction::make())
+                    ->after(function (NurseSickLeave $record): void {
+                        AuditLogger::log('update', $record);
+                    }),
+                $this->editPageAction(DeleteAction::make())
+                    ->before(function (NurseSickLeave $record): void {
+                        AuditLogger::log('delete', $record);
+                    }),
+            ]);
     }
 }

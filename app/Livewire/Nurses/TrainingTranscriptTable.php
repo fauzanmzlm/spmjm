@@ -10,10 +10,13 @@ use App\Support\Labels;
 use App\Support\TrainingTranscript;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Support\Components\Attributes\Unexposed;
+use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
@@ -32,13 +35,35 @@ class TrainingTranscriptTable extends Component implements HasActions, HasSchema
     #[Locked]
     public int $nurseId;
 
-    public function mount(int $nurseId): void
+    #[Locked]
+    public bool $editable = false;
+
+    /**
+     * @var array<int|string, int|string|null>
+     */
+    public array $masaCatit = [];
+
+    public function mount(int $nurseId, bool $editable = false): void
     {
         $nurse = Nurse::query()->findOrFail($nurseId);
 
         abort_unless(AccessScope::canViewNurse(auth()->user(), $nurse), 403);
 
         $this->nurseId = $nurse->id;
+        $this->editable = $editable && AccessScope::canManageRecords(auth()->user());
+        $this->loadRecordedDurations();
+    }
+
+    public function kiraTranskrip(): void
+    {
+        abort_unless($this->editable && AccessScope::canManageRecords(auth()->user()), 403);
+
+        $nurse = Nurse::query()->findOrFail($this->nurseId);
+        TrainingTranscript::sync($nurse, $this->masaCatit);
+        $nurse->unsetRelation('trainingTranscripts');
+        $this->loadRecordedDurations();
+
+        Notification::make()->title('Masa catit dikira.')->success()->send();
     }
 
     #[Unexposed]
@@ -61,11 +86,7 @@ class TrainingTranscriptTable extends Component implements HasActions, HasSchema
                     ->formatStateUsing(fn (TrainingTranscriptItem $record): string => $record->ljmLabel())
                     ->sortable()
                     ->toggleable(),
-                TextColumn::make('recorded_duration')
-                    ->label(Labels::titleCase('Masa catit'))
-                    ->placeholder('-')
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('recorded_duration', $direction))
-                    ->toggleable(),
+                $this->recordedDurationColumn(),
             ])
             ->filters([
                 SelectFilter::make('group')
@@ -102,6 +123,37 @@ class TrainingTranscriptTable extends Component implements HasActions, HasSchema
         return view('livewire.nurses.training-transcript-table', [
             'transcript' => $this->transcriptTotals(),
         ]);
+    }
+
+    private function recordedDurationColumn(): Column
+    {
+        if ($this->editable) {
+            return ViewColumn::make('recorded_duration')
+                ->label(Labels::titleCase('Masa catit'))
+                ->view('filament.tables.columns.transcript-recorded-duration')
+                ->disabledClick()
+                ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('recorded_duration', $direction))
+                ->toggleable();
+        }
+
+        return TextColumn::make('recorded_duration')
+            ->label(Labels::titleCase('Masa catit'))
+            ->placeholder('-')
+            ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('recorded_duration', $direction))
+            ->toggleable();
+    }
+
+    private function loadRecordedDurations(): void
+    {
+        $this->masaCatit = [];
+
+        if (! $this->editable) {
+            return;
+        }
+
+        foreach (TrainingTranscript::present(Nurse::query()->findOrFail($this->nurseId))['rows'] as $row) {
+            $this->masaCatit[$row['item']->id] = $row['recorded'];
+        }
     }
 
     private function transcriptQuery(): Builder

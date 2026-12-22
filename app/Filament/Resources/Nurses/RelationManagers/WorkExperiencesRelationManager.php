@@ -2,8 +2,19 @@
 
 namespace App\Filament\Resources\Nurses\RelationManagers;
 
+use App\Filament\Resources\Nurses\RelationManagers\Concerns\ManagesNurseProfileRecords;
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
+use App\Models\JobTitle;
+use App\Models\NurseWorkExperience;
+use App\Models\WorkField;
+use App\Support\AuditLogger;
 use App\Support\Labels;
+use App\Support\LookupOptions;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -14,11 +25,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 class WorkExperiencesRelationManager extends RelationManager
 {
+    use ManagesNurseProfileRecords;
     use ViewsNurseRelation;
 
     protected static string $relationship = 'workExperiences';
 
     protected static ?string $title = 'Pengalaman Bekerja';
+
+    protected static ?string $modelLabel = 'Pengalaman bekerja';
 
     protected static string|\BackedEnum|null $icon = Heroicon::OutlinedBriefcase;
 
@@ -26,7 +40,34 @@ class WorkExperiencesRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([]);
+        return $schema->components([
+            DatePicker::make('started_on')->label(Labels::titleCase('Dari'))->required(),
+            DatePicker::make('ended_on')->label(Labels::titleCase('Hingga')),
+            Select::make('work_field_id')
+                ->label(Labels::titleCase('Bidang'))
+                ->options(function (): array {
+                    $record = $this->getMountedTableActionRecord();
+
+                    return LookupOptions::active(
+                        WorkField::class,
+                        $record instanceof NurseWorkExperience ? $record->work_field_id : null,
+                    );
+                })
+                ->searchable()
+                ->required(),
+            Select::make('job_title_id')
+                ->label(Labels::titleCase('Sebagai'))
+                ->options(function (): array {
+                    $record = $this->getMountedTableActionRecord();
+
+                    return LookupOptions::active(
+                        JobTitle::class,
+                        $record instanceof NurseWorkExperience ? $record->job_title_id : null,
+                    );
+                })
+                ->searchable()
+                ->required(),
+        ]);
     }
 
     public function table(Table $table): Table
@@ -71,6 +112,22 @@ class WorkExperiencesRelationManager extends RelationManager
                     ->relationship('jobTitle', 'name'),
             ])
             ->defaultSort('started_on', 'desc')
-            ->emptyStateHeading('Tiada rekod pengalaman bekerja.');
+            ->emptyStateHeading('Tiada rekod pengalaman bekerja.')
+            ->headerActions([
+                $this->editPageAction(CreateAction::make())
+                    ->after(function (NurseWorkExperience $record): void {
+                        AuditLogger::log('create', $record);
+                    }),
+            ])
+            ->recordActions([
+                $this->editPageAction(EditAction::make())
+                    ->after(function (NurseWorkExperience $record): void {
+                        AuditLogger::log('update', $record);
+                    }),
+                $this->editPageAction(DeleteAction::make())
+                    ->before(function (NurseWorkExperience $record): void {
+                        AuditLogger::log('delete', $record);
+                    }),
+            ]);
     }
 }

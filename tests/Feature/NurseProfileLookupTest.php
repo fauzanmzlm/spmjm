@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Nurses\Pages\EditNurse;
+use App\Filament\Resources\Nurses\RelationManagers\EmployersRelationManager;
+use App\Filament\Resources\Nurses\RelationManagers\WorkExperiencesRelationManager;
+use App\Livewire\Nurses\TrainingTranscriptTable;
 use App\Models\JobTitle;
 use App\Models\Nurse;
 use App\Models\NurseEmployer;
@@ -108,20 +111,35 @@ class NurseProfileLookupTest extends TestCase
         $item = TrainingTranscriptItem::query()->where('sort_order', 1)->first();
 
         Livewire::actingAs($hr)
-            ->test(EditNurse::class, ['record' => $nurse->getRouteKey()])
-            ->callAction('tambahPengalaman', [
+            ->test(WorkExperiencesRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'started_on' => '2015-01-01',
                 'ended_on' => '2018-12-31',
                 'work_field_id' => $field->id,
                 'job_title_id' => $title->id,
             ])
-            ->assertHasNoActionErrors()
-            ->callAction('tambahMajikan', [
+            ->assertHasNoTableActionErrors();
+
+        Livewire::actingAs($hr)
+            ->test(EmployersRelationManager::class, [
+                'ownerRecord' => $nurse,
+                'pageClass' => EditNurse::class,
+            ])
+            ->callTableAction('create', data: [
                 'employer_name' => 'Hospital Kuala Lumpur',
                 'valid_from' => '2015-01-01',
                 'expires_at' => '2026-12-31',
             ])
-            ->assertHasNoActionErrors()
+            ->assertHasNoTableActionErrors();
+
+        Livewire::actingAs($hr)
+            ->test(TrainingTranscriptTable::class, [
+                'nurseId' => $nurse->id,
+                'editable' => true,
+            ])
             ->set('masaCatit.'.$item->id, 100)
             ->call('kiraTranskrip')
             ->assertSee('100');

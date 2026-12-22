@@ -119,7 +119,7 @@ class ReturnColumns
 
         return [
             ['label' => null, 'columns' => ['isian' => 'Jumlah pengisian']],
-            ['label' => 'Pengkhususan (pos basik)', 'columns' => $columns],
+            ['label' => 'Pengkhususan (Pos Basik)', 'columns' => $columns],
         ];
     }
 

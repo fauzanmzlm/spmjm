@@ -95,20 +95,51 @@
     }
 }
 
-.fi-simple-layout {
-    @apply relative isolate bg-slate-900 bg-cover bg-center bg-no-repeat;
-    background-image:
-        linear-gradient(180deg, rgb(15 23 42 / 0.58), rgb(15 23 42 / 0.74)),
-        url('/images/login-latar.jpg');
+.fi-simple-layout:has(.fi-login-identity) {
+    @apply relative isolate grid min-h-dvh grid-cols-1 content-start items-stretch bg-white dark:bg-gray-950;
+    background-image: none;
 }
 
-.fi-simple-layout .fi-simple-main {
-    @apply overflow-hidden bg-white p-0 shadow-2xl ring-1 ring-white/20 dark:bg-gray-900;
+.fi-simple-layout:has(.fi-login-identity)::before {
+    content: "";
+    @apply z-0 min-h-56 bg-slate-900 bg-cover bg-center bg-no-repeat;
+    background-image: url('/images/login-latar.jpg');
+}
+
+.fi-login-identity {
+    @apply relative z-10 flex flex-col items-center bg-white px-6 pt-8 pb-2 text-center dark:bg-gray-950;
+}
+
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-main-ctn,
+.fi-login-footer {
+    @apply relative z-10;
+}
+
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-main-ctn {
+    @apply flex w-full items-center justify-center bg-white px-6 py-8 sm:px-10 dark:bg-gray-950;
+}
+
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-main {
+    @apply my-0 w-full max-w-md overflow-visible bg-transparent p-0 shadow-none ring-0;
     animation: fi-login-card-enter 450ms ease-out both;
 }
 
-.fi-simple-layout .fi-logo {
-    @apply mb-4 h-auto w-auto;
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-header .fi-logo,
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-header .fi-login-brand {
+    @apply hidden;
+}
+
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-header {
+    @apply mb-6 bg-transparent p-0;
+}
+
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-header-heading {
+    @apply text-3xl;
+}
+
+.fi-simple-layout:has(.fi-login-identity) .fi-simple-page-content > :not(.fi-simple-header),
+.fi-simple-layout:has(.fi-login-identity) .fi-login-public-body {
+    @apply px-0 py-0;
 }
 
 .fi-login-brand {
@@ -116,38 +147,11 @@
 }
 
 .fi-login-brand-jata {
-    @apply h-20 w-auto;
-}
-
-.fi-login-brand-logo {
-    @apply size-[5.5rem];
-    animation: fi-login-logo-pulse 1.8s ease-in-out infinite;
-    transform-origin: center;
-}
-
-.fi-simple-layout .fi-simple-header {
-    @apply bg-blue-800 px-6 py-8 text-white sm:px-10;
-}
-
-.fi-simple-layout .fi-simple-header-heading {
-    @apply text-3xl text-white;
-}
-
-.fi-simple-layout .fi-simple-header-subheading {
-    @apply max-w-sm text-base font-medium text-balance text-blue-100;
-}
-
-.fi-simple-layout .fi-simple-header-subheading a {
-    @apply text-blue-100 hover:text-white;
-}
-
-.fi-simple-layout .fi-simple-page-content > :not(.fi-simple-header),
-.fi-simple-layout .fi-login-public-body {
-    @apply px-6 py-8 sm:px-12 sm:pb-10;
+    @apply h-16 w-auto lg:h-20;
 }
 
 .fi-login-footer {
-    @apply relative z-10 flex w-full flex-col items-center gap-5 px-4 pb-8 pt-2;
+    @apply relative z-10 flex w-full flex-col items-center gap-5 bg-white px-4 pt-2 pb-8 dark:bg-gray-950;
     animation: fi-login-footer-enter 450ms ease-out 180ms both;
 }
 
@@ -173,21 +177,9 @@
     }
 }
 
-@keyframes fi-login-logo-pulse {
-    0%,
-    100% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.04);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .fi-simple-layout .fi-simple-main,
-    .fi-login-footer,
-    .fi-login-brand-logo {
+    .fi-simple-layout:has(.fi-login-identity) .fi-simple-main,
+    .fi-login-footer {
         animation: none;
     }
 }
@@ -197,7 +189,7 @@
 }
 
 .fi-login-shortcut {
-    @apply flex w-24 flex-col items-center gap-2 text-center text-xs font-medium text-white;
+    @apply flex w-24 flex-col items-center gap-2 text-center text-xs font-medium text-slate-700 dark:text-slate-200;
 }
 
 .fi-login-shortcut-icon {
@@ -209,5 +201,25 @@
 }
 
 .fi-login-copyright {
-    @apply text-center text-xs text-white/90;
+    @apply text-center text-xs text-slate-500 dark:text-slate-400;
+}
+
+@media (width >= 64rem) {
+    .fi-simple-layout:has(.fi-login-identity) {
+        @apply flex h-dvh flex-col items-end overflow-x-hidden overflow-y-auto;
+    }
+
+    .fi-simple-layout:has(.fi-login-identity)::before {
+        @apply fixed inset-y-0 left-0 min-h-0 w-[calc(100%_-_32rem)];
+    }
+
+    .fi-login-identity,
+    .fi-simple-layout:has(.fi-login-identity) .fi-simple-main-ctn,
+    .fi-simple-layout:has(.fi-login-identity) .fi-login-footer {
+        @apply w-[32rem] max-w-[32rem] shrink-0;
+    }
+
+    .fi-login-identity {
+        @apply px-10 pt-12;
+    }
 }

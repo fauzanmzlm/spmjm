@@ -155,7 +155,7 @@ class NurseProfileTabs
     /**
      * @param  class-string  $managerClass
      */
-    private static function relationManager(Nurse $nurse, string $pageClass, string $managerClass): Livewire
+    public static function relationManager(Nurse $nurse, string $pageClass, string $managerClass): Livewire
     {
         return Livewire::make(
             $managerClass,

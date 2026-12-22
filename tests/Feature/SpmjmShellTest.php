@@ -25,8 +25,8 @@ class SpmjmShellTest extends TestCase
             ->assertSee('Sistem Pengurusan Maklumat Jururawat Malaysia (SPMJM)')
             ->assertSee('images/jata-negara.svg')
             ->assertSee('Jata Negara')
-            ->assertSee('images/logo-spmjm.svg')
-            ->assertSee('Logo SPMJM')
+            ->assertDontSee('images/logo-spmjm.svg', false)
+            ->assertDontSee('Logo SPMJM')
             ->assertDontSee('Log masuk ke akaun anda')
             ->assertDontSee('Profiling Jururawat');
     }

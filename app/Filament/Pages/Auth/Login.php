@@ -11,13 +11,18 @@ class Login extends BaseLogin
 {
     protected static bool $isDiscovered = false;
 
+    public function hasLogo(): bool
+    {
+        return false;
+    }
+
     public function getSubheading(): string|Htmlable|null
     {
         if (filled($this->userUndertakingMultiFactorAuthentication)) {
             return parent::getSubheading();
         }
 
-        return 'Sistem Pengurusan Maklumat Jururawat Malaysia (SPMJM)';
+        return null;
     }
 
     protected function getAuthenticateFormAction(): Action

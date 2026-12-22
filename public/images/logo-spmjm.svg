@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Logo SPMJM">
-  <rect x="2" y="2" width="92" height="92" rx="24" fill="#1d4ed8"/>
-  <rect x="8" y="8" width="80" height="80" rx="20" fill="#1e40af"/>
-  <path d="M48 73.5c-1.6 0-20.4-12.2-26.2-23.6C17.4 40.8 20.2 29.4 30.4 26.6c5.6-1.6 11.2.6 14.2 5.2.7 1.1 2.1 1.1 2.8 0 3-4.6 8.6-6.8 14.2-5.2 10.2 2.8 13 14.2 8.6 23.3C68.4 61.3 49.6 73.5 48 73.5Z" fill="#eff6ff"/>
-  <path d="M27.5 48.2h11.2l3.6-8.4 6.4 17.6 4.4-9.2H68.5" fill="none" stroke="#1d4ed8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="2" y="2" width="92" height="92" rx="24" fill="#14624A"/>
+  <rect x="8" y="8" width="80" height="80" rx="20" fill="#0F4F3C"/>
+  <path fill="#F4F1E8" d="M30 36h36c1.2 0 2 .8 2 2v4.5c0 3.2-8.5 5.5-20 5.5S28 45.7 28 42.5V38c0-1.2.8-2 2-2Z"/>
+  <path fill="#F4F1E8" d="M22 43.5h52c1.1 0 1.8 1.2 1.3 2.2l-4.6 8.1c-.5.9-1.4 1.4-2.4 1.4H27.7c-1 0-1.9-.5-2.4-1.4l-4.6-8.1c-.5-1 .2-2.2 1.3-2.2Z"/>
+  <rect x="32" y="45.2" width="32" height="2.6" rx="1.3" fill="#C4A265"/>
+  <path fill="#F4F1E8" d="M44 60h8v7h7v8h-7v7h-8v-7h-7v-8h7V60Z"/>
 </svg>

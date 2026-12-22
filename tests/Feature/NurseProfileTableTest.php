@@ -159,6 +159,20 @@ class NurseProfileTableTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_nurse_cannot_calculate_transcript_hours(): void
+    {
+        $nurseUser = User::query()->where('email', 'jururawat@profiling.demo')->first();
+        $nurse = Nurse::query()->where('staff_no', 'N001')->first();
+
+        Livewire::actingAs($nurseUser)
+            ->test(TrainingTranscriptTable::class, [
+                'nurseId' => $nurse->id,
+                'editable' => true,
+            ])
+            ->call('kiraTranskrip')
+            ->assertForbidden();
+    }
+
     private function createApcLicense(Nurse $nurse, string $licenseNo, int $year): NurseLicense
     {
         return NurseLicense::query()->create([
