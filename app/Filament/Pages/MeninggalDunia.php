@@ -12,6 +12,7 @@ use App\Support\AccessScope;
 use App\Support\CancelNurseDeath;
 use App\Support\IdentityNumber;
 use App\Support\Labels;
+use App\Support\NavigationBadges;
 use App\Support\RecordNurseDeath;
 use App\Support\ReviewDeathCandidate;
 use App\Support\SyncJpnDeaths;
@@ -73,6 +74,21 @@ class MeninggalDunia extends Page implements HasTable
     public static function canAccess(): bool
     {
         return AccessScope::canViewDeathRecords(auth()->user());
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return NavigationBadges::pendingDeathCandidates();
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Calon kematian menunggu pengesahan';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 
     public function mount(): void

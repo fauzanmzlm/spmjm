@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Nurses\Pages;
 
 use App\Filament\Resources\Nurses\NurseResource;
 use App\Support\AuditLogger;
+use App\Support\NurseStatusCatalog;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,8 +16,8 @@ class CreateNurse extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        if (($data['current_status'] ?? null) === 'meninggal') {
-            $data['current_status'] = 'aktif';
+        if (($data['current_status'] ?? null) === NurseStatusCatalog::MENINGGAL) {
+            $data['current_status'] = NurseStatusCatalog::AKTIF;
         }
 
         $record = parent::handleRecordCreation($data);

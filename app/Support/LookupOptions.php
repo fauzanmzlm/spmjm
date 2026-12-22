@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\NurseStatus;
 use App\Models\QualificationLevel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +44,26 @@ class LookupOptions
             ->orderBy('sort_order')
             ->orderBy('id')
             ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function nurseStatuses(?string $currentCode = null, bool $includeDeceased = false): array
+    {
+        return NurseStatus::query()
+            ->where(function (Builder $query) use ($currentCode): void {
+                $query->where('is_active', true);
+
+                if (filled($currentCode)) {
+                    $query->orWhere('code', $currentCode);
+                }
+            })
+            ->when(! $includeDeceased, fn (Builder $query): Builder => $query->where('code', '!=', NurseStatusCatalog::MENINGGAL))
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->pluck('name', 'code')
             ->all();
     }
 }

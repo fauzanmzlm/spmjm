@@ -26,6 +26,7 @@ return [
                 ['slug' => 'negara', 'label' => 'Negara', 'screen' => 'countries'],
                 ['slug' => 'negeri', 'label' => 'Negeri', 'screen' => 'states'],
                 ['slug' => 'taraf-perkahwinan', 'label' => 'Taraf Perkahwinan', 'screen' => 'marital-statuses'],
+                ['slug' => 'status-jururawat', 'label' => 'Status Jururawat', 'screen' => 'nurse-statuses'],
                 ['slug' => 'bangsa', 'label' => 'Bangsa', 'screen' => 'races'],
                 ['slug' => 'agama', 'label' => 'Agama', 'screen' => 'religions'],
                 ['slug' => 'kolej-institusi', 'label' => 'Kolej/Institusi', 'screen' => 'training-institutions'],

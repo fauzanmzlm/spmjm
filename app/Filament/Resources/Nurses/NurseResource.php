@@ -14,6 +14,7 @@ use App\Filament\Resources\Nurses\Schemas\NurseForm;
 use App\Filament\Resources\Nurses\Tables\NursesTable;
 use App\Models\Nurse;
 use App\Support\AccessScope;
+use App\Support\NavigationBadges;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -107,5 +108,20 @@ class NurseResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return auth()->user()?->isRole('admin') ?? false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return NavigationBadges::incompleteNurses();
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Profil belum lengkap';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 }

@@ -65,11 +65,11 @@ class CancelNurseDeath
     {
         $status = $snapshot['previous_status'] ?? null;
 
-        if (is_string($status) && in_array($status, ['aktif', 'tidak_aktif', 'digantung'], true)) {
+        if (is_string($status) && $status !== NurseStatusCatalog::MENINGGAL && NurseStatusCatalog::exists($status)) {
             return $status;
         }
 
-        return 'aktif';
+        return NurseStatusCatalog::AKTIF;
     }
 
     /**

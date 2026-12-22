@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Support\Completeness;
+use App\Support\Labels;
 use App\Support\LicenseRules;
 use App\Support\NurseProfileLookupCatalog;
+use App\Support\NurseStatusCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,7 +62,35 @@ class Nurse extends Model
 
     public function isDeceased(): bool
     {
-        return $this->current_status === 'meninggal';
+        return $this->current_status === NurseStatusCatalog::MENINGGAL;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->current_status === NurseStatusCatalog::AKTIF;
+    }
+
+    public function statusLabel(): string
+    {
+        return Labels::nurseStatus($this->current_status);
+    }
+
+    public function statusBadgeColor(): string
+    {
+        if ($this->isActive()) {
+            return 'success';
+        }
+
+        if ($this->isDeceased()) {
+            return 'danger';
+        }
+
+        return 'gray';
+    }
+
+    public function nurseStatus(): BelongsTo
+    {
+        return $this->belongsTo(NurseStatus::class, 'current_status', 'code');
     }
 
     public function grade(): BelongsTo

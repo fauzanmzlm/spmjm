@@ -113,6 +113,45 @@ class MonthlyReturnTest extends TestCase
         $this->assertForbidden(fn () => MonthlyReturnWorkflow::prepare($this->kkm, $this->kedah, '2026-10'));
     }
 
+    public function test_reten_page_shows_workflow_steps_and_highlights_the_state_officer_step(): void
+    {
+        Livewire::actingAs($this->preparer)
+            ->test(RetenBulanan::class)
+            ->assertSee('Jana')
+            ->assertSee('Sahkan & Hantar')
+            ->assertSee('KKM')
+            ->assertSee('Pegawai HR JKN membekukan kiraan semua borang AHK bagi Oktober 2026 sebagai draf.')
+            ->assertSeeHtml('data-workflow-current="1"')
+            ->assertSeeHtml('aria-current="step"');
+
+        MonthlyReturnWorkflow::prepare($this->preparer, $this->kedah, '2026-10');
+
+        Livewire::actingAs($this->preparer)
+            ->test(RetenBulanan::class)
+            ->assertSeeHtml('data-workflow-current="2"');
+
+        $return = StatisticsReturn::query()->where('state_id', $this->kedah->id)->where('period', '2026-10')->firstOrFail();
+        MonthlyReturnWorkflow::submit($this->checker, $return);
+
+        Livewire::actingAs($this->preparer)
+            ->test(RetenBulanan::class)
+            ->assertSeeHtml('data-workflow-current="3"');
+
+        MonthlyReturnWorkflow::sendBack($this->kkm, $return->fresh(), 'AHK 2 tidak sepadan');
+
+        Livewire::actingAs($this->preparer)
+            ->test(RetenBulanan::class)
+            ->assertSeeHtml('data-workflow-current="1"');
+
+        Livewire::actingAs($this->kkm)
+            ->test(RetenBulanan::class)
+            ->assertSee('Jana')
+            ->assertSee('Sahkan & Hantar')
+            ->assertSee('KKM')
+            ->assertSeeHtml('data-workflow-current=""')
+            ->assertDontSeeHtml('aria-current="step"');
+    }
+
     public function test_tracker_is_scoped_by_region_and_kkm_downloads_only_submitted_returns(): void
     {
         $kualaLumpur = State::query()->where('code', 'KUL')->firstOrFail();

@@ -91,6 +91,24 @@ class RetenBulanan extends Page implements HasTable
     }
 
     /**
+     * Current workflow step for a state officer, or null when states can sit at different statuses.
+     */
+    public function activeWorkflowStep(): ?int
+    {
+        $user = auth()->user();
+
+        if ($user === null || $this->isNational() || $user->state_id === null) {
+            return null;
+        }
+
+        return match ($this->returnFor((int) $user->state_id)?->status) {
+            StatisticsReturn::STATUS_DRAFT => 2,
+            StatisticsReturn::STATUS_SUBMITTED => 3,
+            default => 1,
+        };
+    }
+
+    /**
      * Number of states in scope per status for the chosen month, with not-yet-generated states under null.
      *
      * @return array{states: int, belum: int, draf: int, dihantar: int, dikembalikan: int}

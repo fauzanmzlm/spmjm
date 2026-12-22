@@ -9,6 +9,7 @@ use App\Filament\Resources\NurseCredentials\Schemas\NurseCredentialForm;
 use App\Filament\Resources\NurseCredentials\Tables\NurseCredentialsTable;
 use App\Models\NurseCredential;
 use App\Support\AccessScope;
+use App\Support\NavigationBadges;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -88,5 +89,20 @@ class NurseCredentialResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return auth()->user()?->isRole('admin') ?? false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return NavigationBadges::credentialsDueForReview();
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Penilaian semula dalam 90 hari';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 }

@@ -125,8 +125,8 @@ class NurseProfile
             return $expires ? $label.' · '.$expires : $label;
         }
 
-        if ($nurse->current_status !== 'aktif') {
-            return 'Status semasa: '.Labels::nurseStatus($nurse->current_status);
+        if (! $nurse->isActive()) {
+            return 'Status semasa: '.$nurse->statusLabel();
         }
 
         if ($nurse->disciplinary_flag) {

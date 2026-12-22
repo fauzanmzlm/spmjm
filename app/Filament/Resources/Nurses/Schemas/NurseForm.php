@@ -13,6 +13,7 @@ use App\Models\TrainingInstitution;
 use App\Support\Labels;
 use App\Support\LookupOptions;
 use App\Support\NurseProfileLookupCatalog;
+use App\Support\NurseStatusCatalog;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -156,12 +157,9 @@ class NurseForm
                         Select::make('current_status')
                             ->label(Labels::titleCase('Status semasa'))
                             ->options(fn (?Nurse $record): array => $record?->isDeceased()
-                                ? ['meninggal' => 'Meninggal Dunia']
-                                : [
-                                    'aktif' => 'Aktif',
-                                    'tidak_aktif' => 'Tidak aktif',
-                                    'digantung' => 'Digantung',
-                                ])
+                                ? [NurseStatusCatalog::MENINGGAL => Labels::nurseStatus(NurseStatusCatalog::MENINGGAL)]
+                                : LookupOptions::nurseStatuses($record?->current_status))
+                            ->default(NurseStatusCatalog::AKTIF)
                             ->disabled(fn (?Nurse $record): bool => $record?->isDeceased() ?? false)
                             ->dehydrated(fn (?Nurse $record): bool => ! ($record?->isDeceased() ?? false)),
                         Select::make('facility_id')->label(Labels::titleCase('Fasiliti'))->relationship('facility', 'name')->searchable(),

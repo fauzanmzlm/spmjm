@@ -19,7 +19,7 @@
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                     <h2 class="text-2xl font-semibold tracking-tight text-white">{{ $nurse->name }}</h2>
-                    <x-filament::badge :color="$nurse->current_status === 'aktif' ? 'success' : ($nurse->isDeceased() ? 'danger' : 'gray')">
+                    <x-filament::badge :color="$nurse->statusBadgeColor()">
                         {{ $profile['statusLabel'] }}
                     </x-filament::badge>
                 </div>

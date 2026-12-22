@@ -8,6 +8,7 @@ use App\Filament\Resources\ApprovalRequests\Schemas\ApprovalRequestInfolist;
 use App\Filament\Resources\ApprovalRequests\Tables\ApprovalRequestsTable;
 use App\Models\ApprovalRequest;
 use App\Support\AccessScope;
+use App\Support\NavigationBadges;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -82,5 +83,20 @@ class ApprovalRequestResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return NavigationBadges::pendingApprovals();
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Permintaan menunggu pengesahan';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 }

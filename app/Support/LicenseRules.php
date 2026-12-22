@@ -22,7 +22,7 @@ class LicenseRules
 
     public static function canPractice(Nurse $nurse): bool
     {
-        if ($nurse->current_status !== 'aktif' || $nurse->disciplinary_flag) {
+        if (! $nurse->isActive() || $nurse->disciplinary_flag) {
             return false;
         }
 

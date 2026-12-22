@@ -14,6 +14,7 @@ use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\AuditLogger;
 use App\Support\NurseProfileTabs;
+use App\Support\NurseStatusCatalog;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Schema;
@@ -83,8 +84,8 @@ class EditNurse extends EditRecord
         $record = $this->getRecord();
 
         if ($record->isDeceased()) {
-            $data['current_status'] = 'meninggal';
-        } elseif (($data['current_status'] ?? null) === 'meninggal') {
+            $data['current_status'] = NurseStatusCatalog::MENINGGAL;
+        } elseif (($data['current_status'] ?? null) === NurseStatusCatalog::MENINGGAL) {
             $data['current_status'] = $record->current_status;
         }
 

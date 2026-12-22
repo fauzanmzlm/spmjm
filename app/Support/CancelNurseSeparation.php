@@ -30,7 +30,12 @@ class CancelNurseSeparation
                 throw ValidationException::withMessages(['cancel_reason' => 'Jururawat ini telah direkod meninggal dunia; batalkan kematian dahulu.']);
             }
 
-            $nurse->forceFill(['current_status' => $separation->previous_status ?: 'aktif'])->save();
+            $previousStatus = $separation->previous_status;
+            $nurse->forceFill([
+                'current_status' => NurseStatusCatalog::exists($previousStatus) && $previousStatus !== NurseStatusCatalog::MENINGGAL
+                    ? $previousStatus
+                    : NurseStatusCatalog::AKTIF,
+            ])->save();
 
             $user = $nurse->user;
 

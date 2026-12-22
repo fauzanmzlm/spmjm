@@ -93,12 +93,7 @@ class Labels
 
     public static function nurseStatus(?string $value): string
     {
-        return self::get($value, [
-            'aktif' => 'Aktif',
-            'tidak_aktif' => 'Tidak aktif',
-            'digantung' => 'Digantung',
-            'meninggal' => 'Meninggal Dunia',
-        ]);
+        return self::get($value, NurseStatusCatalog::labels());
     }
 
     public static function deathSource(?string $value): string

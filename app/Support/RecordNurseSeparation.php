@@ -50,7 +50,11 @@ class RecordNurseSeparation
                 'recorded_by' => $actor->id,
             ]);
 
-            $nurse->forceFill(['current_status' => 'tidak_aktif'])->save();
+            $nurse->forceFill([
+                'current_status' => $reason === 'bersara_wajib'
+                    ? NurseStatusCatalog::BERSARA_WAJIB
+                    : NurseStatusCatalog::TIDAK_AKTIF,
+            ])->save();
             AuditLogger::log('update', $nurse, meta: ['pemisahan' => $reason, 'effective_on' => $effectiveOn]);
 
             if ($user instanceof User && $user->is_active) {

@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\ApprovalRequest;
+use App\Support\NavigationBadges;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -22,6 +23,21 @@ class StatusPermintaan extends Page
     public static function canAccess(): bool
     {
         return auth()->user()?->isRole('nurse') ?? false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return NavigationBadges::pendingApprovalsForNurse();
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Permintaan menunggu pengesahan';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 
     public function getRequests()

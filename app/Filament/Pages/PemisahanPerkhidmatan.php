@@ -7,6 +7,7 @@ use App\Models\NurseSeparation;
 use App\Support\AccessScope;
 use App\Support\CancelNurseSeparation;
 use App\Support\Labels;
+use App\Support\NurseStatusCatalog;
 use App\Support\RecordNurseSeparation;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -189,7 +190,7 @@ class PemisahanPerkhidmatan extends Page implements HasTable
     private function eligibleNurses(): Builder
     {
         return AccessScope::nurses(Nurse::query(), auth()->user())
-            ->whereIn('current_status', ['aktif', 'digantung'])
+            ->whereIn('current_status', NurseStatusCatalog::separationEligibleCodes())
             ->whereDoesntHave('separation');
     }
 

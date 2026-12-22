@@ -9,6 +9,7 @@ use App\Filament\Resources\NurseLicenses\Schemas\NurseLicenseForm;
 use App\Filament\Resources\NurseLicenses\Tables\NurseLicensesTable;
 use App\Models\NurseLicense;
 use App\Support\AccessScope;
+use App\Support\NavigationBadges;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -88,5 +89,20 @@ class NurseLicenseResource extends Resource
     public static function canDelete(Model $record): bool
     {
         return auth()->user()?->isRole('admin') ?? false;
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        return NavigationBadges::licensesNeedingAttention();
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Lesen luput atau hampir luput';
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
     }
 }

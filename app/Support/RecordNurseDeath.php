@@ -13,13 +13,13 @@ class RecordNurseDeath
     {
         return DB::transaction(function () use ($nurse, $diedOn, $notes): Nurse {
             $nurse = Nurse::query()->whereKey($nurse->id)->lockForUpdate()->firstOrFail();
-            $alreadyDeceased = $nurse->current_status === 'meninggal';
+            $alreadyDeceased = $nurse->isDeceased();
 
             if ($alreadyDeceased) {
                 $nurse->forceFill([
                     'died_on' => $diedOn,
                     'death_notes' => $notes,
-                    'current_status' => 'meninggal',
+                    'current_status' => NurseStatusCatalog::MENINGGAL,
                 ])->save();
 
                 AuditLogger::log('update', $nurse, meta: [
@@ -40,7 +40,7 @@ class RecordNurseDeath
             $nurse->forceFill([
                 'died_on' => $diedOn,
                 'death_notes' => $notes,
-                'current_status' => 'meninggal',
+                'current_status' => NurseStatusCatalog::MENINGGAL,
                 'death_snapshot' => [
                     'previous_status' => $nurse->current_status,
                     'user_was_active' => $user instanceof User ? (bool) $user->is_active : null,

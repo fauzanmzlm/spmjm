@@ -12,6 +12,7 @@ use App\Models\Specialization;
 use App\Models\State;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -368,62 +369,93 @@ class NursingStatistics
     }
 
     /**
+     * Active nurses in scope who hold a post-basic certificate or a degree.
+     */
+    public function ahk6Query(): Builder
+    {
+        return $this->nurses()->whereHas(
+            'qualifications',
+            fn (Builder $qualification): Builder => $qualification->whereIn('qualification_level_id', $this->ahk6LevelIds()),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function ahk6Relations(): array
+    {
+        $levelIds = $this->ahk6LevelIds();
+
+        return [
+            'grade',
+            'facility',
+            'qualifications' => fn (HasMany $qualification): HasMany => $qualification
+                ->whereIn('qualification_level_id', $levelIds)
+                ->with(['qualificationLevel', 'specialization'])
+                ->orderBy('qualified_at'),
+        ];
+    }
+
+    /**
+     * @return array{name: string, ic: string, grade: string, facility: string, post_basics: list<string>, degrees: array<string, string|null>}
+     */
+    public function ahk6Row(Nurse $nurse): array
+    {
+        $degrees = array_fill_keys(array_keys(self::DEGREE_LEVELS), null);
+        $postBasics = [];
+
+        foreach ($nurse->qualifications as $qualification) {
+            $code = $qualification->qualificationLevel?->code;
+            $description = trim(($qualification->specialization?->name ?: $qualification->field ?: $qualification->name)
+                .($qualification->qualified_at ? ' ('.$qualification->qualified_at->format('d.m.Y').')' : ''));
+
+            if ($code === 'POS_BASIK') {
+                $postBasics[] = $description;
+            } elseif ($code !== null && array_key_exists($code, $degrees)) {
+                $degrees[$code] ??= $description;
+            }
+        }
+
+        return [
+            'name' => $nurse->name,
+            'ic' => AccessScope::maskIc($nurse->ic_no, $this->user, $nurse),
+            'grade' => $nurse->grade?->name ?? '-',
+            'facility' => $nurse->facility?->name ?? '-',
+            'post_basics' => $postBasics,
+            'degrees' => $degrees,
+        ];
+    }
+
+    /**
      * BKJ-BOR-AHK 6: nurses holding a post-basic certificate or a degree, with their qualifications.
      *
      * @return array{total: int, rows: list<array{name: string, ic: string, grade: string, facility: string, post_basics: list<string>, degrees: array<string, string|null>}>}
      */
     public function ahk6(int $limit): array
     {
-        $levelIds = QualificationLevel::query()
-            ->whereIn('code', ['POS_BASIK', ...array_keys(self::DEGREE_LEVELS)])
-            ->pluck('id');
-        $query = $this->nurses()->whereHas(
-            'qualifications',
-            fn (Builder $qualification): Builder => $qualification->whereIn('qualification_level_id', $levelIds),
-        );
+        $query = $this->ahk6Query();
         $total = (clone $query)->count();
 
         $nurses = $query
-            ->with([
-                'grade',
-                'facility',
-                'qualifications' => fn ($qualification) => $qualification
-                    ->whereIn('qualification_level_id', $levelIds)
-                    ->with(['qualificationLevel', 'specialization'])
-                    ->orderBy('qualified_at'),
-            ])
+            ->with($this->ahk6Relations())
             ->orderBy('name')
             ->limit($limit)
             ->get();
 
         return [
             'total' => $total,
-            'rows' => $nurses->map(function (Nurse $nurse): array {
-                $degrees = array_fill_keys(array_keys(self::DEGREE_LEVELS), null);
-                $postBasics = [];
-
-                foreach ($nurse->qualifications as $qualification) {
-                    $code = $qualification->qualificationLevel?->code;
-                    $description = trim(($qualification->specialization?->name ?: $qualification->field ?: $qualification->name)
-                        .($qualification->qualified_at ? ' ('.$qualification->qualified_at->format('d.m.Y').')' : ''));
-
-                    if ($code === 'POS_BASIK') {
-                        $postBasics[] = $description;
-                    } elseif ($code !== null && array_key_exists($code, $degrees)) {
-                        $degrees[$code] ??= $description;
-                    }
-                }
-
-                return [
-                    'name' => $nurse->name,
-                    'ic' => AccessScope::maskIc($nurse->ic_no, $this->user, $nurse),
-                    'grade' => $nurse->grade?->name ?? '-',
-                    'facility' => $nurse->facility?->name ?? '-',
-                    'post_basics' => $postBasics,
-                    'degrees' => $degrees,
-                ];
-            })->all(),
+            'rows' => $nurses->map(fn (Nurse $nurse): array => $this->ahk6Row($nurse))->all(),
         ];
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    private function ahk6LevelIds(): Collection
+    {
+        return QualificationLevel::query()
+            ->whereIn('code', ['POS_BASIK', ...array_keys(self::DEGREE_LEVELS)])
+            ->pluck('id');
     }
 
     /**

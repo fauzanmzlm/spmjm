@@ -120,6 +120,8 @@ class NurseSeparationTest extends TestCase
             ])
             ->assertHasNoActionErrors();
 
+        $this->assertSame('bersara_wajib', $this->aina->fresh()->current_status);
+
         $separation = NurseSeparation::query()->where('nurse_id', $this->aina->id)->sole();
 
         Livewire::actingAs($this->admin)

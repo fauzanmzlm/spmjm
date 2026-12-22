@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\Labels;
+use App\Support\NurseStatusCatalog;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Contracts\Support\Htmlable;
 
@@ -36,20 +37,32 @@ class StatusChart extends ChartWidget
             return [];
         }
 
+        $statuses = NurseStatusCatalog::ordered();
+        $colors = [
+            NurseStatusCatalog::AKTIF => '#16a34a',
+            NurseStatusCatalog::TIDAK_AKTIF => '#94a3b8',
+            NurseStatusCatalog::DIGANTUNG => '#dc2626',
+            NurseStatusCatalog::MENINGGAL => '#6b7280',
+            NurseStatusCatalog::TATATERTIB => '#d97706',
+            NurseStatusCatalog::BERSARA_WAJIB => '#7c3aed',
+            NurseStatusCatalog::DISENARAI_HITAM => '#111827',
+        ];
+
         return [
             'datasets' => [
                 [
                     'label' => 'Jururawat',
-                    'data' => [
-                        $nurses->where('current_status', 'aktif')->count(),
-                        $nurses->where('current_status', 'tidak_aktif')->count(),
-                        $nurses->where('current_status', 'digantung')->count(),
-                        $nurses->where('current_status', 'meninggal')->count(),
-                    ],
-                    'backgroundColor' => ['#16a34a', '#94a3b8', '#dc2626', '#6b7280'],
+                    'data' => array_map(
+                        fn (array $status): int => $nurses->where('current_status', $status['code'])->count(),
+                        $statuses,
+                    ),
+                    'backgroundColor' => array_map(
+                        fn (array $status): string => $colors[$status['code']] ?? '#64748b',
+                        $statuses,
+                    ),
                 ],
             ],
-            'labels' => ['Aktif', 'Tidak aktif', 'Digantung', 'Meninggal Dunia'],
+            'labels' => array_column($statuses, 'name'),
         ];
     }
 

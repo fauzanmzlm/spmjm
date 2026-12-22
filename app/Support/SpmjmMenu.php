@@ -29,6 +29,7 @@ use App\Filament\Resources\NurseCredentials\NurseCredentialResource;
 use App\Filament\Resources\NurseLicenses\NurseLicenseResource;
 use App\Filament\Resources\NursePlacements\NursePlacementResource;
 use App\Filament\Resources\Nurses\NurseResource;
+use App\Filament\Resources\NurseStatuses\NurseStatusResource;
 use App\Filament\Resources\QualificationLevels\QualificationLevelResource;
 use App\Filament\Resources\Races\RaceResource;
 use App\Filament\Resources\Religions\ReligionResource;
@@ -134,6 +135,7 @@ class SpmjmMenu
             'countries' => CountryResource::getUrl(),
             'states' => StateResource::getUrl(),
             'marital-statuses' => MaritalStatusResource::getUrl(),
+            'nurse-statuses' => NurseStatusResource::getUrl(),
             'races' => RaceResource::getUrl(),
             'religions' => ReligionResource::getUrl(),
             'training-institutions' => TrainingInstitutionResource::getUrl(),
@@ -157,7 +159,7 @@ class SpmjmMenu
 
         return match ($item['screen'] ?? null) {
             'users' => $user?->isRole('admin') ?? false,
-            'facilities', 'service-schemes', 'grades', 'wards', 'license-types', 'apc-types', 'specializations', 'training-types', 'training-transcript-items', 'document-types', 'qualification-levels', 'academic-qualifications', 'work-fields', 'job-titles', 'countries', 'states', 'marital-statuses', 'races', 'religions', 'training-institutions', 'sponsorships' => AccessScope::canManageSettings($user),
+            'facilities', 'service-schemes', 'grades', 'wards', 'license-types', 'apc-types', 'specializations', 'training-types', 'training-transcript-items', 'document-types', 'qualification-levels', 'academic-qualifications', 'work-fields', 'job-titles', 'countries', 'states', 'marital-statuses', 'nurse-statuses', 'races', 'religions', 'training-institutions', 'sponsorships' => AccessScope::canManageSettings($user),
             'audit-logs' => AccessScope::canViewAudit($user),
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
             'perjawatan' => EstablishmentStatistics::canView($user),

@@ -70,7 +70,7 @@
                 <div>
                     <dt class="text-sm text-gray-500 dark:text-gray-400">{{ \App\Support\Labels::titleCase('Status semasa') }}</dt>
                     <dd class="mt-1">
-                        <x-filament::badge :color="$selectedNurse->current_status === 'aktif' ? 'success' : ($selectedNurse->isDeceased() ? 'danger' : 'gray')">
+                        <x-filament::badge :color="$selectedNurse->statusBadgeColor()">
                             {{ $this->statusLabel($selectedNurse->current_status) }}
                         </x-filament::badge>
                     </dd>

@@ -30,6 +30,7 @@ use App\Models\User;
 use App\Models\Ward;
 use App\Support\EstablishmentLineCatalog;
 use App\Support\NurseProfileLookupCatalog;
+use App\Support\NurseStatusCatalog;
 use App\Support\NursingGradeCatalog;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -68,6 +69,7 @@ class DatabaseSeeder extends Seeder
         NursingGradeCatalog::sync();
         EstablishmentLineCatalog::sync();
         NurseProfileLookupCatalog::sync();
+        NurseStatusCatalog::sync();
 
         $grades = collect([
             NursingGradeCatalog::grade('JURURAWAT', 'U5'),

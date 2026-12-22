@@ -44,7 +44,8 @@ class NurseProfileLookupTest extends TestCase
             ->assertSee('Jawatan')
             ->assertSee('Negara')
             ->assertSee('Negeri')
-            ->assertSee('Taraf Perkahwinan');
+            ->assertSee('Taraf Perkahwinan')
+            ->assertSee('Status Jururawat');
 
         $this->actingAs($admin)
             ->get('/admin/countries')
@@ -75,6 +76,10 @@ class NurseProfileLookupTest extends TestCase
 
         $this->actingAs($nurse)
             ->get('/admin/marital-statuses')
+            ->assertForbidden();
+
+        $this->actingAs($nurse)
+            ->get('/admin/nurse-statuses')
             ->assertForbidden();
 
         $this->actingAs($nurse)
