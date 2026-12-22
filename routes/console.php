@@ -14,3 +14,8 @@ Schedule::command('deaths:sync-jpn')
     ->monthlyOn(1, '02:00')
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('cpd:sync-mycpd')
+    ->daily()
+    ->withoutOverlapping()
+    ->onOneServer();

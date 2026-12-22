@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Contracts\JpnDeathRegistry;
+use App\Contracts\MyCpdRegistry;
 use App\Support\Jpn\FakeJpnDeathRegistry;
+use App\Support\MyCpd\FakeMyCpdRegistry;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -23,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(JpnDeathRegistry::class, FakeJpnDeathRegistry::class);
+        $this->app->bind(MyCpdRegistry::class, FakeMyCpdRegistry::class);
     }
 
     /**

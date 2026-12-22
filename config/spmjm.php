@@ -161,4 +161,19 @@ return [
             ],
         ],
     ],
+    'mycpd' => [
+        'records' => [
+            [
+                'ic_no' => '900101145678',
+                'external_id' => 'MYCPD-N001-001',
+                'title' => 'Pengurusan Infeksi 2026',
+                'training_type' => 'Basic Life Support',
+                'hours' => 4,
+                'points' => 5,
+                'completed_at' => '2026-10-01',
+                'expires_at' => '2027-10-01',
+                'status' => 'sah',
+            ],
+        ],
+    ],
 ];

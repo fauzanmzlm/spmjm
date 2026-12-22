@@ -3,15 +3,13 @@
 namespace App\Filament\Resources\Nurses\RelationManagers;
 
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
+use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\Labels;
-use Filament\Actions\CreateAction;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
+use App\Support\SyncMyCpdRecords;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -24,27 +22,16 @@ class CpdRecordsRelationManager extends RelationManager
 
     protected static string $relationship = 'cpdRecords';
 
-    protected static ?string $title = 'CPD';
+    protected static ?string $title = 'Continuing Professional Development (CPD)';
 
     protected static string|\BackedEnum|null $icon = Heroicon::OutlinedClipboardDocumentList;
 
     protected static bool $isLazy = false;
 
-    public function form(Schema $schema): Schema
-    {
-        return $schema->components([
-            Select::make('training_type_id')->label(Labels::titleCase('Jenis latihan'))->relationship('trainingType', 'name'),
-            TextInput::make('title')->label(Labels::titleCase('Tajuk'))->required(),
-            TextInput::make('hours')->label(Labels::titleCase('Jam'))->numeric()->required(),
-            DatePicker::make('completed_at')->label(Labels::titleCase('Selesai')),
-            DatePicker::make('expires_at')->label(Labels::titleCase('Luput')),
-            Select::make('status')->label(Labels::titleCase('Status'))->options(['sah' => 'Sah', 'luput' => 'Luput']),
-        ]);
-    }
-
     public function table(Table $table): Table
     {
         return $table
+            ->description('Rekod latihan dan mata CPD yang diambil daripada myCPD.')
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('trainingType'))
             ->columns([
                 TextColumn::make('row_index')
@@ -88,10 +75,26 @@ class CpdRecordsRelationManager extends RelationManager
             ->defaultSort('expires_at', 'desc')
             ->emptyStateHeading('Tiada rekod CPD.')
             ->headerActions([
-                CreateAction::make()->visible(fn (): bool => AccessScope::canManageRecords(auth()->user())),
-            ])
-            ->recordActions([
-                EditAction::make()->visible(fn (): bool => AccessScope::canManageRecords(auth()->user())),
+                Action::make('semakMyCpd')
+                    ->label('Semak myCPD')
+                    ->icon(Heroicon::OutlinedArrowPath)
+                    ->visible(fn (): bool => AccessScope::canManageRecords(auth()->user()))
+                    ->authorize(fn (): bool => AccessScope::canManageRecords(auth()->user()))
+                    ->action(function (SyncMyCpdRecords $sync): void {
+                        abort_unless(AccessScope::canManageRecords(auth()->user()), 403);
+
+                        $nurse = $this->getOwnerRecord();
+                        abort_unless($nurse instanceof Nurse && AccessScope::canViewNurse(auth()->user(), $nurse), 403);
+
+                        $result = $sync->handle($nurse);
+                        $this->resetTable();
+
+                        Notification::make()
+                            ->title('Semakan myCPD selesai.')
+                            ->body($result['stored_count'].' rekod CPD dikemas kini.')
+                            ->success()
+                            ->send();
+                    }),
             ]);
     }
 }
