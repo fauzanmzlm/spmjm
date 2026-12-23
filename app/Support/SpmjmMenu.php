@@ -22,6 +22,7 @@ use App\Filament\Resources\DocumentChecklists\DocumentChecklistResource;
 use App\Filament\Resources\DocumentTypes\DocumentTypeResource;
 use App\Filament\Resources\Facilities\FacilityResource;
 use App\Filament\Resources\Grades\GradeResource;
+use App\Filament\Resources\IptTypes\IptTypeResource;
 use App\Filament\Resources\JobTitles\JobTitleResource;
 use App\Filament\Resources\LicenseTypes\LicenseTypeResource;
 use App\Filament\Resources\MaritalStatuses\MaritalStatusResource;
@@ -37,6 +38,7 @@ use App\Filament\Resources\ServiceSchemes\ServiceSchemeResource;
 use App\Filament\Resources\Specializations\SpecializationResource;
 use App\Filament\Resources\Sponsorships\SponsorshipResource;
 use App\Filament\Resources\States\StateResource;
+use App\Filament\Resources\StudyModes\StudyModeResource;
 use App\Filament\Resources\TrainingInstitutions\TrainingInstitutionResource;
 use App\Filament\Resources\TrainingTranscriptItems\TrainingTranscriptItemResource;
 use App\Filament\Resources\TrainingTypes\TrainingTypeResource;
@@ -139,6 +141,8 @@ class SpmjmMenu
             'races' => RaceResource::getUrl(),
             'religions' => ReligionResource::getUrl(),
             'training-institutions' => TrainingInstitutionResource::getUrl(),
+            'ipt-types' => IptTypeResource::getUrl(),
+            'study-modes' => StudyModeResource::getUrl(),
             'sponsorships' => SponsorshipResource::getUrl(),
             'nurse-placements' => NursePlacementResource::getUrl(),
             'meninggal-dunia' => MeninggalDunia::getUrl(),
@@ -159,7 +163,7 @@ class SpmjmMenu
 
         return match ($item['screen'] ?? null) {
             'users' => $user?->isRole('admin') ?? false,
-            'facilities', 'service-schemes', 'grades', 'wards', 'license-types', 'apc-types', 'specializations', 'training-types', 'training-transcript-items', 'document-types', 'qualification-levels', 'academic-qualifications', 'work-fields', 'job-titles', 'countries', 'states', 'marital-statuses', 'nurse-statuses', 'races', 'religions', 'training-institutions', 'sponsorships' => AccessScope::canManageSettings($user),
+            'facilities', 'service-schemes', 'grades', 'wards', 'license-types', 'apc-types', 'specializations', 'training-types', 'training-transcript-items', 'document-types', 'qualification-levels', 'academic-qualifications', 'work-fields', 'job-titles', 'countries', 'states', 'marital-statuses', 'nurse-statuses', 'races', 'religions', 'training-institutions', 'ipt-types', 'study-modes', 'sponsorships' => AccessScope::canManageSettings($user),
             'audit-logs' => AccessScope::canViewAudit($user),
             'document-checklists' => $user?->isRole('hr', 'auditor', 'admin') ?? false,
             'perjawatan' => EstablishmentStatistics::canView($user),

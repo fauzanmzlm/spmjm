@@ -30,6 +30,8 @@ return [
                 ['slug' => 'bangsa', 'label' => 'Bangsa', 'screen' => 'races'],
                 ['slug' => 'agama', 'label' => 'Agama', 'screen' => 'religions'],
                 ['slug' => 'kolej-institusi', 'label' => 'Kolej/Institusi', 'screen' => 'training-institutions'],
+                ['slug' => 'jenis-ipt', 'label' => 'Jenis IPT', 'screen' => 'ipt-types'],
+                ['slug' => 'mode-pengajian', 'label' => 'Mode Pengajian', 'screen' => 'study-modes'],
                 ['slug' => 'tajaan', 'label' => 'Tajaan', 'screen' => 'sponsorships'],
                 ['slug' => 'jejak-audit', 'label' => 'Jejak Audit', 'screen' => 'audit-logs'],
             ],

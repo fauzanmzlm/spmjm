@@ -69,6 +69,8 @@ class DatabaseSeeder extends Seeder
         NursingGradeCatalog::sync();
         EstablishmentLineCatalog::sync();
         NurseProfileLookupCatalog::sync();
+        NurseProfileLookupCatalog::syncIptTypes();
+        NurseProfileLookupCatalog::syncStudyModes();
         NurseStatusCatalog::sync();
 
         $grades = collect([

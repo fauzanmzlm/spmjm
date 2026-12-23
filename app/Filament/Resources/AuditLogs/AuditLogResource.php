@@ -29,7 +29,7 @@ class AuditLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 27;
 
     public static function infolist(Schema $schema): Schema
     {

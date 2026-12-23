@@ -29,7 +29,7 @@ class SponsorshipResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
 
-    protected static ?int $navigationSort = 24;
+    protected static ?int $navigationSort = 26;
 
     protected static ?string $recordTitleAttribute = 'name';
 

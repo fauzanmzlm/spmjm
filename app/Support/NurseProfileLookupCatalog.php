@@ -71,6 +71,28 @@ class NurseProfileLookupCatalog
     }
 
     /**
+     * @return list<array{id: int, code: string, name: string}>
+     */
+    public static function iptTypes(): array
+    {
+        return [
+            ['id' => 1, 'code' => 'IPTA', 'name' => 'IPTA'],
+            ['id' => 2, 'code' => 'IPTS', 'name' => 'IPTS'],
+        ];
+    }
+
+    /**
+     * @return list<array{id: int, code: string, name: string}>
+     */
+    public static function studyModes(): array
+    {
+        return [
+            ['id' => 1, 'code' => 'SEPENUH_MASA', 'name' => 'SEPENUH MASA'],
+            ['id' => 2, 'code' => 'PJJ', 'name' => 'PJJ'],
+        ];
+    }
+
+    /**
      * @return list<array{code: string, name: string, type: int}>
      */
     public static function institutions(): array
@@ -139,10 +161,28 @@ class NurseProfileLookupCatalog
 
     public static function syncMaritalStatuses(): void
     {
+        self::syncFixedIds('marital_statuses', self::maritalStatuses());
+    }
+
+    public static function syncIptTypes(): void
+    {
+        self::syncFixedIds('ipt_types', self::iptTypes());
+    }
+
+    public static function syncStudyModes(): void
+    {
+        self::syncFixedIds('study_modes', self::studyModes());
+    }
+
+    /**
+     * @param  list<array{id: int, code: string, name: string}>  $rows
+     */
+    private static function syncFixedIds(string $table, array $rows): void
+    {
         $now = now();
 
-        foreach (self::maritalStatuses() as $row) {
-            $existing = DB::table('marital_statuses')->where('code', $row['code'])->first();
+        foreach ($rows as $row) {
+            $existing = DB::table($table)->where('code', $row['code'])->first();
             $values = [
                 'name' => $row['name'],
                 'is_active' => true,
@@ -150,16 +190,16 @@ class NurseProfileLookupCatalog
             ];
 
             if ($existing) {
-                DB::table('marital_statuses')->where('id', $existing->id)->update($values);
+                DB::table($table)->where('id', $existing->id)->update($values);
 
                 continue;
             }
 
-            if (DB::table('marital_statuses')->where('id', $row['id'])->exists()) {
+            if (DB::table($table)->where('id', $row['id'])->exists()) {
                 continue;
             }
 
-            DB::table('marital_statuses')->insert($values + [
+            DB::table($table)->insert($values + [
                 'id' => $row['id'],
                 'code' => $row['code'],
                 'created_at' => $now,
