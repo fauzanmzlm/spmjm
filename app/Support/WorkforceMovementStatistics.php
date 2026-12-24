@@ -120,7 +120,7 @@ class WorkforceMovementStatistics
                 'gender' => $leaver['nurse']->gender ?? '-',
                 'grade' => $leaver['grade'] ?? '-',
                 'facility' => $leaver['facility'] ?? '-',
-                'post_basics' => $leaver['nurse']->qualifications
+                'post_basics' => $leaver['nurse']->professionalQualifications
                     ->filter(fn ($qualification): bool => $qualification->qualificationLevel?->code === 'POS_BASIK')
                     ->map(fn ($qualification): string => (string) ($qualification->specialization?->name ?: $qualification->field ?: $qualification->name))
                     ->values()
@@ -185,7 +185,7 @@ class WorkforceMovementStatistics
             return [];
         }
 
-        $nurseRelations = ['race', 'qualifications.qualificationLevel', 'qualifications.specialization'];
+        $nurseRelations = ['race', 'professionalQualifications.qualificationLevel', 'professionalQualifications.specialization'];
         $leavers = [];
 
         $separations = $this->region->constrain(NurseSeparation::query(), 'nurse_separations.facility_id')

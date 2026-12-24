@@ -5,7 +5,7 @@ namespace App\Filament\Resources\Nurses\RelationManagers;
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ManagesNurseProfileRecords;
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
 use App\Support\AuditLogger;
 use App\Support\Labels;
@@ -48,7 +48,7 @@ class ProfessionalQualificationsRelationManager extends RelationManager
                     $record = $this->getMountedTableActionRecord();
 
                     return LookupOptions::qualificationLevels(
-                        $record instanceof NurseQualification ? $record->qualification_level_id : null,
+                        $record instanceof NurseProfessionalQualification ? $record->qualification_level_id : null,
                     );
                 })
                 ->searchable()
@@ -69,7 +69,7 @@ class ProfessionalQualificationsRelationManager extends RelationManager
                     ->rowIndex(),
                 TextColumn::make('qualification_name')
                     ->label(Labels::titleCase('Tahap kelayakan'))
-                    ->state(fn (NurseQualification $record): string => $record->qualificationName())
+                    ->state(fn (NurseProfessionalQualification $record): string => $record->qualificationName())
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->where(function (Builder $query) use ($search): void {
                             $query->where('name', 'like', "%{$search}%")
@@ -129,14 +129,13 @@ class ProfessionalQualificationsRelationManager extends RelationManager
                 $this->editPageAction(CreateAction::make())
                     ->mutateFormDataUsing(fn (array $data, CreateAction $action): array => $this->qualificationPayload(
                         QualificationLevel::class,
-                        NurseQualification::KIND_IKHTISAS,
                         'qualification_level_id',
                         $data,
                         null,
                         $action,
                         'Tahap kelayakan tidak aktif.',
                     ))
-                    ->after(function (NurseQualification $record): void {
+                    ->after(function (NurseProfessionalQualification $record): void {
                         AuditLogger::log('create', $record);
                     }),
             ])
@@ -147,7 +146,6 @@ class ProfessionalQualificationsRelationManager extends RelationManager
 
                         return $this->qualificationPayload(
                             QualificationLevel::class,
-                            NurseQualification::KIND_IKHTISAS,
                             'qualification_level_id',
                             $data,
                             $record->qualification_level_id,
@@ -155,20 +153,20 @@ class ProfessionalQualificationsRelationManager extends RelationManager
                             'Tahap kelayakan tidak aktif.',
                         );
                     })
-                    ->after(function (NurseQualification $record): void {
+                    ->after(function (NurseProfessionalQualification $record): void {
                         AuditLogger::log('update', $record);
                     }),
                 $this->editPageAction(DeleteAction::make())
-                    ->before(function (NurseQualification $record): void {
+                    ->before(function (NurseProfessionalQualification $record): void {
                         AuditLogger::log('delete', $record);
                     }),
             ]);
     }
 
-    private function mountedQualification(): NurseQualification
+    private function mountedQualification(): NurseProfessionalQualification
     {
         $record = $this->getMountedTableActionRecord();
-        abort_unless($record instanceof NurseQualification, 404);
+        abort_unless($record instanceof NurseProfessionalQualification, 404);
 
         return $record;
     }

@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\Statistik;
 use App\Livewire\Statistik\Ahk6Table;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
 use App\Models\State;
 use App\Models\User;
@@ -60,9 +60,8 @@ class StatistikPageTest extends TestCase
         $siti = Nurse::query()->where('staff_no', 'N002')->firstOrFail();
         $level = QualificationLevel::query()->where('code', 'SARJANA_MUDA')->firstOrFail();
 
-        NurseQualification::query()->create([
+        NurseProfessionalQualification::query()->create([
             'nurse_id' => $aina->id,
-            'kind' => NurseQualification::KIND_IKHTISAS,
             'qualification_level_id' => $level->id,
             'name' => $level->name,
             'field' => 'Kejururawatan',

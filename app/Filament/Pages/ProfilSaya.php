@@ -49,7 +49,7 @@ class ProfilSaya extends Page
             'placements.facility',
             'documents.documentType',
             'currentPlacement',
-            'qualifications.specialization',
+            'professionalQualifications.specialization',
         ])->first();
         abort_unless($this->nurse, 403);
     }

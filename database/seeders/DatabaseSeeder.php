@@ -14,13 +14,14 @@ use App\Models\Facility;
 use App\Models\Grade;
 use App\Models\LicenseType;
 use App\Models\Nurse;
+use App\Models\NurseAcademicQualification;
 use App\Models\NurseCpdRecord;
 use App\Models\NurseCredential;
 use App\Models\NurseDocument;
 use App\Models\NurseGradeHistory;
 use App\Models\NurseLicense;
 use App\Models\NursePlacement;
-use App\Models\NurseQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\NurseSickLeave;
 use App\Models\QualificationLevel;
 use App\Models\Specialization;
@@ -202,9 +203,8 @@ class DatabaseSeeder extends Seeder
                 ['name' => 'Diploma Kejururawatan', 'is_active' => true],
             );
 
-            NurseQualification::query()->create([
+            NurseAcademicQualification::query()->create([
                 'nurse_id' => $nurse->id,
-                'kind' => NurseQualification::KIND_AKADEMIK,
                 'academic_qualification_id' => $academic->id,
                 'name' => $academic->name,
                 'year' => 2014 + $index,
@@ -215,9 +215,8 @@ class DatabaseSeeder extends Seeder
             if ($nurse->ward_id === $icu->id || $nurse->ward_id === $ot->id) {
                 $postBasic = $nurse->ward_id === $ot->id ? $otSpec : $icuSpec;
 
-                NurseQualification::query()->create([
+                NurseProfessionalQualification::query()->create([
                     'nurse_id' => $nurse->id,
-                    'kind' => NurseQualification::KIND_IKHTISAS,
                     'qualification_level_id' => $postBasicLevel->id,
                     'specialization_id' => $postBasic->id,
                     'name' => $postBasicLevel->name,

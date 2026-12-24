@@ -125,7 +125,7 @@ class Ahk6Table extends Component implements HasActions, HasSchemas, HasTable
                         $levelId = QualificationLevel::query()->where('code', $code)->value('id');
 
                         $query->whereHas(
-                            'qualifications',
+                            'professionalQualifications',
                             fn (Builder $qualification): Builder => $qualification->where('qualification_level_id', $levelId),
                         );
                     }),

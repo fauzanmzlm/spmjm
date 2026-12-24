@@ -9,7 +9,8 @@ use App\Filament\Resources\Nurses\RelationManagers\ProfessionalQualificationsRel
 use App\Filament\Resources\Specializations\Pages\ListSpecializations;
 use App\Models\AcademicQualification;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseAcademicQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
 use App\Models\Specialization;
 use App\Models\User;
@@ -78,9 +79,8 @@ class NurseQualificationTest extends TestCase
             ->assertDontSee("mountAction('tambahAkademik')", false)
             ->assertDontSee("mountAction('tambahIkhtisas')", false);
 
-        $qualification = NurseQualification::query()
+        $qualification = NurseAcademicQualification::query()
             ->where('nurse_id', $nurse->id)
-            ->where('kind', NurseQualification::KIND_AKADEMIK)
             ->first();
 
         Livewire::actingAs($hr)
@@ -164,18 +164,25 @@ class NurseQualificationTest extends TestCase
             ->assertHasNoTableActionErrors()
             ->assertSee('Ijazah Sarjana Muda Kejururawatan');
 
-        $education = NurseQualification::query()
+        $education = NurseAcademicQualification::query()
             ->where('nurse_id', $nurse->id)
             ->where('name', 'Ijazah Sarjana Muda Kejururawatan')
             ->first();
 
         $this->assertNotNull($education);
-        $this->assertSame(NurseQualification::KIND_AKADEMIK, $education->kind);
         $this->assertSame($degree->id, $education->academic_qualification_id);
-        $this->assertNull($education->specialization_id);
+        $this->assertDatabaseHas('nurse_academic_qualifications', [
+            'id' => $education->id,
+            'nurse_id' => $nurse->id,
+            'academic_qualification_id' => $degree->id,
+        ]);
+        $this->assertDatabaseMissing('nurse_professional_qualifications', [
+            'nurse_id' => $nurse->id,
+            'name' => 'Ijazah Sarjana Muda Kejururawatan',
+        ]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'create',
-            'target_type' => NurseQualification::class,
+            'target_type' => NurseAcademicQualification::class,
             'target_id' => $education->id,
         ]);
 
@@ -194,10 +201,9 @@ class NurseQualificationTest extends TestCase
 
         $this->assertSame('Sarjana Kejururawatan', $education->name);
         $this->assertSame($masters->id, $education->academic_qualification_id);
-        $this->assertSame(NurseQualification::KIND_AKADEMIK, $education->kind);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'update',
-            'target_type' => NurseQualification::class,
+            'target_type' => NurseAcademicQualification::class,
             'target_id' => $education->id,
         ]);
     }
@@ -222,18 +228,26 @@ class NurseQualificationTest extends TestCase
             ->assertHasNoTableActionErrors()
             ->assertSee('DIPLOMA');
 
-        $qualification = NurseQualification::query()
+        $qualification = NurseProfessionalQualification::query()
             ->where('nurse_id', $nurse->id)
-            ->where('kind', NurseQualification::KIND_IKHTISAS)
             ->where('qualification_level_id', $diploma->id)
             ->first();
 
         $this->assertNotNull($qualification);
         $this->assertSame('DIPLOMA', $qualification->name);
         $this->assertSame('Kejururawatan', $qualification->field);
+        $this->assertDatabaseHas('nurse_professional_qualifications', [
+            'id' => $qualification->id,
+            'nurse_id' => $nurse->id,
+            'qualification_level_id' => $diploma->id,
+        ]);
+        $this->assertDatabaseMissing('nurse_academic_qualifications', [
+            'nurse_id' => $nurse->id,
+            'name' => 'DIPLOMA',
+        ]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'create',
-            'target_type' => NurseQualification::class,
+            'target_type' => NurseProfessionalQualification::class,
             'target_id' => $qualification->id,
         ]);
 
@@ -254,10 +268,9 @@ class NurseQualificationTest extends TestCase
         $this->assertSame($sarjana->id, $qualification->qualification_level_id);
         $this->assertSame('SARJANA', $qualification->name);
         $this->assertSame('Pentadbiran', $qualification->field);
-        $this->assertSame(NurseQualification::KIND_IKHTISAS, $qualification->kind);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'update',
-            'target_type' => NurseQualification::class,
+            'target_type' => NurseProfessionalQualification::class,
             'target_id' => $qualification->id,
         ]);
     }
@@ -266,7 +279,7 @@ class NurseQualificationTest extends TestCase
     {
         $hr = User::query()->where('email', 'hr@profiling.demo')->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $before = NurseQualification::query()->where('nurse_id', $nurse->id)->count();
+        $before = NurseProfessionalQualification::query()->where('nurse_id', $nurse->id)->count();
 
         Livewire::actingAs($hr)
             ->test(ProfessionalQualificationsRelationManager::class, [
@@ -280,14 +293,14 @@ class NurseQualificationTest extends TestCase
             ])
             ->assertHasTableActionErrors(['qualification_level_id' => 'required']);
 
-        $this->assertSame($before, NurseQualification::query()->where('nurse_id', $nurse->id)->count());
+        $this->assertSame($before, NurseProfessionalQualification::query()->where('nurse_id', $nurse->id)->count());
     }
 
     public function test_academic_create_requires_qualification_name(): void
     {
         $hr = User::query()->where('email', 'hr@profiling.demo')->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $before = NurseQualification::query()->where('nurse_id', $nurse->id)->count();
+        $before = NurseAcademicQualification::query()->where('nurse_id', $nurse->id)->count();
 
         Livewire::actingAs($hr)
             ->test(AcademicQualificationsRelationManager::class, [
@@ -300,7 +313,7 @@ class NurseQualificationTest extends TestCase
             ])
             ->assertHasTableActionErrors(['academic_qualification_id' => 'required']);
 
-        $this->assertSame($before, NurseQualification::query()->where('nurse_id', $nurse->id)->count());
+        $this->assertSame($before, NurseAcademicQualification::query()->where('nurse_id', $nurse->id)->count());
     }
 
     public function test_auditor_cannot_open_nurse_edit_page(): void
@@ -331,9 +344,8 @@ class NurseQualificationTest extends TestCase
         $hr = User::query()->where('email', 'hr@profiling.demo')->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
         $otherNurse = Nurse::query()->where('staff_no', 'N002')->first();
-        $otherEducation = NurseQualification::query()
+        $otherEducation = NurseAcademicQualification::query()
             ->where('nurse_id', $otherNurse->id)
-            ->where('kind', NurseQualification::KIND_AKADEMIK)
             ->first();
 
         try {
@@ -360,9 +372,8 @@ class NurseQualificationTest extends TestCase
     {
         $hr = User::query()->where('email', 'hr@profiling.demo')->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $education = NurseQualification::query()
+        $education = NurseAcademicQualification::query()
             ->where('nurse_id', $nurse->id)
-            ->where('kind', NurseQualification::KIND_AKADEMIK)
             ->first();
 
         Livewire::actingAs($hr)
@@ -373,12 +384,12 @@ class NurseQualificationTest extends TestCase
             ->callTableAction('delete', $education)
             ->assertHasNoTableActionErrors();
 
-        $this->assertDatabaseMissing('nurse_qualifications', [
+        $this->assertDatabaseMissing('nurse_academic_qualifications', [
             'id' => $education->id,
         ]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'delete',
-            'target_type' => NurseQualification::class,
+            'target_type' => NurseAcademicQualification::class,
             'target_id' => $education->id,
         ]);
     }
@@ -389,7 +400,7 @@ class NurseQualificationTest extends TestCase
         $nurse = Nurse::query()->where('staff_no', 'N004')->first();
         $level = QualificationLevel::query()->where('code', 'DIPLOMA')->first();
         $level->forceFill(['is_active' => false])->save();
-        $before = NurseQualification::query()->where('nurse_id', $nurse->id)->count();
+        $before = NurseProfessionalQualification::query()->where('nurse_id', $nurse->id)->count();
 
         Livewire::actingAs($hr)
             ->test(ProfessionalQualificationsRelationManager::class, [
@@ -402,16 +413,15 @@ class NurseQualificationTest extends TestCase
                 'qualified_at' => '2019-06-01',
             ]);
 
-        $this->assertSame($before, NurseQualification::query()->where('nurse_id', $nurse->id)->count());
+        $this->assertSame($before, NurseProfessionalQualification::query()->where('nurse_id', $nurse->id)->count());
     }
 
     public function test_profile_escapes_academic_qualification_name(): void
     {
         $admin = User::query()->where('email', 'admin@profiling.demo')->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $education = NurseQualification::query()
+        $education = NurseAcademicQualification::query()
             ->where('nurse_id', $nurse->id)
-            ->where('kind', NurseQualification::KIND_AKADEMIK)
             ->first();
         $education->forceFill(['name' => '<script>alert(1)</script>'])->save();
         $education->academicQualification?->forceFill(['name' => '<script>alert(1)</script>'])->save();
@@ -468,14 +478,19 @@ class NurseQualificationTest extends TestCase
     {
         $user = User::query()->where('email', $email)->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $qualification = NurseQualification::query()
+        $academic = NurseAcademicQualification::query()
             ->where('nurse_id', $nurse->id)
-            ->where('kind', NurseQualification::KIND_AKADEMIK)
+            ->first();
+        $professional = NurseProfessionalQualification::query()
+            ->where('nurse_id', $nurse->id)
             ->first();
 
-        $this->assertSame($canManage, $user->can('create', NurseQualification::class));
-        $this->assertSame($canManage, $user->can('update', $qualification));
-        $this->assertTrue($user->can('view', $qualification));
+        $this->assertSame($canManage, $user->can('create', NurseAcademicQualification::class));
+        $this->assertSame($canManage, $user->can('update', $academic));
+        $this->assertTrue($user->can('view', $academic));
+        $this->assertSame($canManage, $user->can('create', NurseProfessionalQualification::class));
+        $this->assertSame($canManage, $user->can('update', $professional));
+        $this->assertTrue($user->can('view', $professional));
     }
 
     /**

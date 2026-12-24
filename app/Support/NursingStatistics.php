@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Facility;
 use App\Models\Grade;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
 use App\Models\Race;
 use App\Models\Specialization;
@@ -374,7 +374,7 @@ class NursingStatistics
     public function ahk6Query(): Builder
     {
         return $this->nurses()->whereHas(
-            'qualifications',
+            'professionalQualifications',
             fn (Builder $qualification): Builder => $qualification->whereIn('qualification_level_id', $this->ahk6LevelIds()),
         );
     }
@@ -389,7 +389,7 @@ class NursingStatistics
         return [
             'grade',
             'facility',
-            'qualifications' => fn (HasMany $qualification): HasMany => $qualification
+            'professionalQualifications' => fn (HasMany $qualification): HasMany => $qualification
                 ->whereIn('qualification_level_id', $levelIds)
                 ->with(['qualificationLevel', 'specialization'])
                 ->orderBy('qualified_at'),
@@ -404,7 +404,7 @@ class NursingStatistics
         $degrees = array_fill_keys(array_keys(self::DEGREE_LEVELS), null);
         $postBasics = [];
 
-        foreach ($nurse->qualifications as $qualification) {
+        foreach ($nurse->professionalQualifications as $qualification) {
             $code = $qualification->qualificationLevel?->code;
             $description = trim(($qualification->specialization?->name ?: $qualification->field ?: $qualification->name)
                 .($qualification->qualified_at ? ' ('.$qualification->qualified_at->format('d.m.Y').')' : ''));
@@ -474,15 +474,15 @@ class NursingStatistics
      */
     private function qualificationsWithLevel(array $levelCodes): Collection
     {
-        return NurseQualification::query()
-            ->join('qualification_levels', 'qualification_levels.id', '=', 'nurse_qualifications.qualification_level_id')
+        return NurseProfessionalQualification::query()
+            ->join('qualification_levels', 'qualification_levels.id', '=', 'nurse_professional_qualifications.qualification_level_id')
             ->whereIn('qualification_levels.code', $levelCodes)
-            ->whereIn('nurse_qualifications.nurse_id', $this->nurses()->select('nurses.id'))
+            ->whereIn('nurse_professional_qualifications.nurse_id', $this->nurses()->select('nurses.id'))
             ->toBase()
             ->get([
-                'nurse_qualifications.nurse_id',
-                'nurse_qualifications.specialization_id',
-                'nurse_qualifications.field',
+                'nurse_professional_qualifications.nurse_id',
+                'nurse_professional_qualifications.specialization_id',
+                'nurse_professional_qualifications.field',
                 'qualification_levels.code as level_code',
             ]);
     }

@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Nurse;
 use App\Models\NurseLicense;
-use App\Models\NurseQualification;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -25,8 +24,8 @@ class NurseProfile
             'placements.facility',
             'documents.documentType',
             'currentPlacement',
-            'qualifications.academicQualification',
-            'qualifications.qualificationLevel',
+            'academicQualifications.academicQualification',
+            'professionalQualifications.qualificationLevel',
             'workExperiences.workField',
             'workExperiences.jobTitle',
             'employers',
@@ -42,13 +41,11 @@ class NurseProfile
             'sponsorship',
         ]);
 
-        $qualifications = $nurse->qualifications
-            ->sortBy([
-                ['qualified_at', 'desc'],
-                ['year', 'desc'],
-                ['id', 'desc'],
-            ])
-            ->values();
+        $qualificationSort = [
+            ['qualified_at', 'desc'],
+            ['year', 'desc'],
+            ['id', 'desc'],
+        ];
 
         $license = LicenseRules::currentLicense($nurse);
         $canSeeSensitive = AccessScope::canSeeSensitive($user, $nurse);
@@ -74,11 +71,11 @@ class NurseProfile
             'diedOn' => $nurse->died_on?->format('d/m/Y'),
             'deathNotes' => $nurse->death_notes,
             'employmentLabel' => Labels::employment($nurse->employment_status),
-            'educations' => $qualifications
-                ->where('kind', NurseQualification::KIND_AKADEMIK)
+            'educations' => $nurse->academicQualifications
+                ->sortBy($qualificationSort)
                 ->values(),
-            'professionalQualifications' => $qualifications
-                ->where('kind', NurseQualification::KIND_IKHTISAS)
+            'professionalQualifications' => $nurse->professionalQualifications
+                ->sortBy($qualificationSort)
                 ->values(),
             'workExperiences' => $nurse->workExperiences,
             'employers' => $nurse->employers,

@@ -21,8 +21,8 @@ class AcademicQualification extends Model
         ];
     }
 
-    public function nurseQualifications(): HasMany
+    public function nurseAcademicQualifications(): HasMany
     {
-        return $this->hasMany(NurseQualification::class);
+        return $this->hasMany(NurseAcademicQualification::class);
     }
 }

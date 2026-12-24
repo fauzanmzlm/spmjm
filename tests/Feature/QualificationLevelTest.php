@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\QualificationLevels\Pages\ListQualificationLevels;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -55,9 +56,8 @@ class QualificationLevelTest extends TestCase
     public function test_seeded_post_basic_records_appear_as_ikhtisas_pos_basik(): void
     {
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $qualification = NurseQualification::query()
+        $qualification = NurseProfessionalQualification::query()
             ->where('nurse_id', $nurse->id)
-            ->where('kind', NurseQualification::KIND_IKHTISAS)
             ->first();
 
         $this->assertNotNull($qualification);
@@ -67,7 +67,7 @@ class QualificationLevelTest extends TestCase
             QualificationLevel::query()->where('code', 'POS_BASIK')->value('id'),
             $qualification->qualification_level_id,
         );
-        $this->assertSame(0, NurseQualification::query()->where('kind', NurseQualification::KIND_POS_BASIK)->count());
+        $this->assertFalse(Schema::hasTable('nurse_qualifications'));
     }
 
     public function test_hr_can_open_qualification_level_list(): void

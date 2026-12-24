@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Facility;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
 use App\Models\Race;
 use App\Models\Specialization;
@@ -159,9 +159,8 @@ class NursingStatisticsTest extends TestCase
     {
         $level = QualificationLevel::query()->where('code', $levelCode)->firstOrFail();
 
-        NurseQualification::query()->create([
+        NurseProfessionalQualification::query()->create([
             'nurse_id' => $nurse->id,
-            'kind' => NurseQualification::KIND_IKHTISAS,
             'qualification_level_id' => $level->id,
             'specialization_id' => $specializationId,
             'name' => $level->name,

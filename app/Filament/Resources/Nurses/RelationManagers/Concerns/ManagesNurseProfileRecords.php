@@ -70,7 +70,6 @@ trait ManagesNurseProfileRecords
      */
     protected function qualificationPayload(
         string $lookupClass,
-        string $kind,
         string $foreignKey,
         array $data,
         ?int $currentId,
@@ -86,7 +85,6 @@ trait ManagesNurseProfileRecords
             return $data;
         }
 
-        $data['kind'] = $kind;
         $data['name'] = $lookup->getAttribute('name');
         $data['year'] = $this->qualificationYear($data['qualified_at'] ?? null);
 

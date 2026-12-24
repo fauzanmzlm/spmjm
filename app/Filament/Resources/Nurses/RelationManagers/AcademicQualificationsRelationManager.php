@@ -6,7 +6,7 @@ use App\Filament\Resources\Nurses\RelationManagers\Concerns\ManagesNurseProfileR
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
 use App\Models\AcademicQualification;
 use App\Models\Nurse;
-use App\Models\NurseQualification;
+use App\Models\NurseAcademicQualification;
 use App\Support\AuditLogger;
 use App\Support\Labels;
 use App\Support\LookupOptions;
@@ -48,7 +48,7 @@ class AcademicQualificationsRelationManager extends RelationManager
 
                     return LookupOptions::active(
                         AcademicQualification::class,
-                        $record instanceof NurseQualification ? $record->academic_qualification_id : null,
+                        $record instanceof NurseAcademicQualification ? $record->academic_qualification_id : null,
                     );
                 })
                 ->searchable()
@@ -68,7 +68,7 @@ class AcademicQualificationsRelationManager extends RelationManager
                     ->rowIndex(),
                 TextColumn::make('qualification_name')
                     ->label(Labels::titleCase('Nama kelayakan'))
-                    ->state(fn (NurseQualification $record): string => $record->qualificationName())
+                    ->state(fn (NurseAcademicQualification $record): string => $record->qualificationName())
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->where(function (Builder $query) use ($search): void {
                             $query->where('name', 'like', "%{$search}%")
@@ -108,14 +108,13 @@ class AcademicQualificationsRelationManager extends RelationManager
                 $this->editPageAction(CreateAction::make())
                     ->mutateFormDataUsing(fn (array $data, CreateAction $action): array => $this->qualificationPayload(
                         AcademicQualification::class,
-                        NurseQualification::KIND_AKADEMIK,
                         'academic_qualification_id',
                         $data,
                         null,
                         $action,
                         'Kelayakan akademik tidak aktif.',
                     ))
-                    ->after(function (NurseQualification $record): void {
+                    ->after(function (NurseAcademicQualification $record): void {
                         AuditLogger::log('create', $record);
                     }),
             ])
@@ -126,7 +125,6 @@ class AcademicQualificationsRelationManager extends RelationManager
 
                         return $this->qualificationPayload(
                             AcademicQualification::class,
-                            NurseQualification::KIND_AKADEMIK,
                             'academic_qualification_id',
                             $data,
                             $record->academic_qualification_id,
@@ -134,20 +132,20 @@ class AcademicQualificationsRelationManager extends RelationManager
                             'Kelayakan akademik tidak aktif.',
                         );
                     })
-                    ->after(function (NurseQualification $record): void {
+                    ->after(function (NurseAcademicQualification $record): void {
                         AuditLogger::log('update', $record);
                     }),
                 $this->editPageAction(DeleteAction::make())
-                    ->before(function (NurseQualification $record): void {
+                    ->before(function (NurseAcademicQualification $record): void {
                         AuditLogger::log('delete', $record);
                     }),
             ]);
     }
 
-    private function mountedQualification(): NurseQualification
+    private function mountedQualification(): NurseAcademicQualification
     {
         $record = $this->getMountedTableActionRecord();
-        abort_unless($record instanceof NurseQualification, 404);
+        abort_unless($record instanceof NurseAcademicQualification, 404);
 
         return $record;
     }
