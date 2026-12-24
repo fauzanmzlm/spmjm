@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Statistik;
+use App\Livewire\Statistik\Ahk1Table;
+use App\Livewire\Statistik\GainLostTable;
 use App\Models\Facility;
 use App\Models\Nurse;
 use App\Models\NursePlacement;
@@ -122,13 +124,18 @@ class WorkforceMovementStatisticsTest extends TestCase
             ->assertSee('BKJ-BOR-AHK 1')
             ->assertSee('Bersara Wajib')
             ->assertSee('Jururawat Ujian 1')
+            ->assertSee('Carian')
+            ->assertSee('Tapisan')
+            ->assertSee('Senarai Nama')
             ->set('month', '2026-09')
             ->assertDontSee('Jururawat Ujian 1')
             ->set('month', 'bukan-bulan')
             ->assertSet('month', '2026-10')
             ->call('setReport', 'gainlost')
             ->assertSee('Pertambahan')
-            ->assertSee('Jururawat Ujian 1');
+            ->assertSee('Jururawat Ujian 1')
+            ->assertSee('Carian')
+            ->assertSee('Tapisan');
 
         Livewire::actingAs(User::query()->where('email', 'matron@profiling.demo')->firstOrFail())
             ->test(Statistik::class)
@@ -136,6 +143,115 @@ class WorkforceMovementStatisticsTest extends TestCase
             ->assertSet('report', 'ringkasan')
             ->assertDontSee('Persaraan')
             ->assertDontSee('Gain');
+    }
+
+    public function test_ahk1_search_hides_nurses_that_do_not_match(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->separate($this->makeNurse($this->kedahHospital, 'U5'), 'letak_jawatan', '2026-10-02');
+        $this->separate($this->makeNurse($this->kedahHospital, 'U7'), 'bersara_wajib', '2026-10-01');
+
+        Livewire::actingAs($this->kedahHr)
+            ->test(Ahk1Table::class, ['month' => '2026-10', 'stateId' => $this->kedahHr->state_id])
+            ->assertSee('Jururawat Ujian 1')
+            ->assertSee('Jururawat Ujian 2')
+            ->searchTable('Jururawat Ujian 1')
+            ->assertSee('Jururawat Ujian 1')
+            ->assertDontSee('Jururawat Ujian 2');
+    }
+
+    public function test_ahk1_reason_filter_hides_other_reasons(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->separate($this->makeNurse($this->kedahHospital, 'U5'), 'letak_jawatan', '2026-10-02');
+        $this->separate($this->makeNurse($this->kedahHospital, 'U7'), 'bersara_wajib', '2026-10-01');
+
+        Livewire::actingAs($this->kedahHr)
+            ->test(Ahk1Table::class, ['month' => '2026-10', 'stateId' => $this->kedahHr->state_id])
+            ->assertSee('Jururawat Ujian 1')
+            ->assertSee('Jururawat Ujian 2')
+            ->filterTable('reason', 'letak_jawatan')
+            ->assertSee('Jururawat Ujian 1')
+            ->assertDontSee('Jururawat Ujian 2');
+    }
+
+    public function test_ahk1_masks_ic_numbers_for_auditors(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $nurse = $this->makeNurse($this->kualaLumpurHospital, 'U5');
+        $nurse->forceFill(['ic_no' => '900101145678'])->save();
+        $this->separate($nurse, 'bersara_wajib', '2026-10-01');
+
+        Livewire::actingAs(User::query()->where('email', 'auditor@profiling.demo')->firstOrFail())
+            ->test(Ahk1Table::class, ['month' => '2026-10'])
+            ->assertSee('********5678')
+            ->assertDontSee('900101145678');
+    }
+
+    public function test_nurse_is_forbidden_from_ahk1_table(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::actingAs(User::query()->where('email', 'jururawat@profiling.demo')->firstOrFail())
+            ->test(Ahk1Table::class, ['month' => '2026-10'])
+            ->assertForbidden();
+    }
+
+    public function test_matron_is_forbidden_from_ahk1_table(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::actingAs(User::query()->where('email', 'matron@profiling.demo')->firstOrFail())
+            ->test(Ahk1Table::class, ['month' => '2026-10'])
+            ->assertForbidden();
+    }
+
+    public function test_gain_lost_search_hides_nurses_that_do_not_match(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->makeNurse($this->kedahHospital, 'U5', appointedAt: '2026-10-02');
+        $this->separate($this->makeNurse($this->kedahHospital, 'U7'), 'bersara_wajib', '2026-10-01');
+
+        Livewire::actingAs($this->kedahHr)
+            ->test(GainLostTable::class, ['month' => '2026-10', 'stateId' => $this->kedahHr->state_id])
+            ->assertSee('Jururawat Ujian 1')
+            ->assertSee('Jururawat Ujian 2')
+            ->searchTable('Jururawat Ujian 1')
+            ->assertSee('Jururawat Ujian 1')
+            ->assertDontSee('Jururawat Ujian 2');
+    }
+
+    public function test_gain_lost_movement_filter_hides_other_movements(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->makeNurse($this->kedahHospital, 'U5', appointedAt: '2026-10-02');
+        $this->separate($this->makeNurse($this->kedahHospital, 'U7'), 'bersara_wajib', '2026-10-01');
+
+        Livewire::actingAs($this->kedahHr)
+            ->test(GainLostTable::class, ['month' => '2026-10', 'stateId' => $this->kedahHr->state_id])
+            ->assertSee('Jururawat Ujian 1')
+            ->assertSee('Jururawat Ujian 2')
+            ->filterTable('movement', 'baru')
+            ->assertSee('Jururawat Ujian 1')
+            ->assertDontSee('Jururawat Ujian 2');
+    }
+
+    public function test_nurse_is_forbidden_from_gain_lost_table(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::actingAs(User::query()->where('email', 'jururawat@profiling.demo')->firstOrFail())
+            ->test(GainLostTable::class, ['month' => '2026-10'])
+            ->assertForbidden();
+    }
+
+    public function test_matron_is_forbidden_from_gain_lost_table(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::actingAs(User::query()->where('email', 'matron@profiling.demo')->firstOrFail())
+            ->test(GainLostTable::class, ['month' => '2026-10'])
+            ->assertForbidden();
     }
 
     /**

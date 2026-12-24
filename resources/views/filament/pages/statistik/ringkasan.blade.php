@@ -1,6 +1,5 @@
 @php
     $summary = $statistics->summary();
-    $breakdown = $statistics->breakdown();
     $percent = fn (int $part): string => $summary['total'] === 0 ? '0%' : round($part / $summary['total'] * 100).'%';
 @endphp
 
@@ -56,37 +55,10 @@
     @endif
 </div>
 
-<x-filament::section class="mt-6" :heading="'Mengikut '.strtolower($breakdown['by'])">
-    @if ($breakdown['rows'] === [])
-        <p class="text-sm text-gray-500 dark:text-gray-400">Tiada jururawat aktif dalam tapisan ini.</p>
-    @else
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm tabular-nums">
-                <thead>
-                    <tr class="border-b border-gray-200 text-gray-500 dark:border-white/10 dark:text-gray-400">
-                        <th class="px-3 py-2 text-start font-medium">{{ $breakdown['by'] }}</th>
-                        <th class="px-3 py-2 text-end font-medium">Jumlah aktif</th>
-                        <th class="px-3 py-2 text-end font-medium">Jururawat</th>
-                        <th class="px-3 py-2 text-end font-medium">JM</th>
-                        <th class="px-3 py-2 text-end font-medium">PJ &amp; Bidan</th>
-                        <th class="px-3 py-2 text-end font-medium">Pos Basik</th>
-                        <th class="px-3 py-2 text-end font-medium">Berijazah</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($breakdown['rows'] as $row)
-                        <tr class="border-b border-gray-100 last:border-0 dark:border-white/5">
-                            <td class="px-3 py-2 text-gray-950 dark:text-white">{{ $row['label'] }}</td>
-                            <td class="px-3 py-2 text-end font-medium">{{ number_format($row['total']) }}</td>
-                            <td class="px-3 py-2 text-end">{{ number_format($row['jururawat']) }}</td>
-                            <td class="px-3 py-2 text-end">{{ number_format($row['jm']) }}</td>
-                            <td class="px-3 py-2 text-end">{{ number_format($row['pj_bidan']) }}</td>
-                            <td class="px-3 py-2 text-end">{{ number_format($row['post_basic']) }}</td>
-                            <td class="px-3 py-2 text-end">{{ number_format($row['degree']) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
-</x-filament::section>
+<div class="mt-6">
+    @livewire(\App\Livewire\Statistik\RingkasanTable::class, [
+        'stateId' => $this->stateId,
+        'sector' => $this->sector,
+        'facilityId' => $this->facilityId,
+    ], key('ringkasan-table-'.($this->stateId ?? 'all').'-'.($this->sector ?? 'all').'-'.($this->facilityId ?? 'all')))
+</div>

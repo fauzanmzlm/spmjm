@@ -40,24 +40,28 @@ class KelengkapanPageTest extends TestCase
     public function test_incomplete_filter_hides_complete_nurses(): void
     {
         $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+        $farah = Nurse::query()->where('staff_no', 'N004')->first();
+        $meiLing = Nurse::query()->where('staff_no', 'N003')->first();
+        $aina = Nurse::query()->where('staff_no', 'N001')->first();
 
         Livewire::actingAs($admin)
             ->test(Kelengkapan::class)
             ->call('setStatus', 'tidak-lengkap')
-            ->assertSee('Farah Idris')
-            ->assertSee('Mei Ling Tan')
-            ->assertDontSee('Aina Rahman');
+            ->assertCanSeeTableRecords([$farah, $meiLing])
+            ->assertCanNotSeeTableRecords([$aina]);
     }
 
     public function test_complete_filter_hides_incomplete_nurses(): void
     {
         $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+        $aina = Nurse::query()->where('staff_no', 'N001')->first();
+        $farah = Nurse::query()->where('staff_no', 'N004')->first();
 
         Livewire::actingAs($admin)
             ->test(Kelengkapan::class)
             ->call('setStatus', 'lengkap')
-            ->assertSee('Aina Rahman')
-            ->assertDontSee('Farah Idris');
+            ->assertCanSeeTableRecords([$aina])
+            ->assertCanNotSeeTableRecords([$farah]);
     }
 
     public function test_nurse_query_shows_only_the_selected_profile(): void

@@ -67,6 +67,11 @@ class AdminPanelProvider extends PanelProvider
                 : DashboardSistem::getUrl())
             ->colors([
                 'primary' => Color::Blue,
+                'orange' => Color::Orange,
+                'purple' => Color::Purple,
+                'cyan' => Color::Cyan,
+                'teal' => Color::Teal,
+                'rose' => Color::Rose,
             ])
             ->navigationGroups($this->navigationGroups())
             ->navigationItems(SpmjmMenu::placeholderNavigationItems())

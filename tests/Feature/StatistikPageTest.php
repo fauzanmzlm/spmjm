@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Statistik;
 use App\Livewire\Statistik\Ahk6Table;
+use App\Livewire\Statistik\RingkasanTable;
+use App\Models\Facility;
 use App\Models\Nurse;
 use App\Models\NurseProfessionalQualification;
 use App\Models\QualificationLevel;
@@ -29,7 +31,11 @@ class StatistikPageTest extends TestCase
     {
         $page = Livewire::actingAs($this->user('admin@profiling.demo'))->test(Statistik::class);
 
-        $page->assertOk()->assertSee('Jururawat aktif')->assertSee('W.P. Kuala Lumpur');
+        $page->assertOk()
+            ->assertSee('Jururawat aktif')
+            ->assertSee('W.P. Kuala Lumpur')
+            ->assertSee('Carian')
+            ->assertSee('Mengikut negeri');
         $page->call('setReport', 'ahk5')->assertOk()->assertSee('BKJ-BOR-AHK 5')->assertSee('Jururawat U5 (U29)');
         $page->call('setReport', 'ahk7')->assertOk()->assertSee('BKJ-BOR-AHK 7')->assertSee('Penjagaan Rapi');
         $page->call('setReport', 'ahk13')->assertOk()->assertSee('BKJ-BOR-AHK 13')->assertSee('Sarjana');
@@ -39,6 +45,28 @@ class StatistikPageTest extends TestCase
             ->assertSee('Aina Rahman')
             ->assertSee('Carian')
             ->assertSee('Tapisan');
+    }
+
+    public function test_ringkasan_search_hides_states_that_do_not_match(): void
+    {
+        $kedahHospital = Facility::query()->where('code', 'HSB')->firstOrFail();
+        $aina = Nurse::query()->where('staff_no', 'N001')->firstOrFail();
+
+        Nurse::query()->create([
+            'staff_no' => 'N900',
+            'name' => 'Jururawat Kedah',
+            'gender' => 'Perempuan',
+            'grade_id' => $aina->grade_id,
+            'facility_id' => $kedahHospital->id,
+            'current_status' => 'aktif',
+        ]);
+
+        Livewire::actingAs($this->user('admin@profiling.demo'))
+            ->test(RingkasanTable::class)
+            ->assertCanSeeTableRecords(['W.P. Kuala Lumpur', 'Kedah'])
+            ->searchTable('Kuala Lumpur')
+            ->assertCanSeeTableRecords(['W.P. Kuala Lumpur'])
+            ->assertCanNotSeeTableRecords(['Kedah']);
     }
 
     public function test_ahk6_name_search_hides_nurses_that_do_not_match(): void
@@ -108,6 +136,13 @@ class StatistikPageTest extends TestCase
     {
         Livewire::actingAs($this->user('jururawat@profiling.demo'))
             ->test(Ahk6Table::class)
+            ->assertForbidden();
+    }
+
+    public function test_nurse_is_forbidden_from_ringkasan_table(): void
+    {
+        Livewire::actingAs($this->user('jururawat@profiling.demo'))
+            ->test(RingkasanTable::class)
             ->assertForbidden();
     }
 

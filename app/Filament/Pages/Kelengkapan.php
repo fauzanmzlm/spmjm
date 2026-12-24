@@ -6,13 +6,24 @@ use App\Filament\Resources\Nurses\NurseResource;
 use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\Completeness;
+use App\Support\Labels;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Pages\Page;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 
-class Kelengkapan extends Page
+class Kelengkapan extends Page implements HasTable
 {
+    use InteractsWithTable;
+
     protected string $view = 'filament.pages.kelengkapan';
 
     protected static ?string $navigationLabel = 'Dokumen & Pematuhan';
@@ -57,6 +68,7 @@ class Kelengkapan extends Page
         }
 
         $this->status = $status;
+        $this->resetTable();
     }
 
     /**
@@ -64,61 +76,96 @@ class Kelengkapan extends Page
      */
     public function getSummary(): array
     {
-        $rows = $this->allRows();
-        $total = count($rows);
-        $lengkap = count(array_filter($rows, fn (array $row): bool => $row['score'] === 100));
+        $scores = $this->scopedNursesQuery()->pluck('completeness_score');
+        $total = $scores->count();
+        $lengkap = $scores->filter(fn (mixed $score): bool => (int) $score === 100)->count();
 
         return [
             'total' => $total,
             'lengkap' => $lengkap,
             'tidak_lengkap' => $total - $lengkap,
-            'purata' => $total === 0 ? 0 : (int) round(array_sum(array_column($rows, 'score')) / $total),
+            'purata' => $total === 0 ? 0 : (int) round((float) $scores->avg()),
         ];
     }
 
-    /**
-     * @return list<array{id: int, name: string, staff_no: string, ward: string|null, score: int, missing: list<string>, url: string}>
-     */
-    public function getRows(): array
+    #[Unexposed]
+    public function table(Table $table): Table
     {
-        $rows = $this->allRows();
-
-        $filtered = match ($this->status) {
-            'tidak-lengkap' => array_filter($rows, fn (array $row): bool => $row['score'] < 100),
-            'lengkap' => array_filter($rows, fn (array $row): bool => $row['score'] === 100),
-            default => $rows,
-        };
-
-        return array_values($filtered);
+        return $table
+            ->query(fn (): Builder => $this->tableQuery())
+            ->columns([
+                TextColumn::make('row_index')
+                    ->label(Labels::titleCase('Bil.'))
+                    ->rowIndex(),
+                TextColumn::make('name')
+                    ->label(Labels::titleCase('Nama'))
+                    ->searchable(['name', 'staff_no'])
+                    ->sortable()
+                    ->weight('bold')
+                    ->description(fn (Nurse $record): string => $record->staff_no),
+                TextColumn::make('ward.name')
+                    ->label(Labels::titleCase('Wad'))
+                    ->placeholder('Tiada wad')
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('completeness_score')
+                    ->label(Labels::titleCase('Kelengkapan'))
+                    ->suffix('%')
+                    ->sortable(),
+                TextColumn::make('status')
+                    ->label(Labels::titleCase('Status'))
+                    ->badge()
+                    ->state(fn (Nurse $record): string => $record->completeness_score === 100
+                        ? 'Lengkap'
+                        : 'Tidak lengkap')
+                    ->color(fn (Nurse $record): string => $record->completeness_score === 100 ? 'success' : 'danger'),
+                TextColumn::make('missing')
+                    ->label(Labels::titleCase('Dokumen atau lesen belum lengkap'))
+                    ->badge()
+                    ->state(fn (Nurse $record): array => Completeness::missing($record))
+                    ->color('warning')
+                    ->placeholder('-')
+                    ->wrap()
+                    ->toggleable(),
+            ])
+            ->filters([
+                SelectFilter::make('ward_id')
+                    ->label(Labels::titleCase('Wad'))
+                    ->relationship('ward', 'name'),
+            ])
+            ->recordActions([
+                Action::make('bukaProfil')
+                    ->label(Labels::titleCase('Buka profil'))
+                    ->icon(Heroicon::OutlinedEye)
+                    ->color('gray')
+                    ->url(fn (Nurse $record): string => NurseResource::getUrl('view', ['record' => $record])),
+            ])
+            ->defaultSort(fn (Builder $query): Builder => $query
+                ->orderBy('completeness_score')
+                ->orderBy('name'))
+            ->emptyStateHeading('Tiada jururawat dalam tapisan ini.');
     }
 
-    /**
-     * @return list<array{id: int, name: string, staff_no: string, ward: string|null, score: int, missing: list<string>, url: string}>
-     */
-    private function allRows(): array
+    private function tableQuery(): Builder
     {
-        $query = AccessScope::nurses(
-            Nurse::query()->with(['documents.documentType', 'licenses.licenseType', 'ward', 'grade']),
-            auth()->user(),
-        );
+        $query = $this->scopedNursesQuery()
+            ->with(['documents.documentType', 'licenses.licenseType', 'ward', 'grade']);
+
+        return match ($this->status) {
+            'tidak-lengkap' => $query->where('completeness_score', '<', 100),
+            'lengkap' => $query->where('completeness_score', 100),
+            default => $query,
+        };
+    }
+
+    private function scopedNursesQuery(): Builder
+    {
+        $query = AccessScope::nurses(Nurse::query(), auth()->user());
 
         if ($this->nurse) {
             $query->whereKey($this->nurse);
         }
 
-        return $query
-            ->orderBy('completeness_score')
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Nurse $nurse): array => [
-                'id' => $nurse->id,
-                'name' => $nurse->name,
-                'staff_no' => $nurse->staff_no,
-                'ward' => $nurse->ward?->name,
-                'score' => $nurse->completeness_score,
-                'missing' => Completeness::missing($nurse),
-                'url' => NurseResource::getUrl('view', ['record' => $nurse]),
-            ])
-            ->all();
+        return $query;
     }
 }

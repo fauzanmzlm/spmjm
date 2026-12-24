@@ -299,6 +299,10 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->seedMovements($facility);
+
+        if (app()->isLocal()) {
+            $this->call(StatisticsDataQualitySeeder::class);
+        }
     }
 
     /**

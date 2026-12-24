@@ -1,6 +1,5 @@
 @php
     $result = $movements->ahk1();
-    $rows = $movements->ahk1Rows();
     $columnGroups = \App\Support\ReturnColumns::ahk1();
     $columnTones = [
         'Sebab' => [
@@ -40,45 +39,11 @@
     'emphasizeRows' => true,
 ])
 
-<x-filament::section class="mt-6" :heading="'Senarai nama ('.count($rows).')'">
-    @if ($rows === [])
-        <p class="text-sm text-gray-500 dark:text-gray-400">Tiada pemisahan atau kematian direkod pada bulan ini dalam tapisan ini.</p>
-    @else
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-gray-200 text-start text-gray-500 dark:border-white/10 dark:text-gray-400">
-                        <th class="px-3 py-2 text-start font-medium">Bil</th>
-                        <th class="px-3 py-2 text-start font-medium">Nama</th>
-                        <th class="px-3 py-2 text-start font-medium">No. KP</th>
-                        <th class="px-3 py-2 text-end font-medium">Umur</th>
-                        <th class="px-3 py-2 text-start font-medium">Bangsa</th>
-                        <th class="px-3 py-2 text-start font-medium">Jantina</th>
-                        <th class="px-3 py-2 text-start font-medium">Gred</th>
-                        <th class="px-3 py-2 text-start font-medium">Tempat bertugas</th>
-                        <th class="px-3 py-2 text-start font-medium">Pos Basik</th>
-                        <th class="px-3 py-2 text-start font-medium">Tarikh</th>
-                        <th class="px-3 py-2 text-start font-medium">Sebab</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rows as $row)
-                        <tr class="border-b border-gray-100 align-top last:border-0 dark:border-white/5">
-                            <td class="px-3 py-2 tabular-nums">{{ $loop->iteration }}</td>
-                            <td class="px-3 py-2 whitespace-nowrap text-gray-950 dark:text-white">{{ $row['name'] }}</td>
-                            <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ $row['ic'] }}</td>
-                            <td class="px-3 py-2 text-end tabular-nums">{{ $row['age'] ?? '-' }}</td>
-                            <td class="px-3 py-2">{{ $row['race'] }}</td>
-                            <td class="px-3 py-2">{{ $row['gender'] }}</td>
-                            <td class="px-3 py-2">{{ $row['grade'] }}</td>
-                            <td class="px-3 py-2">{{ $row['facility'] }}</td>
-                            <td class="px-3 py-2">{{ $row['post_basics'] === [] ? '-' : implode(', ', $row['post_basics']) }}</td>
-                            <td class="px-3 py-2 whitespace-nowrap tabular-nums">{{ $row['date'] }}</td>
-                            <td class="px-3 py-2 whitespace-nowrap">{{ $row['reason'] }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
-</x-filament::section>
+<div class="mt-6">
+    @livewire(\App\Livewire\Statistik\Ahk1Table::class, [
+        'stateId' => $this->stateId,
+        'sector' => $this->sector,
+        'facilityId' => $this->facilityId,
+        'month' => $this->month,
+    ], key('ahk1-table-'.$this->month.'-'.($this->stateId ?? 'all').'-'.($this->sector ?? 'all').'-'.($this->facilityId ?? 'all')))
+</div>

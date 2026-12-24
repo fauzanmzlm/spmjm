@@ -2,21 +2,31 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Resources\Facilities\FacilityResource;
+use App\Filament\Exports\DataQualityNurseExporter;
 use App\Filament\Resources\Nurses\NurseResource;
-use App\Models\Facility;
+use App\Filament\Widgets\IncompleteFacilities;
 use App\Models\Nurse;
 use App\Support\AccessScope;
+use App\Support\Labels;
 use App\Support\SpmjmMenu;
 use App\Support\StatisticsDataQuality;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\ExportAction;
 use Filament\Pages\Page;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 
-class KualitiData extends Page
+class KualitiData extends Page implements HasTable
 {
-    public const ROW_LIMIT = 200;
+    use InteractsWithTable;
 
     protected string $view = 'filament.pages.kualiti-data';
 
@@ -52,73 +62,78 @@ class KualitiData extends Page
         }
 
         $this->issue = $issue;
+        $this->resetTable();
     }
 
     /**
-     * @return array{active: int, with_issues: int, issues: array<string, int>}
+     * @return array{active: int, with_issues: int, incomplete_facilities: int, issues: array<string, int>}
      */
     public function getSummary(): array
     {
-        return StatisticsDataQuality::summary(auth()->user());
-    }
-
-    /**
-     * @return array{rows: list<array{name: string, staff_no: string, facility: string|null, issues: list<string>, url: string}>, total: int}
-     */
-    public function getNurseRows(): array
-    {
-        $query = StatisticsDataQuality::activeNurses(auth()->user());
-
-        $query = $this->issue === 'semua'
-            ? StatisticsDataQuality::applyAnyIssue($query)
-            : StatisticsDataQuality::applyIssue($query, $this->issue);
-
-        $total = (clone $query)->count();
-
-        $nurses = $query->with('facility')
-            ->orderBy('name')
-            ->limit(self::ROW_LIMIT)
-            ->get();
-
-        $issuesByNurse = StatisticsDataQuality::issuesFor($nurses->modelKeys());
-
-        return [
-            'total' => $total,
-            'rows' => $nurses
-                ->map(fn (Nurse $nurse): array => [
-                    'name' => $nurse->name,
-                    'staff_no' => $nurse->staff_no,
-                    'facility' => $nurse->facility?->name,
-                    'issues' => array_map(
-                        fn (string $issue): string => StatisticsDataQuality::ISSUES[$issue],
-                        $issuesByNurse[$nurse->id] ?? [],
-                    ),
-                    'url' => NurseResource::getUrl('view', ['record' => $nurse]),
-                ])
-                ->all(),
+        return StatisticsDataQuality::summary(auth()->user()) + [
+            'incomplete_facilities' => StatisticsDataQuality::incompleteFacilities(auth()->user())->count(),
         ];
     }
 
     /**
-     * @return list<array{code: string, name: string, missing: list<string>, url: string|null}>
+     * @return array<class-string>
      */
-    public function getFacilityRows(): array
+    protected function getFooterWidgets(): array
     {
-        $canEdit = AccessScope::canManageSettings(auth()->user());
+        return [
+            IncompleteFacilities::class,
+        ];
+    }
 
-        return StatisticsDataQuality::incompleteFacilities(auth()->user())
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Facility $facility): array => [
-                'code' => $facility->code,
-                'name' => $facility->name,
-                'missing' => array_values(array_filter([
-                    blank($facility->state_id) ? 'Negeri' : null,
-                    blank($facility->type) ? 'Jenis' : null,
-                    blank($facility->sector) ? 'Sektor' : null,
-                ])),
-                'url' => $canEdit ? FacilityResource::getUrl('edit', ['record' => $facility]) : null,
+    #[Unexposed]
+    public function table(Table $table): Table
+    {
+        return $table
+            ->query(fn (): Builder => StatisticsDataQuality::nursesWithIssue(auth()->user(), $this->issue))
+            ->columns([
+                TextColumn::make('row_index')
+                    ->label(Labels::titleCase('Bil.'))
+                    ->rowIndex(),
+                TextColumn::make('name')
+                    ->label(Labels::titleCase('Nama'))
+                    ->searchable()
+                    ->sortable()
+                    ->weight('bold')
+                    ->description(fn (Nurse $record): string => $record->staff_no),
+                TextColumn::make('facility.name')
+                    ->label(Labels::titleCase('Fasiliti'))
+                    ->placeholder('-')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable(),
+                TextColumn::make('issues')
+                    ->label(Labels::titleCase('Isu'))
+                    ->badge()
+                    ->state(fn (Nurse $record): array => StatisticsDataQuality::issueLabelsOn($record))
+                    ->color(fn (string $state): string => StatisticsDataQuality::issueColorForLabel($state))
+                    ->toggleable(),
             ])
-            ->all();
+            ->filters([
+                SelectFilter::make('facility_id')
+                    ->label(Labels::titleCase('Fasiliti'))
+                    ->relationship('facility', 'name')
+                    ->searchable()
+                    ->preload(),
+            ])
+            ->recordActions([
+                Action::make('lihat')
+                    ->label('Lihat')
+                    ->icon(Heroicon::OutlinedEye)
+                    ->url(fn (Nurse $record): string => NurseResource::getUrl('view', ['record' => $record])),
+            ])
+            ->headerActions([
+                ExportAction::make()
+                    ->exporter(DataQualityNurseExporter::class)
+                    ->label(Labels::titleCase('Eksport jururawat'))
+                    ->modalHeading(Labels::titleCase('Eksport jururawat'))
+                    ->visible(fn (): bool => AccessScope::canExport(auth()->user())),
+            ])
+            ->defaultSort('name')
+            ->emptyStateHeading('Tiada rekod jururawat aktif dengan isu ini.');
     }
 }
