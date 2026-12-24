@@ -11,6 +11,7 @@ use App\Support\Labels;
 use App\Support\NurseProfile;
 use App\Support\NurseProfileTabs;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
@@ -73,12 +74,24 @@ class ViewNurse extends ViewRecord
                 ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->color('info')
                 ->url(fn (): string => Kelengkapan::getUrl(['nurse' => $this->getRecord()->id])),
-            Action::make('cetak')
+            ActionGroup::make([
+                Action::make('cetakRingkas')
+                    ->label(Labels::titleCase('Ringkas (1 halaman)'))
+                    ->icon(Heroicon::OutlinedDocument)
+                    ->color('gray')
+                    ->url(fn (): string => route('nurses.pdf', ['nurse' => $this->getRecord(), 'versi' => 'ringkas']))
+                    ->openUrlInNewTab(),
+                Action::make('cetak')
+                    ->label(Labels::titleCase('Penuh'))
+                    ->icon(Heroicon::OutlinedPrinter)
+                    ->color('gray')
+                    ->url(fn (): string => route('nurses.pdf', $this->getRecord()))
+                    ->openUrlInNewTab(),
+            ])
                 ->label('Cetak PDF')
                 ->icon(Heroicon::OutlinedPrinter)
                 ->color('gray')
-                ->url(fn (): string => route('nurses.pdf', $this->getRecord()))
-                ->openUrlInNewTab()
+                ->button()
                 ->visible(fn (): bool => AccessScope::canExport(auth()->user()) || AccessScope::canViewNurse(auth()->user(), $this->getRecord())),
         ];
     }

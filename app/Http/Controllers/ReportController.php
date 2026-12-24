@@ -6,23 +6,23 @@ use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\AuditLogger;
 use App\Support\LicenseRules;
+use App\Support\NurseProfilePdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-    public function nursePdf(Nurse $nurse)
+    public function nursePdf(Request $request, Nurse $nurse): Response
     {
         abort_unless(AccessScope::canViewNurse(auth()->user(), $nurse), 403);
 
-        $nurse->load(['grade', 'ward', 'facility', 'licenses.licenseType', 'placements.ward', 'documents.documentType', 'credentials']);
-        AuditLogger::log('export', $nurse, meta: ['format' => 'pdf']);
+        $isBrief = $request->query('versi') === 'ringkas';
+        AuditLogger::log('export', $nurse, meta: ['format' => 'pdf', 'version' => $isBrief ? 'ringkas' : 'penuh']);
 
-        return Pdf::loadView('reports.nurse-profile', [
-            'nurse' => $nurse,
-            'user' => auth()->user(),
-        ])->download('profil-'.$nurse->staff_no.'.pdf');
+        return NurseProfilePdf::make($nurse, auth()->user(), $isBrief)
+            ->stream('profil-'.$nurse->staff_no.($isBrief ? '-ringkas' : '').'.pdf');
     }
 
     public function accreditation()

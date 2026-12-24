@@ -43,6 +43,8 @@ class ButtonIconsTest extends TestCase
             ->assertActionHasIcon('edit', Heroicon::OutlinedPencilSquare)
             ->assertActionHasIcon('kelengkapan', Heroicon::OutlinedClipboardDocumentCheck)
             ->assertActionHasIcon('cetak', Heroicon::OutlinedPrinter)
+            ->assertActionHasIcon('cetakRingkas', Heroicon::OutlinedDocument)
+            ->assertActionHasUrl('cetakRingkas', route('nurses.pdf', ['nurse' => $nurse, 'versi' => 'ringkas']))
             ->assertActionHasColor('edit', 'warning')
             ->assertActionHasColor('kelengkapan', 'info')
             ->assertActionHasColor('cetak', 'gray');
