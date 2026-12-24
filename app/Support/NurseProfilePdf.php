@@ -30,9 +30,9 @@ class NurseProfilePdf
 {
     private const FOOTER_COLOR = [0.42, 0.45, 0.5];
 
-    public static function make(Nurse $nurse, User $user): PdfDocument
+    public static function make(Nurse $nurse, User $user, bool $isBrief = false): PdfDocument
     {
-        $pdf = Pdf::loadView('reports.nurse-profile', self::data($nurse, $user))->setPaper('a4');
+        $pdf = Pdf::loadView('reports.nurse-profile', self::data($nurse, $user, $isBrief))->setPaper('a4');
         $pdf->render();
 
         $canvas = $pdf->getDomPDF()->getCanvas();
@@ -47,13 +47,14 @@ class NurseProfilePdf
      * @return array{
      *     profile: array<string, mixed>,
      *     nurse: Nurse,
+     *     isBrief: bool,
      *     photo: string|null,
      *     sections: list<FieldSection|TableSection>,
      *     printedBy: string,
      *     printedAt: string
      * }
      */
-    public static function data(Nurse $nurse, User $user): array
+    public static function data(Nurse $nurse, User $user, bool $isBrief = false): array
     {
         $profile = NurseProfile::present($nurse, $user);
         $nurse->loadMissing([
@@ -66,10 +67,61 @@ class NurseProfilePdf
         return [
             'profile' => $profile,
             'nurse' => $nurse,
+            'isBrief' => $isBrief,
             'photo' => self::photo($nurse),
-            'sections' => self::sections($nurse, $profile),
+            'sections' => $isBrief ? self::briefSections($nurse, $profile) : self::sections($nurse, $profile),
             'printedBy' => $user->name.' ('.Labels::role($user->role).')',
             'printedAt' => now()->format('d/m/Y, H:i'),
+        ];
+    }
+
+    /**
+     * One-page version: only sections of a fixed length, so a long history cannot push it onto a second page.
+     *
+     * @param  array<string, mixed>  $profile
+     * @return list<FieldSection>
+     */
+    private static function briefSections(Nurse $nurse, array $profile): array
+    {
+        $license = LicenseRules::currentLicense($nurse);
+        $professional = $profile['professionalQualifications']->first();
+        $academic = $profile['educations']->first();
+
+        return [
+            self::fields('Maklumat Peribadi', [
+                'No. KP' => $profile['icNo'],
+                'No. pasport' => $profile['passportNo'],
+                'Tarikh lahir' => self::date($nurse->date_of_birth),
+                'Umur' => $nurse->age() === null ? null : $nurse->age().' tahun',
+                'Jantina' => $nurse->gender,
+                'Warganegara' => $nurse->nationalityCountry?->name ?: $nurse->nationality,
+                'Telefon bimbit' => $nurse->phone,
+                'E-mel' => $nurse->email,
+                'Nama waris' => $nurse->emergency_name,
+                'Telefon waris' => $nurse->emergency_phone,
+            ]),
+            self::fields('Perkhidmatan dan Pendaftaran', [
+                'Kategori' => $nurse->category,
+                'Gred' => $nurse->grade?->name,
+                'Fasiliti' => $nurse->facility?->name,
+                'Wad' => $nurse->ward?->name,
+                'Tarikh lantikan' => self::date($nurse->appointed_at),
+                'Status' => $profile['statusLabel'],
+                'No. LJM' => $nurse->ljm_no,
+                'Tarikh daftar' => self::date($nurse->registration_date),
+            ]),
+            self::fields('Lesen Semasa', [
+                'Jenis' => $license ? self::licenseType($license) : null,
+                'No. lesen' => $license?->license_no,
+                'Dikeluarkan' => self::date($license?->issued_at),
+                'Luput' => self::date($license?->expires_at),
+            ]),
+            self::fields('Kelayakan dan CPD', [
+                'Ikhtisas terkini' => $professional ? implode(' · ', array_filter([$professional->qualificationName(), $professional->field])) : null,
+                'Akademik terkini' => $academic?->qualificationName(),
+                'Jumlah jam CPD' => self::hours($nurse->cpdRecords->sum('hours')),
+                'Bilangan latihan' => $nurse->cpdRecords->count(),
+            ]),
         ];
     }
 
@@ -239,7 +291,7 @@ class NurseProfilePdf
                     $status = $isExpired ? 'luput' : $record->status;
 
                     return [
-                        implode(' · ', array_filter([$record->licenseType?->code, $record->apcType?->name])) ?: '-',
+                        self::licenseType($record),
                         self::text($record->license_no),
                         self::date($record->issued_at),
                         self::date($record->expires_at),
@@ -357,7 +409,7 @@ class NurseProfilePdf
     }
 
     /**
-     * @param  array<string, string|null>  $fields
+     * @param  array<string, string|int|null>  $fields
      * @return FieldSection
      */
     private static function fields(string $title, array $fields): array
@@ -392,6 +444,11 @@ class NurseProfilePdf
     private static function status(?string $label, string $tone): array
     {
         return ['text' => filled($label) ? Labels::titleCase($label) : '-', 'tone' => $tone];
+    }
+
+    private static function licenseType(NurseLicense $license): string
+    {
+        return implode(' · ', array_filter([$license->licenseType?->code, $license->apcType?->name])) ?: '-';
     }
 
     private static function text(string|int|null $value): string

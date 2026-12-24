@@ -25,7 +25,7 @@ class NurseProfilePdfTest extends TestCase
         $this->seed();
     }
 
-    public function test_viewer_downloads_a_pdf_and_the_export_is_audited(): void
+    public function test_viewer_opens_the_pdf_in_the_browser_and_the_export_is_audited(): void
     {
         $nurse = $this->nurse('N001');
 
@@ -33,7 +33,7 @@ class NurseProfilePdfTest extends TestCase
             ->get(route('nurses.pdf', $nurse))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertDownload('profil-N001.pdf');
+            ->assertHeader('content-disposition', 'inline; filename=profil-N001.pdf');
 
         $this->assertStringStartsWith('%PDF', $response->getContent());
         $this->assertDatabaseHas('audit_logs', [
@@ -41,6 +41,30 @@ class NurseProfilePdfTest extends TestCase
             'target_type' => Nurse::class,
             'target_id' => $nurse->id,
         ]);
+    }
+
+    public function test_brief_pdf_stays_on_one_page_for_a_nurse_with_alerts_and_a_long_history(): void
+    {
+        $nurse = $this->nurse('N004');
+        $nurse->cpdRecords()->createMany(array_fill(0, 40, ['title' => 'Kursus lanjutan', 'hours' => 2, 'status' => 'sah']));
+
+        $response = $this->actingAs($this->user('admin@profiling.demo'))
+            ->get(route('nurses.pdf', ['nurse' => $nurse, 'versi' => 'ringkas']))
+            ->assertOk()
+            ->assertHeader('content-disposition', 'inline; filename=profil-N004-ringkas.pdf');
+
+        $this->assertSame(1, preg_match_all('~/Type\s*/Page\b~', $response->getContent()));
+    }
+
+    public function test_brief_pdf_masks_identity_and_leaves_out_detailed_records(): void
+    {
+        $this->view('reports.nurse-profile', NurseProfilePdf::data($this->nurse('N001'), $this->user('auditor@profiling.demo'), isBrief: true))
+            ->assertSee('Profil Ringkas')
+            ->assertSee('APC-1001')
+            ->assertSee('********5678')
+            ->assertDontSee('900101145678')
+            ->assertDontSee('Cuti Sakit')
+            ->assertDontSee('Disahkan oleh');
     }
 
     public function test_nurse_cannot_download_another_nurses_pdf(): void

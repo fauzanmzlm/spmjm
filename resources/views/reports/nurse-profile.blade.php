@@ -90,7 +90,7 @@
                 <div class="system">Sistem Pengurusan Maklumat Jururawat Malaysia (SPMJM)</div>
             </td>
             <td style="width: 200px">
-                <div class="title">Profil Jururawat</div>
+                <div class="title">{{ $isBrief ? 'Profil Ringkas' : 'Profil Jururawat' }}</div>
                 <div class="printed">Dicetak {{ $printedAt }}</div>
                 <div class="printed">{{ $printedBy }}</div>
             </td>
@@ -148,7 +148,7 @@
             @foreach ($profile['alerts'] as $alert)
                 <div>{{ $alert['message'] }}</div>
             @endforeach
-            @if ($profile['missing'])
+            @if ($profile['missing'] && ! $isBrief)
                 <div>Item tertunggak: {{ implode(', ', $profile['missing']) }}</div>
             @endif
         </div>
@@ -158,15 +158,17 @@
         @include('reports.partials.'.$section['type'], ['section' => $section])
     @endforeach
 
-    <table class="signatures">
-        <tr>
-            @foreach (['Disediakan oleh', 'Disahkan oleh'] as $signatory)
-                <td>
-                    {{ $signatory }}
-                    <div class="signature-line">Nama:<br>Jawatan:<br>Tarikh:</div>
-                </td>
-            @endforeach
-        </tr>
-    </table>
+    @unless ($isBrief)
+        <table class="signatures">
+            <tr>
+                @foreach (['Disediakan oleh', 'Disahkan oleh'] as $signatory)
+                    <td>
+                        {{ $signatory }}
+                        <div class="signature-line">Nama:<br>Jawatan:<br>Tarikh:</div>
+                    </td>
+                @endforeach
+            </tr>
+        </table>
+    @endunless
 </body>
 </html>
