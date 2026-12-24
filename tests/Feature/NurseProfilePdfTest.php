@@ -67,10 +67,17 @@ class NurseProfilePdfTest extends TestCase
                 'Majikan',
                 'Credentialing', 'Pengurusan ventilator',
                 'Continuing Professional Development (CPD)', 'BLS 2026', 'Jumlah jam: 8',
-                'Cuti Sakit', 'Demam dan selesema', 'Jumlah hari: 3',
+                'Cuti Sakit', '05/01/2026', '07/01/2026', 'Jumlah hari: 3',
                 'Latihan Transkrip',
                 'Dokumen', 'Letter of Good Standing',
             ]);
+    }
+
+    public function test_sick_leave_description_is_not_printed(): void
+    {
+        $this->pdfView('N001', 'admin@profiling.demo')
+            ->assertSee('05/01/2026')
+            ->assertDontSee('Demam dan selesema');
     }
 
     public function test_auditor_pdf_masks_identity_address_and_disciplinary_field(): void

@@ -20,7 +20,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Printable version of the nurse profile page. It shows what the viewer may see on screen, with the same masking.
+ * Printable version of the nurse profile page. It shows what the viewer may see on screen, with the same masking, except sick leave descriptions.
  *
  * @phpstan-type Cell string|array{text: string, tone: 'success'|'warning'|'danger'|'muted'}
  * @phpstan-type FieldSection array{type: 'fields', title: string, fields: array<string, string>}
@@ -295,6 +295,8 @@ class NurseProfilePdf
     }
 
     /**
+     * Leaves out the description shown on screen: it is health information, and a printed copy travels further.
+     *
      * @param  array<string, mixed>  $profile
      * @return TableSection
      */
@@ -302,9 +304,8 @@ class NurseProfilePdf
     {
         return self::table(
             'Cuti Sakit',
-            ['Keterangan' => 52, 'Tarikh mula' => 17, 'Tarikh tamat' => 17, 'Tempoh (hari)' => 14],
+            ['Tarikh mula' => 34, 'Tarikh tamat' => 33, 'Tempoh (hari)' => 33],
             $profile['sickLeaves']->map(fn (NurseSickLeave $record): array => [
-                self::text($record->description),
                 self::date($record->started_on),
                 self::date($record->ended_on),
                 self::text($record->duration_days),
