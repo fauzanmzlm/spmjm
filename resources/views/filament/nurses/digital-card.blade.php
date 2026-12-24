@@ -4,6 +4,7 @@
 
 <div
     class="fi-nurse-card-stage"
+    style="--card-songket-kepala: url('{{ asset('images/songket-kepala.svg') }}'); --card-songket-tabur: url('{{ asset('images/songket-tabur.svg') }}')"
     x-data="{
         turns: 0,
         get isBackShown() {

@@ -97,7 +97,7 @@
     margin-left: -1.3em;
     border-inline: 0.12em solid var(--card-gold);
     background:
-        url('/images/songket-tabur.svg') 50% 100% / 2.6em,
+        var(--card-songket-tabur) 50% 100% / 2.6em,
         linear-gradient(90deg, #11523f, #1b7a5d 45%, #11523f);
     background-blend-mode: soft-light;
 }
@@ -166,7 +166,10 @@
     box-shadow: 0 0 0 0.1em rgb(196 162 101 / 0.7);
 }
 
-/* Songket foil: the weave is a mask, and the gold behind it slides as the card tilts. */
+/*
+ * Songket foil: the weave is a mask, and the gold behind it slides as the card tilts.
+ * The view supplies the image URLs, because a root-relative URL here points at the Vite server under `npm run dev`.
+ */
 .fi-nurse-card-kepala,
 .fi-nurse-card-tabur {
     background: linear-gradient(115deg, #8f6d31 0%, #c4a265 22%, #fff3c9 34%, #d4b06a 44%, #96733a 62%, #fbe6ad 78%, #a7823f 100%);
@@ -176,13 +179,13 @@
 
 .fi-nurse-card-kepala {
     height: 9em;
-    mask: url('/images/songket-kepala.svg') 50% 0 / auto 100% repeat-x;
+    mask: var(--card-songket-kepala) 50% 0 / auto 100% repeat-x;
 }
 
 .fi-nurse-card-tabur {
     @apply absolute inset-0;
     opacity: 0.2;
-    mask: url('/images/songket-tabur.svg') 50% 0 / 4.4em;
+    mask: var(--card-songket-tabur) 50% 0 / 4.4em;
 }
 
 .fi-nurse-card-glare {
