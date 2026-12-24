@@ -2,12 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\ApprovalRequest;
 use App\Models\AuditLog;
 use App\Models\LicenseAlertLog;
 use App\Models\Nurse;
 use App\Models\User;
-use App\Support\ApprovalService;
 use App\Support\Completeness;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -54,15 +52,6 @@ class ProfilingAccessTest extends TestCase
 
         $response = $this->actingAs($matron)->get('/admin/jururawat/'.$otNurse->id);
         $this->assertContains($response->status(), [403, 404]);
-    }
-
-    public function test_auditor_cannot_approve(): void
-    {
-        $auditor = User::query()->where('email', 'auditor@profiling.demo')->first();
-        $request = ApprovalRequest::query()->first();
-
-        $this->expectException(\RuntimeException::class);
-        ApprovalService::decide($request, $auditor, 'approved', 'Tidak dibenarkan');
     }
 
     public function test_tpc_nurse_requires_the_shared_document_checklist(): void

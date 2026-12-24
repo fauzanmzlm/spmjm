@@ -3,10 +3,8 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Pages\Kelengkapan;
-use App\Filament\Resources\ApprovalRequests\ApprovalRequestResource;
 use App\Filament\Resources\NurseLicenses\NurseLicenseResource;
 use App\Filament\Resources\Nurses\NurseResource;
-use App\Models\ApprovalRequest;
 use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\Labels;
@@ -37,10 +35,6 @@ class ProfilingStats extends StatsOverviewWidget
         $active = $nurses->where('current_status', 'aktif')->count();
         $incomplete = $nurses->where('completeness_score', '<', 100)->count();
         $expiring = $nurses->filter(fn (Nurse $nurse): bool => LicenseRules::expiryBucket(LicenseRules::currentLicense($nurse)) !== null)->count();
-        $pending = ApprovalRequest::query()
-            ->where('status', 'pending')
-            ->whereIn('nurse_id', $nurses->pluck('id'))
-            ->count();
         $cannotPractice = $nurses->reject(fn (Nurse $nurse): bool => $nurse->canPractice())->count();
 
         $directoryUrl = NurseResource::canViewAny() ? NurseResource::getUrl() : null;
@@ -65,11 +59,6 @@ class ProfilingStats extends StatsOverviewWidget
                 ->color('danger')
                 ->icon(Heroicon::OutlinedClock)
                 ->url(NurseLicenseResource::canViewAny() ? NurseLicenseResource::getUrl() : null),
-            Stat::make(Labels::titleCase('Menunggu pengesahan'), (string) $pending)
-                ->description('Permintaan belum diputuskan')
-                ->color('warning')
-                ->icon(Heroicon::OutlinedClipboardDocumentCheck)
-                ->url(ApprovalRequestResource::canViewAny() ? ApprovalRequestResource::getUrl() : null),
             Stat::make(Labels::titleCase('Tidak boleh amal'), (string) $cannotPractice)
                 ->description('Status, lesen, atau tatatertib')
                 ->color('danger')

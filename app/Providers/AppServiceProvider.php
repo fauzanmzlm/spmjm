@@ -65,10 +65,9 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $color = match ($action->getName()) {
-                'save', 'submit', 'create', 'createAnother', 'authenticate', 'hantar', 'muatNaik', 'applyFilters' => 'primary',
-                'edit' => 'warning',
+                'save', 'submit', 'create', 'createAnother', 'authenticate', 'muatNaik', 'applyFilters' => 'primary',
+                'edit', 'kemaskini' => 'warning',
                 'delete', 'tolak' => 'danger',
-                'lulus' => 'success',
                 'kelengkapan' => 'info',
                 'cancel', 'view', 'lihat', 'lihatPenuh', 'import', 'export', 'muatTurun', 'pdf', 'csv', 'cetak' => 'gray',
                 default => null,

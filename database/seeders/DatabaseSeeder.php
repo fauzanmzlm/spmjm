@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\AcademicQualification;
 use App\Models\ApcType;
-use App\Models\ApprovalRequest;
 use App\Models\Country;
 use App\Models\DocumentChecklist;
 use App\Models\DocumentType;
@@ -72,6 +71,8 @@ class DatabaseSeeder extends Seeder
         NurseProfileLookupCatalog::sync();
         NurseProfileLookupCatalog::syncIptTypes();
         NurseProfileLookupCatalog::syncStudyModes();
+        NurseProfileLookupCatalog::syncWorkFields();
+        NurseProfileLookupCatalog::syncJobTitles();
         NurseStatusCatalog::sync();
 
         $grades = collect([
@@ -259,7 +260,6 @@ class DatabaseSeeder extends Seeder
         foreach (['KAHWIN', 'PASPORT', 'LAHIR', 'FOTO'] as $code) {
             $this->document($nurses[2], $docs[$code], 'verified');
         }
-        $this->document($nurses[2], $docs['AMALAN'], 'pending');
 
         foreach (['PASPORT', 'FOTO'] as $code) {
             $this->document($nurses[3], $docs[$code], 'verified');
@@ -283,16 +283,6 @@ class DatabaseSeeder extends Seeder
             ]);
             $user->assignRole($row['role']);
         }
-
-        ApprovalRequest::query()->create([
-            'nurse_id' => $nurses[0]->id,
-            'maker_id' => User::query()->where('email', 'jururawat@profiling.demo')->value('id'),
-            'request_type' => 'profile',
-            'payload_diff' => [
-                'phone' => ['old' => $nurses[0]->phone, 'new' => '0123456789'],
-            ],
-            'status' => 'pending',
-        ]);
 
         foreach ($nurses as $nurse) {
             $nurse->refreshCompleteness();

@@ -54,23 +54,6 @@ class Labels
         return $map[$value] ?? $value;
     }
 
-    public static function approvalStatus(?string $value): string
-    {
-        return self::get($value, [
-            'pending' => 'Menunggu',
-            'approved' => 'Lulus',
-            'rejected' => 'Ditolak',
-        ]);
-    }
-
-    public static function requestType(?string $value): string
-    {
-        return self::get($value, [
-            'profile' => 'Profil',
-            'document' => 'Dokumen',
-        ]);
-    }
-
     public static function role(?string $value): string
     {
         return self::get($value, [
@@ -160,7 +143,6 @@ class Labels
             'App\\Models\\NurseEmployer' => 'Majikan',
             'App\\Models\\NurseSickLeave' => 'Cuti sakit',
             'App\\Models\\NurseTrainingTranscript' => 'Latihan transkrip',
-            'App\\Models\\ApprovalRequest' => 'Permintaan',
             'App\\Models\\User' => 'Pengguna',
             'App\\Models\\AuditLog' => 'Jejak audit',
         ]);

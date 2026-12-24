@@ -92,11 +92,6 @@ class AccessScope
         return self::canManageRecords($user);
     }
 
-    public static function canApprove(?User $user): bool
-    {
-        return $user?->isRole('matron', 'hr', 'admin') ?? false;
-    }
-
     public static function canExport(?User $user): bool
     {
         return $user?->isRole('hr', 'auditor', 'admin') ?? false;

@@ -5,7 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\Nurses\NurseResource;
 use App\Filament\Resources\Nurses\Pages\ViewNurse;
 use App\Models\Nurse;
-use App\Support\ApprovalService;
+use App\Support\AuditLogger;
 use App\Support\Labels;
 use App\Support\NurseProfile;
 use App\Support\NurseProfileTabs;
@@ -17,7 +17,6 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use RuntimeException;
 
 class ProfilSaya extends Page
 {
@@ -83,10 +82,11 @@ class ProfilSaya extends Page
                 ->icon(Heroicon::OutlinedEye)
                 ->color('gray')
                 ->url(fn (): string => NurseResource::getUrl('view', ['record' => $this->nurse])),
-            Action::make('hantar')
-                ->label(Labels::titleCase('Hantar kemaskini'))
-                ->icon(Heroicon::OutlinedPaperAirplane)
-                ->color('primary')
+            Action::make('kemaskini')
+                ->label(Labels::titleCase('Kemaskini'))
+                ->icon(Heroicon::OutlinedPencilSquare)
+                ->color('warning')
+                ->modalSubmitActionLabel(Labels::titleCase('Simpan'))
                 ->schema([
                     TextInput::make('phone')->label(Labels::titleCase('No. telefon bimbit'))->default(fn () => $this->nurse?->phone)->required(),
                     TextInput::make('email')->label(Labels::titleCase('E-mel'))->email()->default(fn () => $this->nurse?->email),
@@ -95,12 +95,10 @@ class ProfilSaya extends Page
                     TextInput::make('emergency_phone')->label(Labels::titleCase('Telefon waris'))->default(fn () => $this->nurse?->emergency_phone),
                 ])
                 ->action(function (array $data): void {
-                    try {
-                        ApprovalService::submitProfile($this->nurse, auth()->user(), $data);
-                        Notification::make()->title('Permintaan dihantar untuk pengesahan.')->success()->send();
-                    } catch (RuntimeException $exception) {
-                        Notification::make()->title($exception->getMessage())->danger()->send();
-                    }
+                    $this->nurse->update($data);
+                    $this->nurse->refresh();
+                    AuditLogger::log('update', $this->nurse, meta: ['fields' => array_keys($data)]);
+                    Notification::make()->title('Profil dikemas kini.')->success()->send();
                 }),
         ];
     }

@@ -3,14 +3,12 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\Laporan;
-use App\Filament\Resources\ApprovalRequests\Pages\ViewApprovalRequest;
 use App\Filament\Resources\Grades\Pages\EditGrade;
 use App\Filament\Resources\Grades\Pages\ListGrades;
 use App\Filament\Resources\Nurses\Pages\EditNurse;
 use App\Filament\Resources\Nurses\Pages\ListNurses;
 use App\Filament\Resources\Nurses\Pages\ViewNurse;
 use App\Filament\Widgets\IncompleteProfiles;
-use App\Models\ApprovalRequest;
 use App\Models\Grade;
 use App\Models\Nurse;
 use App\Models\User;
@@ -62,21 +60,6 @@ class ButtonIconsTest extends TestCase
             ->assertActionHasIcon('csv', Heroicon::OutlinedArrowDownTray)
             ->assertActionHasColor('pdf', 'gray')
             ->assertActionHasColor('csv', 'gray');
-    }
-
-    public function test_approval_header_actions_have_icons(): void
-    {
-        $admin = User::query()->where('email', 'admin@profiling.demo')->first();
-        $request = ApprovalRequest::query()->where('status', 'pending')->first();
-
-        Livewire::actingAs($admin)
-            ->test(ViewApprovalRequest::class, ['record' => $request->getRouteKey()])
-            ->assertSee('Lulus')
-            ->assertSee('Tolak')
-            ->assertActionHasIcon('lulus', Heroicon::OutlinedCheckCircle)
-            ->assertActionHasIcon('tolak', Heroicon::OutlinedXCircle)
-            ->assertActionHasColor('lulus', 'success')
-            ->assertActionHasColor('tolak', 'danger');
     }
 
     public function test_incomplete_profile_widget_view_action_has_icon(): void
@@ -164,7 +147,7 @@ class ButtonIconsTest extends TestCase
         Livewire::actingAs($admin)
             ->test(ListNurses::class)
             ->assertSee('Lihat')
-            ->assertSee('Daftar Jururawat')
+            ->assertDontSee('Daftar Jururawat')
             ->assertActionHasLabel(TestAction::make('view')->table($nurse), 'Lihat')
             ->assertActionHasIcon(TestAction::make('view')->table($nurse), Heroicon::OutlinedEye)
             ->assertActionHasColor(TestAction::make('view')->table($nurse), 'gray')

@@ -3,13 +3,11 @@
 namespace App\Filament\Resources\Nurses\Tables;
 
 use App\Filament\Exports\NurseExporter;
-use App\Filament\Imports\NurseImporter;
 use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\Labels;
 use App\Support\LicenseRules;
 use Filament\Actions\ExportAction;
-use Filament\Actions\ImportAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -57,7 +55,6 @@ class NursesTable
                 ViewAction::make()->label('Lihat'),
             ])
             ->headerActions([
-                ImportAction::make()->importer(NurseImporter::class)->visible(fn (): bool => AccessScope::canManageRecords(auth()->user())),
                 ExportAction::make()->exporter(NurseExporter::class)->visible(fn (): bool => AccessScope::canExport(auth()->user())),
             ])
             ->defaultSort('name');

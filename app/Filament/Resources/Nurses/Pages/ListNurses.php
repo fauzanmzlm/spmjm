@@ -5,8 +5,6 @@ namespace App\Filament\Resources\Nurses\Pages;
 use App\Filament\Pages\ProfilSaya;
 use App\Filament\Resources\Nurses\NurseResource;
 use App\Support\AccessScope;
-use App\Support\Labels;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListNurses extends ListRecords
@@ -24,12 +22,5 @@ class ListNurses extends ListRecords
         }
 
         parent::mount();
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            CreateAction::make()->label(Labels::titleCase('Daftar jururawat')),
-        ];
     }
 }

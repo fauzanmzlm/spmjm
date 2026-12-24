@@ -75,6 +75,54 @@ class NurseProfileLookupTest extends TestCase
         $this->assertSame(55, TrainingTranscriptItem::query()->count());
     }
 
+    public function test_seeder_creates_work_fields_and_job_titles_with_fixed_ids(): void
+    {
+        $this->assertSame(85, WorkField::query()->count());
+        $this->assertSame(1, WorkField::query()->where('code', '1')->first()?->id);
+        $this->assertSame('PERUBATAN AM', WorkField::query()->whereKey(1)->value('name'));
+        $this->assertSame(50, WorkField::query()->where('code', '50')->first()?->id);
+        $this->assertSame('INTENSIVE CARE UNIT (ICU)', WorkField::query()->whereKey(50)->value('name'));
+        $this->assertSame(64, WorkField::query()->where('code', '64')->first()?->id);
+        $this->assertSame('EAR NOSE & THROAT', WorkField::query()->whereKey(64)->value('name'));
+        $this->assertSame(85, WorkField::query()->where('code', '85')->first()?->id);
+        $this->assertSame('CARDIOTHORACIC', WorkField::query()->whereKey(85)->value('name'));
+
+        $this->assertSame(6, JobTitle::query()->count());
+        $this->assertSame(1, JobTitle::query()->where('code', '1')->first()?->id);
+        $this->assertSame('JURURAWAT', JobTitle::query()->whereKey(1)->value('name'));
+        $this->assertSame(2, JobTitle::query()->where('code', '2')->first()?->id);
+        $this->assertSame('INSTRUKTOR KLINIKAL', JobTitle::query()->whereKey(2)->value('name'));
+        $this->assertSame(3, JobTitle::query()->where('code', '3')->first()?->id);
+        $this->assertSame('PENGAJAR', JobTitle::query()->whereKey(3)->value('name'));
+        $this->assertSame(4, JobTitle::query()->where('code', '4')->first()?->id);
+        $this->assertSame('PAKAR RUJUK', JobTitle::query()->whereKey(4)->value('name'));
+        $this->assertSame(5, JobTitle::query()->where('code', 'VOLUNTEER_NURSE')->first()?->id);
+        $this->assertSame('VOLUNTEER NURSE', JobTitle::query()->whereKey(5)->value('name'));
+        $this->assertSame(6, JobTitle::query()->where('code', 'LAIN_LAIN')->first()?->id);
+        $this->assertSame('LAIN-LAIN', JobTitle::query()->whereKey(6)->value('name'));
+    }
+
+    public function test_admin_sees_seeded_work_fields_and_job_titles_on_maintenance_pages(): void
+    {
+        $admin = User::query()->where('email', 'admin@profiling.demo')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->get('/admin/work-fields')
+            ->assertOk()
+            ->assertSee('PERUBATAN AM')
+            ->assertSee('BAYI MENYUSU(NURSERI)');
+
+        $this->actingAs($admin)
+            ->get('/admin/job-titles')
+            ->assertOk()
+            ->assertSee('JURURAWAT')
+            ->assertSee('INSTRUKTOR KLINIKAL')
+            ->assertSee('PENGAJAR')
+            ->assertSee('PAKAR RUJUK')
+            ->assertSee('VOLUNTEER NURSE')
+            ->assertSee('LAIN-LAIN');
+    }
+
     public function test_nurse_cannot_open_new_maintenance_lists(): void
     {
         $nurse = User::query()->where('email', 'jururawat@profiling.demo')->first();
@@ -93,6 +141,14 @@ class NurseProfileLookupTest extends TestCase
 
         $this->actingAs($nurse)
             ->get('/admin/qualification-levels')
+            ->assertForbidden();
+
+        $this->actingAs($nurse)
+            ->get('/admin/work-fields')
+            ->assertForbidden();
+
+        $this->actingAs($nurse)
+            ->get('/admin/job-titles')
             ->assertForbidden();
     }
 
@@ -113,15 +169,16 @@ class NurseProfileLookupTest extends TestCase
             ->assertSee('HS-Anatomy, Physiology & Biochemistry')
             ->assertSee('Jumlah Teori')
             ->assertSee('Jumlah Amali')
-            ->assertSee('Nursing Sciences');
+            ->assertSee('Nursing Sciences')
+            ->assertDontSee('Kira');
     }
 
     public function test_hr_can_save_work_experience_employer_and_transcript_hours(): void
     {
         $hr = User::query()->where('email', 'hr@profiling.demo')->first();
         $nurse = Nurse::query()->where('staff_no', 'N001')->first();
-        $field = WorkField::query()->create(['code' => 'ICU', 'name' => 'Rawatan Rapi', 'is_active' => true]);
-        $title = JobTitle::query()->create(['code' => 'SN', 'name' => 'Jururawat', 'is_active' => true]);
+        $field = WorkField::query()->findOrFail(50);
+        $title = JobTitle::query()->findOrFail(1);
         $item = TrainingTranscriptItem::query()->where('sort_order', 1)->first();
 
         Livewire::actingAs($hr)
@@ -154,6 +211,7 @@ class NurseProfileLookupTest extends TestCase
                 'nurseId' => $nurse->id,
                 'editable' => true,
             ])
+            ->assertSee('Kira')
             ->set('masaCatit.'.$item->id, 100)
             ->call('kiraTranskrip')
             ->assertSee('100');

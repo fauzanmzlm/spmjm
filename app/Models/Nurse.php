@@ -251,11 +251,6 @@ class Nurse extends Model
         return $this->hasMany(NurseDocument::class);
     }
 
-    public function approvalRequests(): HasMany
-    {
-        return $this->hasMany(ApprovalRequest::class);
-    }
-
     public function currentLicense(): ?NurseLicense
     {
         $code = $this->requires_tpc ? 'TPC' : 'APC';

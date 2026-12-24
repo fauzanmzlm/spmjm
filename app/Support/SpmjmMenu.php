@@ -15,7 +15,6 @@ use App\Filament\Pages\RetenBulanan;
 use App\Filament\Pages\Statistik;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
 use App\Filament\Resources\ApcTypes\ApcTypeResource;
-use App\Filament\Resources\ApprovalRequests\ApprovalRequestResource;
 use App\Filament\Resources\AuditLogs\AuditLogResource;
 use App\Filament\Resources\Countries\CountryResource;
 use App\Filament\Resources\DocumentChecklists\DocumentChecklistResource;
@@ -127,7 +126,6 @@ class SpmjmMenu
             'perjawatan' => Perjawatan::getUrl(),
             'pemisahan-perkhidmatan' => PemisahanPerkhidmatan::getUrl(),
             'reten-bulanan' => RetenBulanan::getUrl(),
-            'approval-requests' => ApprovalRequestResource::getUrl(),
             'document-types' => DocumentTypeResource::getUrl(),
             'document-checklists' => DocumentChecklistResource::getUrl(),
             'qualification-levels' => QualificationLevelResource::getUrl(),

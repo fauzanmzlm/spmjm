@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Models\ApprovalRequest;
 use App\Models\DeathCandidate;
 use App\Models\Nurse;
 use App\Models\NurseCredential;
@@ -16,31 +15,6 @@ class NavigationBadges
     {
         $count = AccessScope::nurses(Nurse::query(), $user ?? auth()->user())
             ->where('completeness_score', '<', 100)
-            ->count();
-
-        return self::badge($count);
-    }
-
-    public static function pendingApprovals(?User $user = null): ?string
-    {
-        $count = self::scopedToNurse(ApprovalRequest::query(), $user ?? auth()->user())
-            ->where('status', 'pending')
-            ->count();
-
-        return self::badge($count);
-    }
-
-    public static function pendingApprovalsForNurse(?User $user = null): ?string
-    {
-        $user ??= auth()->user();
-
-        if (! $user) {
-            return null;
-        }
-
-        $count = ApprovalRequest::query()
-            ->where('maker_id', $user->id)
-            ->where('status', 'pending')
             ->count();
 
         return self::badge($count);

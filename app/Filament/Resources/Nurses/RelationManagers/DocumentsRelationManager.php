@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Nurses\RelationManagers;
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
 use App\Models\NurseDocument;
 use App\Support\AccessScope;
-use App\Support\ApprovalService;
 use App\Support\AuditLogger;
 use App\Support\Labels;
 use Filament\Actions\Action;
@@ -91,22 +90,15 @@ class DocumentsRelationManager extends RelationManager
                 CreateAction::make()
                     ->visible(fn (): bool => AccessScope::canManageRecords(auth()->user()) || (auth()->user()?->isRole('nurse') ?? false))
                     ->mutateFormDataUsing(function (array $data): array {
-                        $data['verification_status'] = 'pending';
+                        $data['verification_status'] = 'verified';
+                        $data['verified_by'] = auth()->id();
+                        $data['verified_at'] = now();
                         $data['original_name'] = $data['title'] ?? null;
 
                         return $data;
                     })
                     ->after(function (NurseDocument $record): void {
-                        if (AccessScope::canManageRecords(auth()->user())) {
-                            $record->forceFill([
-                                'verification_status' => 'verified',
-                                'verified_by' => auth()->id(),
-                                'verified_at' => now(),
-                            ])->save();
-                            AuditLogger::log('update', $record, meta: ['direct' => true]);
-                        } else {
-                            ApprovalService::submitDocument($record, auth()->user());
-                        }
+                        AuditLogger::log('create', $record);
                         $record->nurse?->refreshCompleteness();
                     }),
             ])

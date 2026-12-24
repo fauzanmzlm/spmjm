@@ -223,7 +223,6 @@ class SpmjmShellTest extends TestCase
             'licenses' => ['/admin/nurse-licenses'],
             'credentials' => ['/admin/nurse-credentials'],
             'placements' => ['/admin/nurse-placements'],
-            'approvals' => ['/admin/approval-requests'],
             'completeness' => ['/admin/kelengkapan'],
             'meninggal-dunia' => ['/admin/meninggal-dunia'],
             'cuti-sakit' => ['/admin/cuti-sakit'],

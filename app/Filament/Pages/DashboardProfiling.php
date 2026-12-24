@@ -6,8 +6,6 @@ use App\Filament\Widgets\CompletenessChart;
 use App\Filament\Widgets\ExpiringCpd;
 use App\Filament\Widgets\ExpiryAlerts;
 use App\Filament\Widgets\IncompleteProfiles;
-use App\Filament\Widgets\PendingApprovals;
-use App\Filament\Widgets\PendingDocuments;
 use App\Filament\Widgets\ProfilingStats;
 use App\Filament\Widgets\RecentPlacements;
 use App\Filament\Widgets\StatusChart;
@@ -55,8 +53,6 @@ class DashboardProfiling extends Page
             CompletenessChart::class,
             ExpiryAlerts::class,
             IncompleteProfiles::class,
-            PendingApprovals::class,
-            PendingDocuments::class,
             ExpiringCpd::class,
             UpcomingCredentialReviews::class,
             RecentPlacements::class,

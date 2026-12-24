@@ -127,7 +127,6 @@ return [
                 ['slug' => 'profiling-dashboard', 'label' => 'Dashboard', 'screen' => 'profiling-dashboard'],
                 ['slug' => 'maklumat-jururawat', 'label' => 'Jururawat', 'screen' => 'nurses'],
                 ['slug' => 'kelengkapan', 'label' => 'Dokumen & Pematuhan', 'screen' => 'kelengkapan'],
-                ['slug' => 'pengesahan', 'label' => 'Pengesahan & Permintaan', 'screen' => 'approval-requests'],
                 ['slug' => 'penempatan', 'label' => 'Penempatan & Pergerakan', 'screen' => 'nurse-placements'],
                 ['slug' => 'meninggal-dunia', 'label' => 'Meninggal Dunia', 'screen' => 'meninggal-dunia'],
                 ['slug' => 'cuti-sakit', 'label' => 'Cuti Sakit', 'screen' => 'cuti-sakit'],

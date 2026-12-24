@@ -94,4 +94,29 @@ class NurseListingTableTest extends TestCase
                 'Kumar A/L Devi',
             ]);
     }
+
+    public function test_nurse_listing_keeps_view_and_export_without_create_or_import(): void
+    {
+        $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+
+        Livewire::actingAs($admin)
+            ->test(ListNurses::class)
+            ->assertSee('Lihat')
+            ->assertSee('Eksport')
+            ->assertDontSee('Daftar Jururawat')
+            ->assertDontSee('Import');
+    }
+
+    public function test_create_nurse_and_approval_request_pages_are_gone(): void
+    {
+        $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+
+        $this->actingAs($admin)
+            ->get('/admin/jururawat/create')
+            ->assertNotFound();
+
+        $this->actingAs($admin)
+            ->get('/admin/approval-requests')
+            ->assertNotFound();
+    }
 }

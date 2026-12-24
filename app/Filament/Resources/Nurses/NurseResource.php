@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Nurses;
 
-use App\Filament\Resources\Nurses\Pages\CreateNurse;
 use App\Filament\Resources\Nurses\Pages\EditNurse;
 use App\Filament\Resources\Nurses\Pages\ListNurses;
 use App\Filament\Resources\Nurses\Pages\ViewNurse;
@@ -67,7 +66,6 @@ class NurseResource extends Resource
     {
         return [
             'index' => ListNurses::route('/'),
-            'create' => CreateNurse::route('/create'),
             'view' => ViewNurse::route('/{record}'),
             'edit' => EditNurse::route('/{record}/edit'),
         ];
@@ -97,7 +95,7 @@ class NurseResource extends Resource
 
     public static function canCreate(): bool
     {
-        return AccessScope::canManageRecords(auth()->user());
+        return false;
     }
 
     public static function canEdit(Model $record): bool

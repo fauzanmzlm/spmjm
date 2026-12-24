@@ -3,8 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Widgets\IncompleteProfiles;
-use App\Filament\Widgets\PendingApprovals;
-use App\Filament\Widgets\PendingDocuments;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,13 +40,13 @@ class DashboardProfilingTest extends TestCase
             ->assertSee('Jururawat Aktif')
             ->assertSee('Profil Tidak Lengkap')
             ->assertSee('Lesen Hampir Luput')
-            ->assertSee('Menunggu Pengesahan')
             ->assertSee('Tidak Boleh Amal')
             ->assertSee('Status Semasa')
             ->assertSee('Taburan Wad')
             ->assertSee('Kelengkapan Profil')
             ->assertSee('Amaran Luput APC / TPC')
-            ->assertSee('Dokumen Menunggu Pengesahan')
+            ->assertDontSee('Menunggu Pengesahan')
+            ->assertDontSee('Dokumen Menunggu Pengesahan')
             ->assertSee('CPD Hampir Luput')
             ->assertSee('Penilaian Semula Credentialing')
             ->assertSee('Penempatan Terkini')
@@ -63,11 +61,8 @@ class DashboardProfilingTest extends TestCase
         $this->actingAs($admin)
             ->get('/admin/profiling-dashboard')
             ->assertOk()
-            ->assertSee('Siti Aminah')
             ->assertSee('Farah Idris')
             ->assertSee('Mei Ling Tan')
-            ->assertSee('Aina Rahman')
-            ->assertSee('Salinan Sijil Amalan Kejururawatan')
             ->assertSee('Tiada CPD hampir luput')
             ->assertSee('Tiada penilaian semula hampir tiba');
     }
@@ -86,7 +81,7 @@ class DashboardProfilingTest extends TestCase
             ->assertDontSee('Nurul Huda');
     }
 
-    public function test_matron_incomplete_and_document_widgets_stay_in_ward_scope(): void
+    public function test_matron_incomplete_widget_stays_in_ward_scope(): void
     {
         $matron = User::query()->where('email', 'matron@profiling.demo')->first();
 
@@ -94,16 +89,6 @@ class DashboardProfilingTest extends TestCase
             ->test(IncompleteProfiles::class)
             ->assertSee('Tiada profil tidak lengkap')
             ->assertDontSee('Farah Idris')
-            ->assertDontSee('Mei Ling Tan');
-
-        Livewire::actingAs($matron)
-            ->test(PendingDocuments::class)
-            ->assertSee('Tiada dokumen menunggu')
-            ->assertDontSee('Mei Ling Tan');
-
-        Livewire::actingAs($matron)
-            ->test(PendingApprovals::class)
-            ->assertSee('Aina Rahman')
             ->assertDontSee('Mei Ling Tan');
     }
 
