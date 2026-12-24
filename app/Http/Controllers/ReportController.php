@@ -6,8 +6,8 @@ use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\AuditLogger;
 use App\Support\LicenseRules;
+use App\Support\NurseProfilePdf;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
@@ -16,13 +16,10 @@ class ReportController extends Controller
     {
         abort_unless(AccessScope::canViewNurse(auth()->user(), $nurse), 403);
 
-        $nurse->load(['grade', 'ward', 'facility', 'licenses.licenseType', 'placements.ward', 'documents.documentType', 'credentials']);
         AuditLogger::log('export', $nurse, meta: ['format' => 'pdf']);
 
-        return Pdf::loadView('reports.nurse-profile', [
-            'nurse' => $nurse,
-            'user' => auth()->user(),
-        ])->download('profil-'.$nurse->staff_no.'.pdf');
+        return NurseProfilePdf::make($nurse, auth()->user())
+            ->download('profil-'.$nurse->staff_no.'.pdf');
     }
 
     public function accreditation()
