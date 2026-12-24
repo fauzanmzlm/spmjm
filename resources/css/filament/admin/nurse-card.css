@@ -1,0 +1,526 @@
+/* Digital nurse card: hangs from a lanyard, turns on its clip, and carries a gold songket foil that follows the pointer. */
+
+@property --card-x {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+@property --card-y {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+.fi-modal > .fi-modal-window-ctn > .fi-modal-window.fi-nurse-card-window {
+    @apply overflow-x-hidden overflow-y-auto shadow-none ring-0;
+    background: radial-gradient(60rem 44rem at 50% 45%, #14493a, #06140f 75%);
+
+    & > .fi-modal-header {
+        @apply sr-only;
+    }
+
+    & > .fi-modal-content {
+        @apply p-0;
+    }
+}
+
+.fi-nurse-card-stage {
+    --card-gold: #c4a265;
+    --card-green: #0f4f3c;
+    --card-green-deep: #0a3729;
+    --card-ivory: #f4f1e8;
+    --card-width: clamp(16rem, min(88vw, (100dvh - 12.5rem) * 0.628), 22rem);
+
+    @apply relative flex min-h-dvh flex-1 flex-col items-center justify-end gap-6 px-4 pt-24 pb-6;
+    perspective: 90rem;
+    perspective-origin: 50% 40%;
+    transition:
+        --card-x 220ms ease-out,
+        --card-y 220ms ease-out;
+}
+
+@media (height >= 52rem) {
+    .fi-nurse-card-stage {
+        @apply justify-center;
+    }
+}
+
+.fi-nurse-card-close {
+    @apply absolute end-4 top-4 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white;
+}
+
+.fi-nurse-card-flip {
+    @apply flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold;
+    background: var(--card-ivory);
+    color: var(--card-green-deep);
+    animation: fi-nurse-card-fade 400ms ease-out 1300ms both;
+
+    &:hover {
+        background: #fff;
+    }
+
+    &:active svg {
+        rotate: 180deg;
+    }
+
+    & svg {
+        transition: rotate 300ms ease-out;
+    }
+}
+
+.fi-nurse-card-close,
+.fi-nurse-card-flip {
+    &:focus-visible {
+        outline: 2px solid var(--card-gold);
+        outline-offset: 3px;
+    }
+}
+
+/* Everything inside the card is sized in em, so the whole card scales with its width. */
+.fi-nurse-card-rig {
+    @apply relative shrink-0;
+    font-size: calc(var(--card-width) / 22);
+    width: 22em;
+    height: 35em;
+    transform-style: preserve-3d;
+    transform-origin: 50% -38em;
+    animation: fi-nurse-card-drop 1900ms both;
+}
+
+.fi-nurse-card-strap {
+    @apply absolute;
+    left: 50%;
+    bottom: calc(100% + 1.4em);
+    width: 2.6em;
+    height: 100em;
+    margin-left: -1.3em;
+    border-inline: 0.12em solid var(--card-gold);
+    background:
+        url('/images/songket-tabur.svg') 50% 100% / 2.6em,
+        linear-gradient(90deg, #11523f, #1b7a5d 45%, #11523f);
+    background-blend-mode: soft-light;
+}
+
+.fi-nurse-card-clip {
+    @apply absolute;
+    left: 50%;
+    bottom: calc(100% - 1.75em);
+    width: 1.5em;
+    height: 3.4em;
+    margin-left: -0.75em;
+    border: 0.32em solid #cfd6d3;
+    border-radius: 0.3em 0.3em 0.75em 0.75em;
+    border-top-width: 0.9em;
+    background: linear-gradient(#8d9995, #8d9995) 50% 0 / 0.16em 100% no-repeat;
+    box-shadow:
+        inset 0 0 0 0.05em #7d8985,
+        0 0.1em 0.3em rgb(0 0 0 / 0.5);
+    transform: translateZ(7px);
+    z-index: 1;
+}
+
+.fi-nurse-card-tilt,
+.fi-nurse-card-entry,
+.fi-nurse-card {
+    @apply size-full;
+    transform-style: preserve-3d;
+}
+
+.fi-nurse-card-tilt {
+    transform-origin: 50% 0;
+    transform: rotateX(calc(var(--card-y) * -7deg)) rotateY(calc(var(--card-x) * 13deg));
+}
+
+.fi-nurse-card-entry {
+    animation: fi-nurse-card-spin 1700ms cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+
+.fi-nurse-card {
+    @apply relative cursor-pointer select-none;
+    transform: rotateY(calc(var(--card-turns, 0) * 180deg));
+    transition: transform 900ms cubic-bezier(0.3, 1.45, 0.45, 1);
+}
+
+.fi-nurse-card-face {
+    @apply absolute inset-0 flex flex-col overflow-hidden;
+    border-radius: 1.3em;
+    backface-visibility: hidden;
+    box-shadow: 0 2em 4em -1em rgb(0 0 0 / 0.6);
+    transform: translateZ(1px);
+}
+
+.fi-nurse-card-inactive .fi-nurse-card-face {
+    filter: grayscale(1);
+}
+
+.fi-nurse-card-slot {
+    @apply absolute;
+    top: 0.85em;
+    left: 50%;
+    width: 3.6em;
+    height: 0.8em;
+    margin-left: -1.8em;
+    border-radius: 1em;
+    background: #04100c;
+    box-shadow: 0 0 0 0.1em rgb(196 162 101 / 0.7);
+}
+
+/* Songket foil: the weave is a mask, and the gold behind it slides as the card tilts. */
+.fi-nurse-card-kepala,
+.fi-nurse-card-tabur {
+    background: linear-gradient(115deg, #8f6d31 0%, #c4a265 22%, #fff3c9 34%, #d4b06a 44%, #96733a 62%, #fbe6ad 78%, #a7823f 100%);
+    background-size: 260% 100%;
+    background-position: calc(50% + var(--card-x) * 50% + var(--card-y) * 20%) 0;
+}
+
+.fi-nurse-card-kepala {
+    height: 9em;
+    mask: url('/images/songket-kepala.svg') 50% 0 / auto 100% repeat-x;
+}
+
+.fi-nurse-card-tabur {
+    @apply absolute inset-0;
+    opacity: 0.2;
+    mask: url('/images/songket-tabur.svg') 50% 0 / 4.4em;
+}
+
+.fi-nurse-card-glare {
+    @apply pointer-events-none absolute inset-0;
+    background: radial-gradient(circle at calc(50% + var(--card-x) * 45%) calc(40% + var(--card-y) * 45%), rgb(255 255 255 / 0.2), transparent 55%);
+
+    &::after {
+        content: '';
+        @apply absolute inset-y-0;
+        left: -80%;
+        width: 60%;
+        background: linear-gradient(100deg, transparent, rgb(255 246 214 / 0.55), transparent);
+        animation: fi-nurse-card-sweep 1100ms ease-in-out 1350ms both;
+    }
+}
+
+/* Front */
+.fi-nurse-card-front {
+    background: linear-gradient(165deg, #14624a, var(--card-green) 45%, var(--card-green-deep));
+    color: var(--card-ivory);
+}
+
+.fi-nurse-card-header {
+    @apply relative flex items-center;
+    gap: 0.7em;
+    padding: 2.7em 1.5em 0;
+
+    & img {
+        height: 2.7em;
+        width: auto;
+    }
+
+    & p {
+        font-size: 0.78em;
+        line-height: 1.4;
+        font-weight: 500;
+    }
+
+    & p:last-child {
+        color: #e6cd97;
+    }
+}
+
+.fi-nurse-card-portrait {
+    @apply relative flex items-center justify-center;
+    margin-top: 0.9em;
+    height: 11.4em;
+
+    & .fi-nurse-card-kepala {
+        @apply absolute inset-x-0;
+        top: 1.2em;
+    }
+}
+
+.fi-nurse-card-photo {
+    @apply relative flex items-center justify-center overflow-hidden;
+    width: 9.2em;
+    height: 11.4em;
+    border-radius: 0.7em;
+    background: var(--card-ivory);
+    box-shadow:
+        0 0 0 0.3em var(--card-green),
+        0 0 0 0.42em var(--card-gold),
+        0 0.8em 1.6em rgb(0 0 0 / 0.45);
+
+    & img {
+        @apply size-full object-cover;
+    }
+
+    & span {
+        font-size: 4em;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        color: var(--card-green);
+    }
+}
+
+.fi-nurse-card-identity {
+    @apply relative flex flex-1 flex-col items-center justify-center text-center;
+    padding: 0.5em 1.5em 0;
+}
+
+.fi-nurse-card-name {
+    @apply line-clamp-3 text-balance;
+    font-size: 1.75em;
+    line-height: 1.12;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #fff;
+}
+
+.fi-nurse-card-name-long {
+    font-size: 1.35em;
+}
+
+.fi-nurse-card-name-longest {
+    font-size: 1.1em;
+}
+
+.fi-nurse-card-position {
+    margin-top: 0.35em;
+    font-size: 0.95em;
+    font-weight: 600;
+    color: #e6cd97;
+}
+
+.fi-nurse-card-place {
+    margin-top: 0.3em;
+    font-size: 0.82em;
+    line-height: 1.4;
+    color: rgb(244 241 232 / 0.85);
+}
+
+.fi-nurse-card-numbers {
+    @apply relative grid grid-cols-2 text-center;
+    margin: 0.6em 1.5em 0.9em;
+    padding-top: 0.6em;
+    border-top: 1px solid rgb(196 162 101 / 0.5);
+
+    & > div + div {
+        border-inline-start: 1px solid rgb(196 162 101 / 0.5);
+    }
+
+    & dt {
+        font-size: 0.74em;
+        color: rgb(244 241 232 / 0.75);
+    }
+
+    & dd {
+        font-size: 1.05em;
+        line-height: 1.3;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.fi-nurse-card-status {
+    @apply relative flex items-center;
+    gap: 0.6em;
+    padding: 0.65em 1.5em 0.75em;
+    background: var(--card-ivory);
+    color: #14624a;
+
+    & svg {
+        @apply shrink-0;
+        width: 2em;
+        height: 2em;
+    }
+
+    & p {
+        font-size: 0.8em;
+        line-height: 1.35;
+        color: #33463f;
+    }
+
+    & p:first-child {
+        font-size: 1.1em;
+        line-height: 1.2;
+        font-weight: 700;
+        color: inherit;
+    }
+}
+
+.fi-nurse-card-status > div {
+    color: inherit;
+}
+
+.fi-nurse-card-status-warning {
+    color: #8a4b00;
+}
+
+.fi-nurse-card-status-danger {
+    color: #a3161a;
+}
+
+.fi-nurse-card-status-muted {
+    color: #3f3f46;
+}
+
+/* Back */
+.fi-nurse-card-back {
+    background: var(--card-ivory);
+    color: #14281f;
+    transform: rotateY(180deg) translateZ(1px);
+
+    & .fi-nurse-card-kepala {
+        @apply shrink-0;
+        height: 6em;
+        background-image: linear-gradient(115deg, #0a3729 0%, #14624a 30%, #3f9a78 42%, #14624a 54%, #0a3729 75%, #2c8063 88%, #0f4f3c 100%);
+    }
+}
+
+.fi-nurse-card-qr {
+    @apply flex flex-col items-center text-center;
+    padding-top: 3em;
+
+    & > div {
+        width: 9.6em;
+        height: 9.6em;
+    }
+
+    & svg {
+        @apply size-full;
+        fill: var(--card-green-deep);
+    }
+
+    & p {
+        margin-top: 0.8em;
+        font-size: 0.78em;
+        line-height: 1.4;
+        color: #44554d;
+    }
+}
+
+.fi-nurse-card-credentials {
+    @apply flex flex-1 flex-col justify-center;
+    padding: 0.4em 1.6em 0;
+
+    & > div {
+        @apply flex items-baseline justify-between;
+        gap: 1em;
+        padding-block: 0.42em;
+    }
+
+    & > div + div {
+        border-top: 1px solid rgb(15 79 60 / 0.18);
+    }
+
+    & dt {
+        @apply shrink-0;
+        font-size: 0.8em;
+        color: #44554d;
+    }
+
+    & dd {
+        @apply line-clamp-2 text-end;
+        font-size: 0.88em;
+        line-height: 1.3;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.fi-nurse-card-generated {
+    @apply text-center;
+    padding: 0.3em 0 0.7em;
+    font-size: 0.74em;
+    color: #44554d;
+}
+
+@keyframes fi-nurse-card-drop {
+    0% {
+        transform: translateY(-50em) rotate(-5deg);
+        animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+    }
+
+    36% {
+        transform: translateY(1.8em) rotate(3.4deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    52% {
+        transform: translateY(-0.7em) rotate(-2.3deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    68% {
+        transform: translateY(0.25em) rotate(1.4deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    84% {
+        transform: translateY(0) rotate(-0.6deg);
+        animation-timing-function: ease-in-out;
+    }
+
+    100% {
+        transform: none;
+    }
+}
+
+@keyframes fi-nurse-card-spin {
+    from {
+        transform: rotateY(-900deg);
+    }
+
+    to {
+        transform: rotateY(0deg);
+    }
+}
+
+@keyframes fi-nurse-card-sweep {
+    to {
+        left: 130%;
+    }
+}
+
+@keyframes fi-nurse-card-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Touch screens have no pointer to follow, so the card sways by itself to catch the light. */
+@keyframes fi-nurse-card-sway {
+    from {
+        --card-x: -0.55;
+        --card-y: -0.3;
+    }
+
+    to {
+        --card-x: 0.55;
+        --card-y: 0.3;
+    }
+}
+
+@media (hover: none) {
+    .fi-nurse-card-stage {
+        animation: fi-nurse-card-sway 3200ms ease-in-out infinite alternate;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-nurse-card-stage,
+    .fi-nurse-card-rig,
+    .fi-nurse-card-entry,
+    .fi-nurse-card-flip,
+    .fi-nurse-card-glare::after {
+        animation: none;
+    }
+
+    .fi-nurse-card,
+    .fi-nurse-card-stage,
+    .fi-nurse-card-flip svg {
+        transition: none;
+    }
+
+    .fi-nurse-card-tilt {
+        transform: none;
+    }
+}

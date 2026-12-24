@@ -8,6 +8,7 @@ use App\Models\Nurse;
 use App\Support\AccessScope;
 use App\Support\AuditLogger;
 use App\Support\Labels;
+use App\Support\NurseCard;
 use App\Support\NurseProfile;
 use App\Support\NurseProfileTabs;
 use Filament\Actions\Action;
@@ -15,7 +16,9 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 
 class ViewNurse extends ViewRecord
@@ -74,6 +77,18 @@ class ViewNurse extends ViewRecord
                 ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->color('info')
                 ->url(fn (): string => Kelengkapan::getUrl(['nurse' => $this->getRecord()->id])),
+            Action::make('kadDigital')
+                ->label(Labels::titleCase('Kad digital'))
+                ->icon(Heroicon::OutlinedIdentification)
+                ->color('teal')
+                ->modalHeading(fn (): string => 'Kad Digital '.$this->getRecord()->name)
+                ->modalWidth(Width::Screen)
+                ->modalContent(fn (): View => view('filament.nurses.digital-card', [
+                    'card' => NurseCard::present($this->getRecord()),
+                ]))
+                ->modalSubmitAction(false)
+                ->modalCancelAction(false)
+                ->extraModalWindowAttributes(['class' => 'fi-nurse-card-window']),
             ActionGroup::make([
                 Action::make('cetakRingkas')
                     ->label(Labels::titleCase('Ringkas (1 halaman)'))
