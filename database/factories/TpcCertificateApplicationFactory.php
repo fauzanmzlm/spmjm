@@ -99,6 +99,27 @@ class TpcCertificateApplicationFactory extends Factory
     }
 
     /**
+     * The TPC unit has received everything from the home board and recorded the examination.
+     */
+    public function reviewed(): static
+    {
+        return $this
+            ->state(fn (): array => ['review_data' => [
+                'vor_received_on' => '2026-11-02',
+                'vot_received_on' => '2026-11-03',
+                'good_standing_received_on' => '2026-11-04',
+                'exam_outcome' => 'lulus',
+                'exam_passed_on' => '2026-10-20',
+            ]])
+            ->afterCreating(function (TpcCertificateApplication $application): void {
+                $application->update(['review_attachments' => array_map(
+                    fn (string $kind): array => ["{$application->reviewDirectory()}/{$kind}.pdf"],
+                    array_combine(array_keys(CertificateFormCatalog::REVIEW_ATTACHMENTS), array_keys(CertificateFormCatalog::REVIEW_ATTACHMENTS)),
+                )]);
+            });
+    }
+
+    /**
      * An application of an IPTA/IPTS. Call it before ready().
      */
     public function college(?Facility $facility = null): static

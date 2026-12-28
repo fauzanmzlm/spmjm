@@ -60,6 +60,33 @@ class CertificateSubmission
     }
 
     /**
+     * What the TPC unit must have received and recorded before a new application is complete.
+     *
+     * @throws ValidationException listing every missing check
+     */
+    public static function validateReview(TpcCertificateApplication $application): void
+    {
+        $kinds = array_keys(CertificateFormCatalog::REVIEW_ATTACHMENTS);
+
+        Validator::make(
+            ['review_data' => $application->review_data ?? [], 'review_attachments' => $application->review_attachments ?? []],
+            [
+                ...array_fill_keys(array_map(fn (string $kind): string => "review_data.{$kind}_received_on", $kinds), ['required', 'date']),
+                ...array_fill_keys(array_map(fn (string $kind): string => "review_attachments.{$kind}", $kinds), ['required', 'array']),
+                'review_data.exam_outcome' => ['required', Rule::in(array_keys(CertificateFormCatalog::EXAM_OUTCOMES))],
+                'review_data.exam_passed_on' => ['nullable', 'required_if:review_data.exam_outcome,lulus', 'date'],
+                'review_data.exam_exemption_reason' => ['nullable', 'required_if:review_data.exam_outcome,dikecualikan'],
+            ],
+            [
+                'required' => 'Rekodkan dahulu melalui Rekod semakan.',
+                'required_if' => 'Rekodkan dahulu melalui Rekod semakan.',
+                'date' => 'Tarikh tidak sah.',
+                'in' => 'Pilihan tidak sah.',
+            ],
+        )->validate();
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     private static function fieldRules(TpcCertificateApplication $application): array

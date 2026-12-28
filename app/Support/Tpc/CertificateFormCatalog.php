@@ -106,6 +106,25 @@ class CertificateFormCatalog
     ];
 
     /**
+     * @var array<string, string>
+     */
+    public const EXAM_OUTCOMES = ['lulus' => 'Lulus', 'dikecualikan' => 'Dikecualikan'];
+
+    /**
+     * What the TPC unit records while reviewing a new application.
+     *
+     * @var array<string, string>
+     */
+    public const REVIEW_FIELDS = [
+        'vor_received_on' => 'Tarikh VOR diterima',
+        'vot_received_on' => 'Tarikh VOT diterima',
+        'good_standing_received_on' => 'Tarikh Good Standing diterima',
+        'exam_outcome' => 'Peperiksaan LJM',
+        'exam_passed_on' => 'Tarikh lulus peperiksaan',
+        'exam_exemption_reason' => 'Sebab dikecualikan',
+    ];
+
+    /**
      * @return list<string>
      */
     public static function fieldsFor(string $type): array

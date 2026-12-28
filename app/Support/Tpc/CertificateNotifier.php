@@ -2,6 +2,7 @@
 
 namespace App\Support\Tpc;
 
+use App\Models\Payment;
 use App\Models\TpcCertificateApplication;
 use App\Models\User;
 use Filament\Notifications\Notification;
@@ -17,6 +18,26 @@ class CertificateNotifier
         self::toRole('unit_tpc', $application, self::notification('Permohonan TPC untuk disemak')->info());
     }
 
+    public static function returnedIncomplete(TpcCertificateApplication $application, string $reason): void
+    {
+        self::toFacility($application, self::notification('Permohonan TPC tidak lengkap')->warning(), $reason);
+    }
+
+    public static function certificateFeeDue(TpcCertificateApplication $application, Payment $bill): void
+    {
+        self::toFacility($application, self::notification("Permohonan TPC lengkap, sila bayar {$bill->amountLabel()}")->info());
+    }
+
+    public static function readyToGenerate(TpcCertificateApplication $application): void
+    {
+        self::toRole('unit_tpc', $application, self::notification('Bayaran diterima, sijil TPC boleh dijana')->info());
+    }
+
+    public static function closed(TpcCertificateApplication $application, string $reason): void
+    {
+        self::toFacility($application, self::notification('Permohonan TPC ditutup')->warning(), $reason);
+    }
+
     private static function notification(string $title): Notification
     {
         return Notification::make()->title($title);
@@ -25,6 +46,19 @@ class CertificateNotifier
     private static function toRole(string $role, TpcCertificateApplication $application, Notification $notification, ?string $detail = null): void
     {
         self::send(User::query()->where('role', $role), $application, $notification, $detail);
+    }
+
+    private static function toFacility(TpcCertificateApplication $application, Notification $notification, ?string $detail = null): void
+    {
+        self::send(self::facilityUsers($application->facility_id), $application, $notification, $detail);
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private static function facilityUsers(int $facilityId): Builder
+    {
+        return User::query()->where('role', 'fasiliti')->where('facility_id', $facilityId);
     }
 
     /**

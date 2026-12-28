@@ -3,6 +3,7 @@
 namespace App\Support\Tpc;
 
 use App\Models\Facility;
+use App\Models\Payment;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -43,6 +45,35 @@ class CertificateWorkflow
      * @var list<string>
      */
     private const DELETABLE = [TpcCertificateApplication::STATUS_DRAFT, TpcCertificateApplication::STATUS_PROCESSING_FEE];
+
+    /**
+     * Where the TPC unit may still send an application back for correction.
+     *
+     * @var list<string>
+     */
+    private const RETURNABLE = [TpcCertificateApplication::STATUS_REVIEW, TpcCertificateApplication::STATUS_GENERATION];
+
+    /**
+     * The fee an application is waiting for, by status.
+     *
+     * @var array<string, string>
+     */
+    private const FEES = [
+        TpcCertificateApplication::STATUS_PROCESSING_FEE => 'TPC-PROSES',
+        TpcCertificateApplication::STATUS_CERTIFICATE_FEE => 'TPC-SIJIL',
+    ];
+
+    /**
+     * Where the TPC unit may close an application that nobody is taking further, and the step it stopped at.
+     *
+     * @var array<string, string>
+     */
+    private const CLOSABLE = [
+        TpcCertificateApplication::STATUS_REVIEW => '04',
+        TpcCertificateApplication::STATUS_INCOMPLETE => '04',
+        TpcCertificateApplication::STATUS_CERTIFICATE_FEE => '05',
+        TpcCertificateApplication::STATUS_GENERATION => '06',
+    ];
 
     /**
      * Start an application, or open the draft that already renews this nurse. A renewal without a nurse is for a
@@ -155,12 +186,10 @@ class CertificateWorkflow
     {
         abort_unless(self::isApplicant($user, $application), 403);
 
-        $isCorrection = false;
-
         Cache::lock('tpc-sijil-hantar', 10)->block(5, fn () => Transition::run(
             $application,
             self::EDITABLE,
-            function (TpcCertificateApplication $current) use ($user, &$isCorrection): void {
+            function (TpcCertificateApplication $current) use ($user): void {
                 CertificateSubmission::validate($current);
                 self::assertEligible(CertificateEligibility::submissionBlock($current));
 
@@ -181,9 +210,181 @@ class CertificateWorkflow
             },
         ));
 
-        if ($isCorrection) {
+        if ($application->status === TpcCertificateApplication::STATUS_REVIEW) {
             CertificateNotifier::readyForReview($application);
         }
+    }
+
+    /**
+     * The bill the application is waiting for, or null when nothing is due.
+     */
+    public static function duePayment(TpcCertificateApplication $application): ?Payment
+    {
+        $code = self::FEES[$application->status] ?? null;
+
+        return $code ? $application->payments()->where('code', $code)->first() : null;
+    }
+
+    public static function canPay(?User $user, TpcCertificateApplication $application): bool
+    {
+        return isset(self::FEES[$application->status]) && self::isApplicant($user, $application);
+    }
+
+    /**
+     * Steps 02 and 03 for the processing fee, step 05 for the certificate fee. The code is the fee the payer saw, so a
+     * page left open on the first bill can never pay the second.
+     */
+    public static function confirmPayment(User $user, TpcCertificateApplication $application, string $code, string $channel): void
+    {
+        abort_unless(self::isApplicant($user, $application), 403);
+
+        Transition::run($application, self::statusesDue($code), function (TpcCertificateApplication $current) use ($user, $code, $channel): void {
+            $payment = $current->payments()->where('code', $code)->sole();
+            PaymentLedger::settle($payment, $user, $channel);
+
+            if ($code === 'TPC-PROSES') {
+                $current->update(['status' => TpcCertificateApplication::STATUS_REVIEW]);
+                self::record($current, $user, '02', "Bayaran {$payment->amountLabel()} diterima");
+                self::record($current, $user, '03', "Resit {$payment->receipt_no} dilampirkan");
+
+                return;
+            }
+
+            $current->update(['status' => TpcCertificateApplication::STATUS_GENERATION]);
+            self::record($current, $user, '05', "Bayaran {$payment->amountLabel()} diterima");
+        });
+
+        $code === 'TPC-PROSES' ? CertificateNotifier::readyForReview($application) : CertificateNotifier::readyToGenerate($application);
+    }
+
+    public static function failPayment(User $user, TpcCertificateApplication $application, string $code): void
+    {
+        abort_unless(self::isApplicant($user, $application), 403);
+
+        Transition::run($application, self::statusesDue($code), function (TpcCertificateApplication $current) use ($user, $code): void {
+            $payment = $current->payments()->where('code', $code)->sole();
+            PaymentLedger::fail($payment);
+            self::record($current, $user, $code === 'TPC-PROSES' ? '02' : '05', "Bayaran {$payment->amountLabel()} tidak berjaya");
+        });
+    }
+
+    /**
+     * Only new applications need confirmation from the home board and an examination result.
+     */
+    public static function canReview(?User $user, TpcCertificateApplication $application): bool
+    {
+        return $application->type === 'NT' && self::isTurnOf($user, 'unit_tpc', $application, TpcCertificateApplication::STATUS_REVIEW);
+    }
+
+    /**
+     * Record what has been received so far. It may be incomplete until the application is marked as complete.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function saveReview(User $user, TpcCertificateApplication $application, array $data): void
+    {
+        self::assertRole($user, 'unit_tpc');
+
+        $data = self::cleanReview($application, Arr::only($data, ['review_data', 'review_attachments', 'review_attachment_names']));
+
+        Transition::run($application, [TpcCertificateApplication::STATUS_REVIEW], function (TpcCertificateApplication $current) use ($data): void {
+            $current->update($data);
+            AuditLogger::log('update', $current, meta: ['tpc' => 'rekod_semakan', 'rujukan' => $current->reference_no]);
+        });
+    }
+
+    public static function canReturnIncomplete(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, ...self::RETURNABLE);
+    }
+
+    /**
+     * Step 04. The facility has to declare the corrected application again, but pays nothing twice.
+     */
+    public static function returnIncomplete(User $user, TpcCertificateApplication $application, string $reason): void
+    {
+        self::assertRole($user, 'unit_tpc');
+        $reason = Transition::reason($reason);
+
+        Transition::run($application, self::RETURNABLE, function (TpcCertificateApplication $current) use ($user, $reason): void {
+            $current->update(['status' => TpcCertificateApplication::STATUS_INCOMPLETE, 'declaration_accepted' => false]);
+            self::record($current, $user, '04', 'Permohonan tidak lengkap', $reason);
+        });
+
+        CertificateNotifier::returnedIncomplete($application, $reason);
+    }
+
+    public static function canComplete(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, TpcCertificateApplication::STATUS_REVIEW);
+    }
+
+    /**
+     * Step 04. The certificate fee falls due, unless it was already paid before a correction.
+     */
+    public static function complete(User $user, TpcCertificateApplication $application): void
+    {
+        self::assertRole($user, 'unit_tpc');
+
+        $bill = null;
+
+        Transition::run($application, [TpcCertificateApplication::STATUS_REVIEW], function (TpcCertificateApplication $current) use ($user, &$bill): void {
+            if ($current->type === 'NT') {
+                CertificateSubmission::validateReview($current);
+            }
+
+            $bill = PaymentLedger::open($current, 'TPC-SIJIL');
+
+            $current->update([
+                'status' => $bill->isPaid() ? TpcCertificateApplication::STATUS_GENERATION : TpcCertificateApplication::STATUS_CERTIFICATE_FEE,
+            ]);
+            self::record($current, $user, '04', 'Permohonan lengkap');
+        });
+
+        if (! $bill->isPaid()) {
+            CertificateNotifier::certificateFeeDue($application, $bill);
+        }
+    }
+
+    public static function canClose(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, ...array_keys(self::CLOSABLE));
+    }
+
+    /**
+     * End an application that will not be completed, so it no longer holds a place in the quota or keeps the nurse from
+     * being applied for elsewhere.
+     */
+    public static function close(User $user, TpcCertificateApplication $application, string $reason): void
+    {
+        self::assertRole($user, 'unit_tpc');
+        $reason = Transition::reason($reason);
+
+        Transition::run($application, array_keys(self::CLOSABLE), function (TpcCertificateApplication $current) use ($user, $reason): void {
+            $step = self::CLOSABLE[$current->status];
+            $current->update(['status' => TpcCertificateApplication::STATUS_CLOSED, 'outcome_reason' => $reason]);
+            self::record($current, $user, $step, 'Permohonan ditutup', $reason);
+        });
+
+        CertificateNotifier::closed($application, $reason);
+    }
+
+    private static function isTurnOf(?User $user, string $role, TpcCertificateApplication $application, string ...$statuses): bool
+    {
+        return ($user?->isRole($role) ?? false) && in_array($application->status, $statuses, true);
+    }
+
+    private static function assertRole(User $user, string $role): void
+    {
+        abort_unless($user->isRole($role), 403);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function statusesDue(string $code): array
+    {
+        return array_keys(self::FEES, $code, true);
     }
 
     private static function isApplicant(?User $user, TpcCertificateApplication $application): bool
@@ -276,6 +477,45 @@ class CertificateWorkflow
 
         if (array_key_exists('declaration_accepted', $data)) {
             $data['declaration_accepted'] = (bool) $data['declaration_accepted'];
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function cleanReview(TpcCertificateApplication $application, array $data): array
+    {
+        Validator::make($data, [
+            'review_data' => ['nullable', 'array'],
+            'review_data.vor_received_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'review_data.vot_received_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'review_data.good_standing_received_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'review_data.exam_outcome' => ['nullable', Rule::in(array_keys(CertificateFormCatalog::EXAM_OUTCOMES))],
+            'review_data.exam_passed_on' => ['nullable', 'date', 'before_or_equal:today'],
+            'review_data.exam_exemption_reason' => ['nullable', 'string', 'max:1000'],
+            'review_attachments' => ['nullable', 'array'],
+            'review_attachment_names' => ['nullable', 'array'],
+        ], [
+            'date' => 'Tarikh tidak sah.',
+            'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
+            'in' => 'Pilihan tidak sah.',
+            'max' => 'Isi tidak boleh melebihi :max aksara.',
+        ])->validate();
+
+        if (isset($data['review_data'])) {
+            $data['review_data'] = Arr::only($data['review_data'], array_keys(CertificateFormCatalog::REVIEW_FIELDS));
+        }
+
+        if (isset($data['review_attachments'])) {
+            $data['review_attachments'] = AttachmentPaths::own(
+                $application->reviewDirectory(),
+                $data['review_attachments'],
+                array_keys(CertificateFormCatalog::REVIEW_ATTACHMENTS),
+                'review_attachments',
+            );
         }
 
         return $data;

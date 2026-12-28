@@ -117,10 +117,7 @@ class CertificateEligibility
 
     private static function nurseBlock(TpcCertificateApplication $application): ?string
     {
-        $onRecord = TpcNurse::query()
-            ->where('passport_no', $application->passport_no)
-            ->where('nationality', $application->nationality)
-            ->first();
+        $onRecord = TpcNurse::findByPassport($application->passport_no, $application->nationality);
 
         return match (true) {
             $application->type === 'NT' => self::newCertificateBlock($application, $onRecord),

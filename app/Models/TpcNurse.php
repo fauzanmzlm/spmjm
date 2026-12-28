@@ -43,4 +43,12 @@ class TpcNurse extends Model
     {
         return (string) preg_replace('/[^A-Z0-9]/', '', mb_strtoupper($value));
     }
+
+    /**
+     * Passport numbers are only unique within the country that issued them.
+     */
+    public static function findByPassport(?string $passportNo, ?string $nationality): ?self
+    {
+        return self::query()->where('passport_no', $passportNo)->where('nationality', $nationality)->first();
+    }
 }

@@ -159,6 +159,14 @@ class TpcCertificateApplication extends Model implements Payable
     }
 
     /**
+     * Folder for what the TPC unit receives from the home board, which the facility may not open.
+     */
+    public function reviewDirectory(): string
+    {
+        return "{$this->storageDirectory()}/semakan";
+    }
+
+    /**
      * A renewal of a certificate issued before this system existed, so the nurse is not on record yet.
      */
     public function usesLegacyCertificate(): bool
