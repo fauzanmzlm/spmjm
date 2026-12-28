@@ -4,6 +4,7 @@ use App\Http\Controllers\ApcVerificationController;
 use App\Http\Controllers\DeathTemplateController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\PublicPlaceholderController;
+use App\Http\Controllers\RegistrationFileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TpcCertificateFileController;
 use App\Http\Controllers\TpcQuotaFileController;
@@ -35,4 +36,9 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('/tpc/sijil/{application}/bayaran/{payment}', [TpcCertificateFileController::class, 'payment'])->name('tpc.certificate.payment');
     Route::get('/tpc/sijil/{application}/kad', [TpcCertificateFileController::class, 'card'])->name('tpc.certificate.card');
     Route::get('/tpc/sijil/{application}/surat', [TpcCertificateFileController::class, 'letter'])->name('tpc.certificate.letter');
+    Route::get('/pendaftaran/{application}/lampiran/{kind}/{index}', [RegistrationFileController::class, 'attachment'])
+        ->whereNumber('index')
+        ->name('registration.attachment');
+    Route::get('/pendaftaran/{application}/bayaran/{payment}', [RegistrationFileController::class, 'payment'])->name('registration.payment');
+    Route::get('/pendaftaran/{application}/dokumen', [RegistrationFileController::class, 'document'])->name('registration.document');
 });

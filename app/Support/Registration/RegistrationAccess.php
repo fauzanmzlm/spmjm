@@ -67,6 +67,19 @@ class RegistrationAccess
     }
 
     /**
+     * The issued document. The registrar previews it before approving, and a nurse may no longer print a cancelled one.
+     */
+    public static function canOpenDocument(?User $user, RegistrationApplication $application): bool
+    {
+        if ($application->license === null) {
+            return self::canDecide($user, $application);
+        }
+
+        return self::canOpenFiles($user, $application)
+            && ! ($application->license->isCancelled() && self::isApplicant($user, $application));
+    }
+
+    /**
      * Why a nurse asks for a RON may be an illness.
      */
     public static function canSeeReason(?User $user, RegistrationApplication $application): bool
