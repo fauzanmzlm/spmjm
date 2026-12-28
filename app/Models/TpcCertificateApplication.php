@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Payable;
 use Database\Factories\TpcCertificateApplicationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,11 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * A facility's application for one foreign nurse's TPC certificate: new (NT) or renewal (RT).
  */
-class TpcCertificateApplication extends Model
+class TpcCertificateApplication extends Model implements Payable
 {
     /** @use HasFactory<TpcCertificateApplicationFactory> */
     use HasFactory;
@@ -117,6 +119,24 @@ class TpcCertificateApplication extends Model
     public function certificate(): HasOne
     {
         return $this->hasOne(TpcCertificate::class);
+    }
+
+    public function payments(): MorphMany
+    {
+        return $this->morphMany(Payment::class, 'payable');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function billDetails(): array
+    {
+        return [
+            'No. rujukan' => (string) $this->reference_no,
+            'Permohonan' => self::TYPES[$this->type],
+            'Jururawat' => (string) $this->nurse_name,
+            'Pembayar' => $this->facility->name,
+        ];
     }
 
     /**
