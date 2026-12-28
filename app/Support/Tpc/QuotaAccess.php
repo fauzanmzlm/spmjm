@@ -14,7 +14,7 @@ class QuotaAccess
 {
     public static function canViewModule(?User $user): bool
     {
-        return ($user?->isTpcRole() ?? false) || self::isObserver($user);
+        return ($user?->is_active ?? false) && ($user->isTpcRole() || self::isObserver($user));
     }
 
     /**
@@ -28,7 +28,7 @@ class QuotaAccess
      */
     public static function applications(Builder $query, ?User $user): Builder
     {
-        if (! self::canViewModule($user)) {
+        if ($user === null || ! self::canViewModule($user)) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -83,9 +83,8 @@ class QuotaAccess
     /**
      * Admins and KKM auditors follow every application but take no part in deciding it.
      */
-    private static function isObserver(?User $user): bool
+    private static function isObserver(User $user): bool
     {
-        return ($user?->isRole('admin') ?? false)
-            || (($user?->isRole('auditor') ?? false) && $user->regionLevel() === 'kebangsaan');
+        return $user->isRole('admin') || ($user->isRole('auditor') && $user->regionLevel() === 'kebangsaan');
     }
 }
