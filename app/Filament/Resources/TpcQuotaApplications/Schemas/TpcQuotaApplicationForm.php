@@ -140,10 +140,21 @@ class TpcQuotaApplicationForm
             ]));
         };
 
-        return Callout::make(fn (Get $get, TpcQuotaApplication $record): string => 'Had 40%: '.$ratio($get, $record)->verdict())
-            ->description(fn (Get $get, TpcQuotaApplication $record): string => $ratio($get, $record)->summary()
-                .($ratio($get, $record)->isWithinLimit() ? '' : '. Permohonan masih boleh dihantar.'))
-            ->status(fn (Get $get, TpcQuotaApplication $record): string => $ratio($get, $record)->isWithinLimit() ? 'success' : 'warning')
+        $isReady = fn (Get $get, TpcQuotaApplication $record): bool => $ratio($get, $record)->local > 0 && filled($get('requested_count'));
+
+        return Callout::make(fn (Get $get, TpcQuotaApplication $record): string => $isReady($get, $record)
+            ? 'Had 40%: '.$ratio($get, $record)->verdict()
+            : 'Isi bilangan jururawat untuk melihat had')
+            ->description(fn (Get $get, TpcQuotaApplication $record): string => match (true) {
+                ! $isReady($get, $record) => 'Jururawat asing dihadkan kepada 40% daripada jururawat tempatan.',
+                $ratio($get, $record)->isWithinLimit() => $ratio($get, $record)->summary(),
+                default => "{$ratio($get, $record)->summary()}. Permohonan masih boleh dihantar.",
+            })
+            ->status(fn (Get $get, TpcQuotaApplication $record): string => match (true) {
+                ! $isReady($get, $record) => 'info',
+                $ratio($get, $record)->isWithinLimit() => 'success',
+                default => 'warning',
+            })
             ->columnSpanFull();
     }
 
@@ -155,9 +166,11 @@ class TpcQuotaApplicationForm
         return [
             Repeater::make('form_data.disiplin')
                 ->label(Labels::titleCase('Taburan mengikut disiplin'))
+                // Equal columns, or one with a short heading has no room for its numbers.
+                ->extraAttributes(['class' => 'fi-tpc-disciplines'])
                 ->table([
-                    TableColumn::make(Labels::titleCase('Disiplin')),
-                    ...array_map(fn (string $label): TableColumn => TableColumn::make($label)->wrapHeader(), array_values(QuotaFormCatalog::DISCIPLINE_COLUMNS)),
+                    TableColumn::make(Labels::titleCase('Disiplin'))->width('16%'),
+                    ...array_map(fn (string $label): TableColumn => TableColumn::make($label)->wrapHeader()->width('10.5%'), array_values(QuotaFormCatalog::DISCIPLINE_COLUMNS)),
                 ])
                 ->schema([
                     Hidden::make('kod'),

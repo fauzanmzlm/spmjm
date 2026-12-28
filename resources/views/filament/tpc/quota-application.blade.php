@@ -17,7 +17,11 @@
                 @foreach ($presenter->summary() as $label => $value)
                     <div @class(['sm:col-span-2' => $label === 'Alasan'])>
                         <dt class="text-sm text-gray-500 dark:text-gray-400">{{ \App\Support\Labels::titleCase($label) }}</dt>
-                        <dd class="mt-1 font-medium break-words text-gray-950 dark:text-white">{{ $value }}</dd>
+                        @if ($label === 'Status')
+                            <dd class="mt-1"><x-filament::badge :color="$presenter->statusColor()" class="w-fit">{{ $value }}</x-filament::badge></dd>
+                        @else
+                            <dd class="mt-1 font-medium break-words text-gray-950 dark:text-white">{{ $value }}</dd>
+                        @endif
                     </div>
                 @endforeach
             </dl>

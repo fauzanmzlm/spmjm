@@ -203,7 +203,8 @@ class ListTpcQuotaApplications extends ListRecords
         return [
             TextInput::make('letter_no')->label(Labels::titleCase('No. surat kelulusan'))->maxLength(255)->required(),
             TextInput::make('count')->label(Labels::titleCase('Bilangan diluluskan'))->integer()->minValue(1)->maxValue(QuotaSubmission::MAX_COUNT)->required(),
-            DatePicker::make('expires_on')->label(Labels::titleCase('Tarikh tamat'))->minDate(today())->required(),
+            DatePicker::make('expires_on')->label(Labels::titleCase('Tarikh tamat'))->minDate(today())->maxDate(QuotaSubmission::latestDeclaredExpiry())->required()
+                ->validationMessages(['before_or_equal' => QuotaSubmission::EXPIRY_TOO_FAR]),
         ];
     }
 

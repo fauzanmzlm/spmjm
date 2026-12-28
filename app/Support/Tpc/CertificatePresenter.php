@@ -101,6 +101,11 @@ readonly class CertificatePresenter
         ];
     }
 
+    public function statusColor(): string
+    {
+        return $this->application->statusColor();
+    }
+
     /**
      * @return array<string, string>
      */
@@ -112,7 +117,7 @@ readonly class CertificatePresenter
         return array_filter([
             'Status' => $application->statusLabel(),
             'Jururawat' => $application->nurse_name,
-            'No. TPC' => $certificate?->tpc_no ?? $application->knownTpcNo(),
+            'No. TPC' => $certificate?->tpc_no ?? $this->knownTpcNo(),
             'Fasiliti' => $application->facility->name,
             'Tempat penempatan' => $application->isElective() ? $application->placeOfPractice() : null,
             'Dihantar' => $application->submitted_at?->format('d/m/Y'),
@@ -336,19 +341,42 @@ readonly class CertificatePresenter
             TpcCertificateApplication::STATUS_CERTIFICATE_FEE => '05',
             TpcCertificateApplication::STATUS_GENERATION => '06',
             TpcCertificateApplication::STATUS_APPROVAL => '07',
-            TpcCertificateApplication::STATUS_DONE => $this->application->certificate?->printed_at ? null : '08',
+            TpcCertificateApplication::STATUS_DONE => $this->isWaitingForPrint() ? '08' : null,
             default => null,
         };
     }
 
     /**
-     * The step at which a rejected or closed application ended, or null for one that went all the way.
+     * The step at which a rejected, closed or cancelled application ended, or null for one that went all the way.
      */
     private function stoppedAt(): ?string
     {
-        return $this->application->status === TpcCertificateApplication::STATUS_DONE
-            ? null
-            : $this->application->events()->latest('id')->value('step') ?? array_key_first(self::STEPS);
+        if ($this->application->status === TpcCertificateApplication::STATUS_DONE) {
+            return $this->application->certificate?->printed_at ? null : '08';
+        }
+
+        return $this->application->events()->latest('id')->value('step') ?? array_key_first(self::STEPS);
+    }
+
+    /**
+     * A card that was cancelled before it was printed will never be.
+     */
+    private function isWaitingForPrint(): bool
+    {
+        $certificate = $this->application->certificate;
+
+        return $certificate?->printed_at === null && $certificate?->cancelled_on === null;
+    }
+
+    /**
+     * A nurse may be on record through another facility. This one learns the number from the certificate, not by
+     * typing in a passport number.
+     */
+    private function knownTpcNo(): ?string
+    {
+        return $this->isFacility
+            ? $this->application->nurse?->tpc_no ?? $this->application->legacy_tpc_no
+            : $this->application->knownTpcNo();
     }
 
     /**

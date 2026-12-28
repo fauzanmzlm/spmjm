@@ -1,4 +1,4 @@
-{{-- The steps of an application, with the finished ones ticked and the current one marked. --}}
+{{-- The steps of an application, with the finished ones ticked and the current one marked. They are counted as shown, because the official codes skip some numbers. --}}
 <x-filament::section compact>
     <ol class="grid gap-4 {{ $columns }}" aria-label="Langkah permohonan">
         @foreach ($steps as $step)
@@ -15,9 +15,9 @@
                 ])>
                     @if ($step['isComplete'])
                         <x-filament::icon :icon="\Filament\Support\Icons\Heroicon::Check" class="size-5" />
-                        <span class="sr-only">{{ $step['code'] }} selesai</span>
+                        <span class="sr-only">{{ $loop->iteration }} selesai</span>
                     @else
-                        {{ $step['code'] }}
+                        {{ $loop->iteration }}
                     @endif
                 </span>
                 <span @class([

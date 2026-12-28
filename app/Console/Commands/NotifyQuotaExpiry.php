@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\TpcQuota;
+use App\Models\TpcQuotaApplication;
 use App\Support\Tpc\QuotaNotifier;
 use Illuminate\Console\Command;
 
@@ -26,7 +27,13 @@ class NotifyQuotaExpiry extends Command
             ->eachById(function (TpcQuota $quota) use (&$sent): void {
                 $isRenewed = TpcQuota::latestFor($quota->facility_id)?->isNot($quota) ?? false;
 
-                if ($isRenewed || ! QuotaNotifier::expiring($quota)) {
+                $isBeingRenewed = TpcQuotaApplication::query()
+                    ->where('facility_id', $quota->facility_id)
+                    ->where('type', 'RK')
+                    ->whereIn('status', [TpcQuotaApplication::STATUS_REVIEW, TpcQuotaApplication::STATUS_APPROVAL])
+                    ->exists();
+
+                if ($isRenewed || $isBeingRenewed || ! QuotaNotifier::expiring($quota)) {
                     return;
                 }
 

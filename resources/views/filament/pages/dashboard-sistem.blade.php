@@ -1,7 +1,27 @@
 <x-filament-panels::page>
-    <p class="text-sm text-gray-500 dark:text-gray-400">
-        Pilih modul untuk meneruskan. Modul yang belum dibina akan membuka halaman ringkas.
-    </p>
+    @if (auth()->user()->isTpcRole())
+        @php($tasks = $this->getPendingTasks())
+        <x-filament::section heading="Perlu Tindakan Anda">
+            @if ($tasks === [])
+                <p class="text-sm text-gray-600 dark:text-gray-300">Tiada permohonan menunggu tindakan anda.</p>
+            @else
+                <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($tasks as $task)
+                        <li>
+                            <a href="{{ $task['url'] }}" class="flex items-center justify-between gap-3 rounded-lg px-4 py-3 ring-1 ring-gray-950/10 hover:bg-gray-50 dark:ring-white/10 dark:hover:bg-white/5">
+                                <span class="text-sm font-medium text-gray-950 dark:text-white">{{ $task['label'] }}</span>
+                                <x-filament::badge color="warning">{{ $task['count'] }}</x-filament::badge>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </x-filament::section>
+    @else
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+            Pilih modul untuk meneruskan. Modul yang belum dibina akan membuka halaman ringkas.
+        </p>
+    @endif
 
     <div class="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @foreach ($this->getModules() as $module)

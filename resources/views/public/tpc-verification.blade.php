@@ -44,13 +44,15 @@
                                         <dd class="text-base font-semibold">{{ $certificate->starts_on->format('d/m/Y') }} – {{ $certificate->expires_on->format('d/m/Y') }}</dd>
                                     </div>
                                 </dl>
-                                <p class="text-sm text-gray-700 dark:text-gray-200">
+                                <div class="grid gap-2 text-sm text-gray-700 dark:text-gray-200">
                                     @if ($isValid)
-                                        Sijil ini hanya sah di tempat amalan di atas. Pastikan nama dan gambar pada kad sama dengan pemegangnya.
+                                        <p>Sijil ini hanya sah di tempat amalan di atas. Pastikan nama dan gambar pada kad sama dengan pemegangnya.</p>
+                                        <p lang="en">This certificate is valid only at the place of practice above. Check that the name and photo on the card match its holder.</p>
                                     @else
-                                        Sijil ini tidak sah digunakan hari ini. Untuk pertanyaan, hubungi Unit TPC, Kementerian Kesihatan Malaysia.
+                                        <p>Sijil ini tidak sah digunakan hari ini. Untuk pertanyaan, hubungi Unit TPC, Kementerian Kesihatan Malaysia.</p>
+                                        <p lang="en">This certificate is not valid for use today. For enquiries, contact the TPC Unit, Ministry of Health Malaysia.</p>
                                     @endif
-                                </p>
+                                </div>
                             @else
                                 <p class="text-sm text-gray-800 dark:text-gray-100">
                                     Pautan ini tidak sepadan dengan mana-mana sijil TPC. Imbas semula kod pada kad, atau hubungi Unit TPC, Kementerian Kesihatan Malaysia.

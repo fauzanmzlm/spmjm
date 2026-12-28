@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Facility;
 use App\Models\TpcQuota;
+use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -103,5 +104,19 @@ class NotifyQuotaExpiryTest extends TestCase
             ->first(fn (Event $event): bool => str_contains((string) $event->command, 'tpc:notify-quota-expiry'));
 
         $this->assertSame(['0 0 * * *', true, true], [$event?->expression, $event?->withoutOverlapping, $event?->onOneServer]);
+    }
+
+    public function test_reminder_waits_while_a_renewal_is_being_processed(): void
+    {
+        TpcQuota::factory()->for($this->hospital)->expiringOn('2027-03-01')->create();
+        $renewal = TpcQuotaApplication::factory()->for($this->hospital)->renewal()->ready()->inReview()->create();
+
+        $this->artisan('tpc:notify-quota-expiry')->assertSuccessful();
+        $this->assertSame(0, $this->applicant->notifications()->count());
+
+        // Turned down, so the facility has to apply again before the quota ends.
+        $renewal->update(['status' => 'selesai', 'decision' => 'tidak_lulus']);
+        $this->artisan('tpc:notify-quota-expiry')->assertSuccessful();
+        $this->assertSame(1, $this->applicant->notifications()->count());
     }
 }

@@ -32,6 +32,6 @@
     @endif
 
     <x-filament::section compact heading="Ringkasan">
-        @include('filament.tpc._facts', ['facts' => $presenter->summary()])
+        @include('filament.tpc._facts', ['facts' => $presenter->summary(), 'statusColor' => $presenter->statusColor()])
     </x-filament::section>
 </div>

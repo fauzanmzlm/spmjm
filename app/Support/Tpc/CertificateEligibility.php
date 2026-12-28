@@ -65,7 +65,8 @@ class CertificateEligibility
     }
 
     /**
-     * Nurses whose certificate at this facility can be renewed today.
+     * Nurses whose certificate at this facility can be renewed today. The query only narrows them down by month, because
+     * months differ in length; renewalBlock() knows the exact day.
      *
      * @return Collection<int, TpcNurse>
      */
@@ -76,7 +77,7 @@ class CertificateEligibility
                 ->forEmployment()
                 ->whereBelongsTo($facility)
                 ->whereNull('cancelled_on')
-                ->whereDate('expires_on', '<=', today()->addMonths(self::RENEWAL_OPENS_MONTHS)))
+                ->whereDate('expires_on', '<=', today()->addMonths(self::RENEWAL_OPENS_MONTHS)->endOfMonth()))
             ->orderBy('name')
             ->get()
             ->filter(fn (TpcNurse $nurse): bool => self::renewalBlock($facility, $nurse) === null)
@@ -152,6 +153,7 @@ class CertificateEligibility
             $application->type !== 'RT' => self::newCertificateBlock($application, $onRecord),
             $application->nurse === null => self::legacyRenewalBlock($application, $onRecord),
             $onRecord !== null && ! $onRecord->is($application->nurse) => 'No. pasport ini sudah direkod untuk jururawat lain.',
+            self::hasRunningApplication($application->passport_no, $application->nationality, $application->nurse, $application) => self::HELD_ELSEWHERE,
             default => self::renewalBlock($application->facility, $application->nurse, $application),
         };
     }

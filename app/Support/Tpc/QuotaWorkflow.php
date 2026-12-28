@@ -190,11 +190,15 @@ class QuotaWorkflow
     /**
      * Step 06. A quota that ended while the addition was being processed can no longer be raised.
      */
-    public static function approve(User $user, TpcQuotaApplication $application): void
+    public static function approve(User $user, TpcQuotaApplication $application, ?int $readCount = null): void
     {
         self::assertRole($user, 'pendaftar');
 
-        Transition::run($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $readCount): void {
+            if ($readCount !== null && $readCount !== $current->approved_count) {
+                throw ValidationException::withMessages(['approved_count' => "Bilangan telah diubah kepada {$current->approved_count} orang. Semak surat semula."]);
+            }
+
             $expiredOn = QuotaPeriods::expiredBeforeAddition($current);
 
             self::assertEligible($expiredOn ? "Kuota telah tamat pada {$expiredOn->format('d/m/Y')} dan tidak boleh ditambah." : null);

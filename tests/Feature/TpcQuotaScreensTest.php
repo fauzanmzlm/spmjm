@@ -414,6 +414,15 @@ class TpcQuotaScreensTest extends TestCase
         $this->assertModelMissing($draft);
     }
 
+    public function test_empty_form_does_not_claim_to_be_within_the_limit(): void
+    {
+        $draft = TpcQuotaApplication::factory()->for($this->hospital)->create();
+
+        $this->edit($draft)
+            ->assertSee('Isi bilangan jururawat untuk melihat had')
+            ->assertDontSee('Dalam had');
+    }
+
     private function list(User $user, string $type): Testable
     {
         return Livewire::withQueryParams(['jenis' => $type])->actingAs($user)->test(ListTpcQuotaApplications::class);

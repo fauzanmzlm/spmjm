@@ -2,7 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
+use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
+use App\Models\TpcCertificateApplication;
+use App\Models\TpcQuotaApplication;
 use App\Support\SpmjmMenu;
+use App\Support\Tpc\CertificateAccess;
+use App\Support\Tpc\QuotaAccess;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Panel;
@@ -53,6 +59,32 @@ class DashboardSistem extends Page
     public function getHeading(): string|Htmlable
     {
         return 'Dashboard SPMJM';
+    }
+
+    /**
+     * Applications waiting for this user, for the roles that take part in the TPC workflow. Empty when nothing is.
+     *
+     * @return list<array{label: string, count: int, url: string}>
+     */
+    public function getPendingTasks(): array
+    {
+        $user = auth()->user();
+
+        if (! $user->isTpcRole()) {
+            return [];
+        }
+
+        $tasks = [];
+
+        foreach (TpcQuotaApplication::TYPES as $type => $label) {
+            $tasks[] = ['label' => $label, 'count' => QuotaAccess::pendingCount($user, $type), 'url' => TpcQuotaApplicationResource::listUrl($type)];
+        }
+
+        foreach (TpcCertificateApplication::TYPES as $type => $label) {
+            $tasks[] = ['label' => $label, 'count' => CertificateAccess::pendingCount($user, $type), 'url' => TpcCertificateApplicationResource::listUrl($type)];
+        }
+
+        return array_values(array_filter($tasks, fn (array $task): bool => $task['count'] > 0));
     }
 
     /**

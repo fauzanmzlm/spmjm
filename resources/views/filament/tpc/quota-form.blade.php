@@ -40,6 +40,22 @@
         <x-filament::section compact :heading="$list['title']">
             @if ($list['rows'] === [])
                 <p class="text-sm text-gray-500 dark:text-gray-400">Tiada rekod.</p>
+            @elseif ($list['isCards'])
+                <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                    @foreach ($list['rows'] as $row)
+                        <li class="grid gap-3 py-4 first:pt-0 last:pb-0">
+                            <p class="font-semibold break-words text-gray-950 dark:text-white">{{ $row[0] }}</p>
+                            <dl class="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3">
+                                @foreach (array_slice($row, 1) as $index => $cell)
+                                    <div>
+                                        <dt class="text-sm text-gray-500 dark:text-gray-400">{{ $list['columns'][$index + 1] }}</dt>
+                                        <dd class="mt-0.5 text-sm font-medium break-words text-gray-950 dark:text-white">{{ $cell }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </li>
+                    @endforeach
+                </ul>
             @else
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="{{ $list['title'] }}">
                     <table class="w-full text-left text-sm">
@@ -59,6 +75,15 @@
                                 </tr>
                             @endforeach
                         </tbody>
+                        @if ($list['totals'] !== [])
+                            <tfoot>
+                                <tr class="border-t border-gray-200 font-semibold dark:border-white/10">
+                                    @foreach ($list['totals'] as $total)
+                                        <td class="px-3 py-2 tabular-nums text-gray-950 dark:text-white">{{ $total }}</td>
+                                    @endforeach
+                                </tr>
+                            </tfoot>
+                        @endif
                     </table>
                 </div>
             @endif

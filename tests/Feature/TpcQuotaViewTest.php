@@ -430,6 +430,32 @@ class TpcQuotaViewTest extends TestCase
         $this->assertTrue($action['shouldMarkAsRead']);
     }
 
+    /**
+     * The registrar signs for the number they read, not for one that was changed while the question was open.
+     */
+    public function test_approval_is_refused_when_the_count_changed_meanwhile(): void
+    {
+        $application = $this->applicationIn('menunggu_kelulusan', approvedCount: 7);
+        $openTab = $this->open('pendaftar', $application)->mountAction('lulus');
+
+        $application->update(['approved_count' => 9]);
+        $openTab->callMountedAction()->assertNotified('Bilangan telah diubah kepada 9 orang. Semak surat semula.');
+        $this->assertSame('menunggu_kelulusan', $application->fresh()->status);
+
+        $this->open('pendaftar', $application->fresh())->callAction('lulus')->assertNotified('Permohonan diluluskan');
+    }
+
+    public function test_lists_show_how_many_they_hold(): void
+    {
+        $this->open('unit_tpc', $this->applicationIn('menunggu_semakan'))
+            ->assertSeeInOrder(['Kecemasan', 'Jumlah', '100', '90', '20', 'Senarai Jururawat Asing (20)']);
+
+        $application = TpcQuotaApplication::factory()->college(Facility::factory()->college()->create())->ready()->inReview()->create();
+        $this->open('unit_tpc', $application)
+            ->assertSee('Tenaga Akademik Kejururawatan Tetap (6)')
+            ->assertSee('Instruktor Klinikal (4)');
+    }
+
     private function applicationIn(string $status, ?Facility $facility = null, ?int $approvedCount = null): TpcQuotaApplication
     {
         $factory = TpcQuotaApplication::factory()->for($facility ?? $this->hospital)->ready();
