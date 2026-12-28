@@ -48,7 +48,7 @@ class ListTpcQuotaApplications extends ListRecords
         }
 
         if (! $user->facility?->quotaForm()) {
-            return QuotaEligibility::NOT_ELIGIBLE;
+            return null;
         }
 
         $current = TpcQuota::currentFor($user->facility_id);
@@ -87,7 +87,10 @@ class ListTpcQuotaApplications extends ListRecords
         ];
     }
 
-    private function blockReason(): ?string
+    /**
+     * Why this facility cannot start an application of the open type, or null when it can.
+     */
+    public function blockReason(): ?string
     {
         $facility = auth()->user()->facility;
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Tables;
 
+use App\Filament\Resources\TpcQuotaApplications\Pages\ListTpcQuotaApplications;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Support\Labels;
@@ -14,6 +15,7 @@ class TpcQuotaApplicationsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->description(fn (ListTpcQuotaApplications $livewire): ?string => self::blockNotice($livewire))
             ->columns([
                 TextColumn::make('reference_no')->label(Labels::titleCase('No. rujukan'))->placeholder('Belum dihantar')->weight('bold')->searchable(),
                 TextColumn::make('facility.name')->label(Labels::titleCase('Fasiliti'))->searchable()->wrap()
@@ -36,6 +38,16 @@ class TpcQuotaApplicationsTable
             ))
             ->emptyStateHeading('Tiada permohonan')
             ->defaultSort('id', 'desc');
+    }
+
+    /**
+     * The reason is also in the disabled button's tooltip, which cannot be read on a phone.
+     */
+    private static function blockNotice(ListTpcQuotaApplications $livewire): ?string
+    {
+        $reason = self::isFacility() ? $livewire->blockReason() : null;
+
+        return $reason ? "Permohonan baharu tidak dibenarkan sekarang: {$reason}" : null;
     }
 
     private static function isFacility(): bool

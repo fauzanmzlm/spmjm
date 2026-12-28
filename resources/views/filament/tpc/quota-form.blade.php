@@ -1,6 +1,6 @@
 @php($previous = $presenter->previousQuota())
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
     @if ($previous)
         <x-filament::section compact heading="Kuota Terdahulu">
             <dl class="grid gap-4 sm:grid-cols-2">

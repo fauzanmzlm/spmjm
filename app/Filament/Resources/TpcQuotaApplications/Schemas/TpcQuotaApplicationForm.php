@@ -156,7 +156,7 @@ class TpcQuotaApplicationForm
                 ->label(Labels::titleCase('Taburan mengikut disiplin'))
                 ->table([
                     TableColumn::make(Labels::titleCase('Disiplin')),
-                    ...array_map(fn (string $label): TableColumn => TableColumn::make($label), array_values(QuotaFormCatalog::DISCIPLINE_COLUMNS)),
+                    ...array_map(fn (string $label): TableColumn => TableColumn::make($label)->wrapHeader(), array_values(QuotaFormCatalog::DISCIPLINE_COLUMNS)),
                 ])
                 ->schema([
                     Hidden::make('kod'),
@@ -269,6 +269,7 @@ class TpcQuotaApplicationForm
             ->storeFileNamesIn("attachment_names.{$kind}")
             ->preventFilePathTampering()
             ->previewable(false)
+            ->placeholder('Seret fail ke sini atau <span class="filepond--label-action">pilih fail</span>')
             ->validationMessages([
                 'mimetypes' => 'Fail mesti dalam format PDF, JPG atau PNG.',
                 'max' => 'Saiz fail tidak boleh melebihi 10 MB.',

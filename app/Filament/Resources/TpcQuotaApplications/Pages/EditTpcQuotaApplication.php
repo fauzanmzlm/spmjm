@@ -55,7 +55,16 @@ class EditTpcQuotaApplication extends EditRecord
             ->modalHeading('Hantar permohonan kepada Unit TPC?')
             ->modalDescription('Selepas dihantar, borang hanya boleh diubah jika Unit TPC memulangkannya.')
             ->modalSubmitActionLabel('Hantar')
-            ->action(fn () => $this->submitApplication());
+            ->action(function (): void {
+                try {
+                    $this->submitApplication();
+                } catch (ValidationException $exception) {
+                    // The errors are on the form behind the confirmation, so it must not stay open on top of them.
+                    $this->unmountAction();
+
+                    throw $exception;
+                }
+            });
     }
 
     protected function getHeaderActions(): array
@@ -65,6 +74,7 @@ class EditTpcQuotaApplication extends EditRecord
                 ->label('Padam draf')
                 ->icon(Heroicon::OutlinedTrash)
                 ->color('danger')
+                ->outlined()
                 ->visible(fn (): bool => QuotaWorkflow::canDelete(auth()->user(), $this->record))
                 ->requiresConfirmation()
                 ->modalHeading('Padam draf ini?')

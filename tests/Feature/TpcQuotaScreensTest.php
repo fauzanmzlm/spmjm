@@ -168,7 +168,8 @@ class TpcQuotaScreensTest extends TestCase
 
         $this->list($this->applicant, 'NK')
             ->assertActionDisabled('mohon')
-            ->assertActionExists('mohon', fn (Action $action): bool => $action->getTooltip() === $reason);
+            ->assertActionExists('mohon', fn (Action $action): bool => $action->getTooltip() === $reason)
+            ->assertSee("Permohonan baharu tidak dibenarkan sekarang: {$reason}");
 
         $this->list(User::factory()->facilityUser(null)->create(), 'NK')
             ->assertActionDisabled('mohon')
@@ -229,6 +230,21 @@ class TpcQuotaScreensTest extends TestCase
         ];
     }
 
+    public function test_submitting_invalid_figures_closes_the_confirmation_and_marks_them(): void
+    {
+        $draft = QuotaWorkflow::start($this->applicant, 'NK');
+
+        $this->edit($draft)
+            ->fillForm(['form_data.bor' => 120])
+            ->callAction('hantar')
+            ->assertHasErrors(['data.form_data.bor'])
+            ->assertActionNotMounted()
+            ->assertSee('Nilai maksimum ialah 100.')
+            ->assertNotified('Semak semula isian');
+
+        $this->assertNull($draft->fresh()->form_data['bor'] ?? null);
+    }
+
     #[DataProvider('invalidDraftValues')]
     public function test_invalid_figures_are_refused_even_in_a_draft(string $field, mixed $value): void
     {
@@ -264,6 +280,7 @@ class TpcQuotaScreensTest extends TestCase
             ->callAction('hantar')
             ->assertHasErrors(['data.form_data.lesen_no', 'data.attachments.lesen', 'data.declaration_accepted', 'data.requested_count'])
             ->assertHasNoErrors(['data.form_data.telefon'])
+            ->assertActionNotMounted()
             ->assertNoRedirect()
             ->assertNotified('Permohonan belum lengkap');
 

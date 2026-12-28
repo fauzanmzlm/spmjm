@@ -4,7 +4,7 @@
     $mismatches = $presenter->mismatches();
 @endphp
 
-<div class="grid gap-6">
+<div class="grid grid-cols-1 gap-6">
     <x-filament::section compact>
         <ol class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6" aria-label="Langkah permohonan">
             @foreach ($presenter->steps() as $step)

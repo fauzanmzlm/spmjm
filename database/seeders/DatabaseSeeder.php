@@ -293,8 +293,10 @@ class DatabaseSeeder extends Seeder
 
         $this->seedMovements($facility);
 
+        TpcQuotaSeeder::accounts();
+
         if (app()->isLocal()) {
-            $this->call(StatisticsDataQualitySeeder::class);
+            $this->call([StatisticsDataQualitySeeder::class, TpcQuotaSeeder::class]);
         }
     }
 
