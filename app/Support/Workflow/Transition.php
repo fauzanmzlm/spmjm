@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support\Tpc;
+namespace App\Support\Workflow;
 
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * One status change of an application, shared by the quota and the certificate workflows.
+ * One status change of an application, shared by every workflow.
  */
 class Transition
 {

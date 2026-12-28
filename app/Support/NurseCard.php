@@ -39,7 +39,7 @@ class NurseCard
     public static function present(Nurse $nurse): array
     {
         $nurse->loadMissing(['grade', 'ward', 'facility', 'licenses.licenseType', 'licenses.apcType', 'professionalQualifications.qualificationLevel']);
-        $license = LicenseRules::currentLicense($nurse);
+        $license = LicenseRules::currentRetention($nurse) ?? LicenseRules::currentLicense($nurse);
 
         return [
             'name' => (string) $nurse->name,
@@ -75,9 +75,11 @@ class NurseCard
 
         return match (true) {
             ! $nurse->isActive() => 'Rujuk profil dalam SPMJM',
+            $license?->licenseType?->code === 'RON' => "Memegang RON hingga {$license->expires_at?->format('d/m/Y')}",
             ! $license => "{$code} belum direkod",
             (bool) $license->expires_at?->lt(now()->startOfDay()) => "{$code} luput pada {$license->expires_at->format('d/m/Y')}",
             $license->status !== 'aktif' => $code.' '.mb_strtolower(Labels::licenseStatus($license->status)),
+            ! $license->hasStarted() => "{$code} bermula pada {$license->starts_at->format('d/m/Y')}",
             $nurse->canPractice() && LicenseRules::expiryBucket($license) !== null => "{$code} hampir luput: {$license->expires_at->format('d/m/Y')}",
             $nurse->canPractice() => "{$code} sah hingga {$license->expires_at->format('d/m/Y')}",
             default => 'Rujuk profil dalam SPMJM',

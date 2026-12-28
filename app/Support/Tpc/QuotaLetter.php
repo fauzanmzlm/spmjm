@@ -4,6 +4,7 @@ namespace App\Support\Tpc;
 
 use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
+use App\Support\Workflow\StoredPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 /**

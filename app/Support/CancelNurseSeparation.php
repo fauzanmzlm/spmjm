@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Undoes a separation recorded in error: restores the nurse's previous status and login, then removes the record.
+ * Undoes a separation recorded in error: restores the nurse's previous status and account role, then removes the
+ * record. A role given since the separation is kept.
  */
 class CancelNurseSeparation
 {
@@ -37,11 +38,13 @@ class CancelNurseSeparation
                     : NurseStatusCatalog::AKTIF,
             ])->save();
 
-            $user = $nurse->user;
+            foreach ($nurse->users()->where('role', 'nurse')->get() as $account) {
+                $previousRole = $separation->user_previous_roles[$account->id] ?? null;
 
-            if ($user instanceof User && $separation->user_was_active && ! $user->is_active) {
-                $user->forceFill(['is_active' => true])->save();
-                AuditLogger::log('update', $user, meta: ['reason' => 'batal_pemisahan']);
+                if ($previousRole !== null) {
+                    $account->assumeRole($previousRole);
+                    AuditLogger::log('update', $account, meta: ['reason' => 'batal_pemisahan']);
+                }
             }
 
             AuditLogger::log('update', $nurse, meta: [

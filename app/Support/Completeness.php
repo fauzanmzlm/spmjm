@@ -60,7 +60,7 @@ class Completeness
         }
 
         $license = LicenseRules::currentLicense($nurse);
-        if (! $license || $license->expires_at?->lt(now()->startOfDay())) {
+        if (! $license || ! $license->hasStarted() || $license->expires_at?->lt(now()->startOfDay())) {
             $missing[] = $nurse->requires_tpc ? 'TPC sah' : 'APC sah';
         }
 

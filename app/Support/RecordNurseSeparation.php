@@ -5,11 +5,13 @@ namespace App\Support;
 use App\Models\Nurse;
 use App\Models\NurseSeparation;
 use App\Models\User;
+use App\Support\Registration\RegistrationWorkflow;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Records a nurse leaving the service: marks them inactive, disables their login and keeps what is needed to undo it.
+ * Records a nurse leaving the service: marks them inactive, limits their account to their own profile and
+ * applications, and keeps what is needed to undo it.
  */
 class RecordNurseSeparation
 {
@@ -36,7 +38,7 @@ class RecordNurseSeparation
                 throw ValidationException::withMessages(['nurse_id' => 'Pemisahan jururawat ini telah direkod.']);
             }
 
-            $user = $nurse->user;
+            $accounts = $nurse->users()->get();
 
             $separation = NurseSeparation::query()->create([
                 'nurse_id' => $nurse->id,
@@ -46,7 +48,8 @@ class RecordNurseSeparation
                 'facility_id' => $nurse->facility_id,
                 'notes' => filled($notes) ? trim($notes) : null,
                 'previous_status' => $nurse->current_status,
-                'user_was_active' => $user instanceof User ? (bool) $user->is_active : null,
+                'user_was_active' => $accounts->isEmpty() ? null : $accounts->contains('is_active', true),
+                'user_previous_roles' => $accounts->pluck('role', 'id')->all(),
                 'recorded_by' => $actor->id,
             ]);
 
@@ -57,9 +60,11 @@ class RecordNurseSeparation
             ])->save();
             AuditLogger::log('update', $nurse, meta: ['pemisahan' => $reason, 'effective_on' => $effectiveOn]);
 
-            if ($user instanceof User && $user->is_active) {
-                $user->forceFill(['is_active' => false])->save();
-                AuditLogger::log('update', $user, meta: ['reason' => 'pemisahan']);
+            RegistrationWorkflow::closeRunning($nurse, 'NA', 'Jururawat telah berpisah daripada perkhidmatan.');
+
+            foreach ($accounts as $account) {
+                $account->assumeRole('nurse');
+                AuditLogger::log('update', $account, meta: ['reason' => 'pemisahan']);
             }
 
             return $separation;

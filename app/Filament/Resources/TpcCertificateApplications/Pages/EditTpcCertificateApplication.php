@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\TpcCertificateApplications\Pages;
 
+use App\Filament\Concerns\ShowsWorkflowErrors;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
-use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\ShowsWorkflowErrors;
 use App\Models\TpcCertificateApplication;
 use App\Support\Tpc\CertificateWorkflow;
 use Filament\Actions\Action;

@@ -2,13 +2,12 @@
 
 namespace App\Filament\Resources\TpcCertificateApplications\Pages;
 
+use App\Filament\Concerns\RunsWorkflowSteps;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
-use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\RunsWorkflowSteps;
 use App\Models\TpcCertificateApplication;
 use App\Support\AuditLogger;
 use App\Support\Labels;
 use App\Support\PaymentLedger;
-use App\Support\Tpc\AttachmentField;
 use App\Support\Tpc\CertificateAccess;
 use App\Support\Tpc\CertificateEligibility;
 use App\Support\Tpc\CertificateFormCatalog;
@@ -16,7 +15,8 @@ use App\Support\Tpc\CertificatePeriod;
 use App\Support\Tpc\CertificatePresenter;
 use App\Support\Tpc\CertificateSubmission;
 use App\Support\Tpc\CertificateWorkflow;
-use App\Support\Tpc\ReasonField;
+use App\Support\Workflow\AttachmentField;
+use App\Support\Workflow\ReasonField;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;

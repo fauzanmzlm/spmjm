@@ -53,7 +53,7 @@ class AccessScope
 
         return match ($user->role) {
             'nurse' => (int) $user->nurse_id === (int) $nurse->id,
-            'matron' => (int) $user->ward_id === (int) $nurse->ward_id,
+            'matron' => $user->ward_id !== null && (int) $user->ward_id === (int) $nurse->ward_id,
             'hr', 'auditor', 'admin' => self::isWithinRegion($user, $nurse),
             default => false,
         };

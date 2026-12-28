@@ -7,7 +7,9 @@ use App\Support\Labels;
 use App\Support\LicenseRules;
 use App\Support\NurseProfileLookupCatalog;
 use App\Support\NurseStatusCatalog;
+use Database\Factories\NurseFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Nurse extends Model
 {
+    /** @use HasFactory<NurseFactory> */
+    use HasFactory;
+
     protected $guarded = [];
 
     /**
@@ -109,9 +114,23 @@ class Nurse extends Model
         return $this->belongsTo(Ward::class);
     }
 
+    public function hasDisciplinaryCase(): bool
+    {
+        return $this->disciplinary_flag
+            || in_array($this->current_status, [NurseStatusCatalog::TATATERTIB, NurseStatusCatalog::DIGANTUNG, NurseStatusCatalog::DISENARAI_HITAM], true);
+    }
+
     public function user(): HasOne
     {
         return $this->hasOne(User::class);
+    }
+
+    /**
+     * Every account linked to this record: officers may have one for their work besides their own.
+     */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
     }
 
     public function separation(): HasOne
@@ -126,13 +145,18 @@ class Nurse extends Model
 
     public function licenses(): HasMany
     {
-        return $this->hasMany(NurseLicense::class);
+        return $this->hasMany(NurseLicense::class)->chaperone();
     }
 
     public function apcLicenses(): HasMany
     {
         return $this->hasMany(NurseLicense::class)
             ->whereHas('licenseType', fn (Builder $query): Builder => $query->where('code', 'APC'));
+    }
+
+    public function registrationApplications(): HasMany
+    {
+        return $this->hasMany(RegistrationApplication::class);
     }
 
     public function professionalQualifications(): HasMany
@@ -253,11 +277,7 @@ class Nurse extends Model
 
     public function currentLicense(): ?NurseLicense
     {
-        $code = $this->requires_tpc ? 'TPC' : 'APC';
-
-        return $this->licenses
-            ->first(fn (NurseLicense $license): bool => $license->licenseType?->code === $code)
-            ?? $this->licenses()->whereHas('licenseType', fn ($query) => $query->where('code', $code))->latest('expires_at')->first();
+        return LicenseRules::currentLicense($this);
     }
 
     public function canPractice(): bool

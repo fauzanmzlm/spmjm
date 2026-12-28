@@ -1,6 +1,7 @@
 <x-filament-panels::page>
-    @if (auth()->user()->isTpcRole())
-        @php($tasks = $this->getPendingTasks())
+    @php($tasks = $this->getPendingTasks())
+
+    @if ($tasks !== [] || auth()->user()->handlesApplications())
         <x-filament::section heading="Perlu Tindakan Anda">
             @if ($tasks === [])
                 <p class="text-sm text-gray-600 dark:text-gray-300">Tiada permohonan menunggu tindakan anda.</p>

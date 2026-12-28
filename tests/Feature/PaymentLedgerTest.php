@@ -40,6 +40,15 @@ class PaymentLedgerTest extends TestCase
         $this->assertSame(2, $this->application->payments()->count());
     }
 
+    public function test_a_workflow_may_set_the_amount_of_a_new_bill(): void
+    {
+        $bill = PaymentLedger::open($this->application, 'RON', 'Yuran RON 3 tahun', 7500);
+        $again = PaymentLedger::open($this->application, 'RON', 'Yuran RON 1 tahun', 2500);
+
+        $this->assertTrue($again->is($bill));
+        $this->assertSame(['Yuran RON 3 tahun', 'RM75.00'], [$again->description, $again->amountLabel()]);
+    }
+
     public function test_settling_twice_gives_one_receipt(): void
     {
         $bill = PaymentLedger::open($this->application, 'TPC-PROSES');

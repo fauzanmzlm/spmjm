@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Support\Tpc;
+namespace App\Support\Workflow;
 
 use Filament\Forms\Components\FileUpload;
 
 /**
- * The upload field of every TPC form: private documents, named as the user named them.
+ * The upload field of every application form: private documents, named as the user named them.
  */
 class AttachmentField
 {

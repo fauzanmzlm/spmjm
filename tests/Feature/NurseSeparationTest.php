@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\DokumenSaya;
 use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\PemisahanPerkhidmatan;
+use App\Filament\Pages\ProfilSaya;
 use App\Models\Facility;
 use App\Models\Nurse;
 use App\Models\NurseGradeHistory;
 use App\Models\NurseSeparation;
 use App\Models\User;
+use App\Support\AccessScope;
 use App\Support\CancelNurseSeparation;
 use App\Support\NursingGradeCatalog;
 use App\Support\RecordNurseDeath;
@@ -38,15 +41,88 @@ class NurseSeparationTest extends TestCase
         $this->aina = Nurse::query()->where('name', 'Aina Rahman')->firstOrFail();
     }
 
-    public function test_recording_a_separation_marks_the_nurse_inactive_and_disables_login(): void
+    public function test_recording_a_separation_marks_the_nurse_inactive_and_keeps_a_limited_account(): void
     {
         $separation = RecordNurseSeparation::handle($this->aina, $this->admin, 'bersara_pilihan', now()->toDateString());
 
         $this->assertSame('tidak_aktif', $this->aina->fresh()->current_status);
-        $this->assertFalse($this->user('jururawat@profiling.demo')->is_active);
+        $this->assertTrue($this->user('jururawat@profiling.demo')->is_active);
         $this->assertSame($this->aina->grade_id, $separation->grade_id);
         $this->assertSame($this->aina->facility_id, $separation->facility_id);
         $this->assertSame('aktif', $separation->previous_status);
+
+        $this->actingAs($this->user('jururawat@profiling.demo'));
+        $this->assertTrue(ProfilSaya::canAccess());
+        $this->assertFalse(DokumenSaya::canAccess());
+    }
+
+    public function test_a_separated_matron_loses_staff_access_until_the_separation_is_cancelled(): void
+    {
+        $matron = $this->user('matron@profiling.demo');
+        $nurse = Nurse::query()->where('staff_no', 'N005')->firstOrFail();
+        $matron->update(['nurse_id' => $nurse->id]);
+        $separation = RecordNurseSeparation::handle($nurse, $this->admin, 'bersara_wajib', now()->toDateString());
+
+        $this->assertSame(['nurse', true], [$matron->fresh()->role, $matron->fresh()->hasRole('nurse')]);
+        $this->assertFalse(AccessScope::canSearchDirectory($matron->fresh()));
+
+        CancelNurseSeparation::handle($separation, $this->admin, 'Tersilap rekod');
+        $this->assertSame(['matron', true], [$matron->fresh()->role, $matron->fresh()->hasRole('matron')]);
+    }
+
+    public function test_a_closed_staff_account_stays_closed_but_does_not_keep_its_role(): void
+    {
+        $matron = $this->user('matron@profiling.demo');
+        $matron->update(['nurse_id' => $this->aina->id, 'is_active' => false]);
+        $this->user('jururawat@profiling.demo')->update(['nurse_id' => null]);
+
+        $separation = RecordNurseSeparation::handle($this->aina, $this->admin, 'letak_jawatan', now()->toDateString());
+        $this->assertSame(['nurse', false], [$matron->fresh()->role, $matron->fresh()->is_active]);
+
+        CancelNurseSeparation::handle($separation, $this->admin, 'Tersilap rekod');
+        $this->assertSame(['matron', false], [$matron->fresh()->role, $matron->fresh()->is_active]);
+    }
+
+    public function test_every_account_of_the_nurse_loses_staff_access_and_gets_its_own_role_back(): void
+    {
+        $matron = $this->user('matron@profiling.demo');
+        $matron->update(['nurse_id' => $this->aina->id]);
+        $own = $this->user('jururawat@profiling.demo');
+
+        $separation = RecordNurseSeparation::handle($this->aina, $this->admin, 'letak_jawatan', now()->toDateString());
+        $this->assertSame(['nurse', 'nurse'], [$own->fresh()->role, $matron->fresh()->role]);
+
+        CancelNurseSeparation::handle($separation, $this->admin, 'Tersilap rekod');
+        $this->assertSame(['nurse', 'matron'], [$own->fresh()->role, $matron->fresh()->role]);
+    }
+
+    public function test_cancelling_keeps_a_role_given_after_the_separation(): void
+    {
+        $matron = $this->user('matron@profiling.demo');
+        $nurse = Nurse::query()->where('staff_no', 'N005')->firstOrFail();
+        $matron->update(['nurse_id' => $nurse->id]);
+        $separation = RecordNurseSeparation::handle($nurse, $this->admin, 'bersara_wajib', now()->toDateString());
+        $matron->fresh()->assumeRole('auditor');
+
+        CancelNurseSeparation::handle($separation, $this->admin, 'Tersilap rekod');
+
+        $this->assertSame('auditor', $matron->fresh()->role);
+    }
+
+    public function test_accounts_closed_by_earlier_separations_are_reopened_as_nurse_accounts(): void
+    {
+        $closedMatron = $this->accountClosedBySeparation('N9001');
+        $ownAccount = User::factory()->nurseUser($closedMatron->nurse)->create(['is_active' => false]);
+        $deceased = $this->accountClosedBySeparation('N9002', nurse: ['current_status' => 'meninggal']);
+        $closedBefore = $this->accountClosedBySeparation('N9003', separation: ['user_was_active' => false]);
+
+        $migration = require glob(database_path('migrations/*_reopen_accounts_of_separated_nurses.php'))[0];
+        $migration->up();
+
+        $this->assertSame(['nurse', true, true], [$closedMatron->fresh()->role, $closedMatron->fresh()->is_active, $closedMatron->fresh()->hasRole('nurse')]);
+        $this->assertSame([$closedMatron->id => 'matron', $ownAccount->id => 'nurse'], $closedMatron->nurse->separation->user_previous_roles);
+        $this->assertSame(['matron', false], [$deceased->fresh()->role, $deceased->fresh()->is_active]);
+        $this->assertSame(['matron', false], [$closedBefore->fresh()->role, $closedBefore->fresh()->is_active]);
     }
 
     public function test_cancelling_a_separation_restores_status_and_login(): void
@@ -155,6 +231,27 @@ class NurseSeparationTest extends TestCase
             ->test(MeninggalDunia::class)
             ->assertCanSeeTableRecords([$kedahNurse])
             ->assertCanNotSeeTableRecords([$this->aina]);
+    }
+
+    /**
+     * A matron's account as separations left it before accounts were kept open.
+     *
+     * @param  array<string, mixed>  $nurse
+     * @param  array<string, mixed>  $separation
+     */
+    private function accountClosedBySeparation(string $staffNo, array $nurse = [], array $separation = []): User
+    {
+        $record = Nurse::factory()->create(['staff_no' => $staffNo, 'current_status' => 'tidak_aktif', ...$nurse]);
+        $account = User::factory()->create(['role' => 'matron', 'nurse_id' => $record->id, 'is_active' => false]);
+        $record->separation()->create([
+            'reason' => 'letak_jawatan',
+            'effective_on' => '2026-11-30',
+            'previous_status' => 'aktif',
+            'user_was_active' => true,
+            ...$separation,
+        ]);
+
+        return $account;
     }
 
     private function user(string $email): User

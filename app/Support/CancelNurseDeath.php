@@ -7,6 +7,7 @@ use App\Models\Nurse;
 use App\Models\NurseLicense;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -97,16 +98,17 @@ class CancelNurseDeath
             }
         }
 
-        if (($snapshot['user_was_active'] ?? null) === true) {
-            self::reactivateUser($nurse);
-        }
+        // Deaths recorded before nurses could have several accounts only say whether the one account was open.
+        $closedIds = $snapshot['closed_user_ids'] ?? (($snapshot['user_was_active'] ?? null) === true ? [$nurse->user?->id] : []);
+
+        self::reactivate($nurse->users()->whereKey($closedIds)->get());
     }
 
     private static function restoreFromAudit(Nurse $nurse): void
     {
         $licenses = $nurse->licenses()
             ->where('status', 'luput')
-            ->whereHas('licenseType', fn (Builder $query): Builder => $query->whereIn('code', ['APC', 'TPC']))
+            ->whereHas('licenseType', fn (Builder $query): Builder => $query->whereIn('code', ['APC', 'RON', 'TPC']))
             ->get();
 
         foreach ($licenses as $license) {
@@ -119,23 +121,20 @@ class CancelNurseDeath
             AuditLogger::log('update', $license, meta: ['reason' => 'batal_kematian']);
         }
 
-        $user = $nurse->user;
-
-        if ($user instanceof User && ! $user->is_active && self::wasChangedForDeath(User::class, (int) $user->id)) {
-            self::reactivateUser($nurse);
-        }
+        self::reactivate($nurse->users()->get()->filter(
+            fn (User $account): bool => self::wasChangedForDeath(User::class, (int) $account->id),
+        ));
     }
 
-    private static function reactivateUser(Nurse $nurse): void
+    /**
+     * @param  Collection<int, User>  $accounts
+     */
+    private static function reactivate(Collection $accounts): void
     {
-        $user = $nurse->user;
-
-        if (! $user instanceof User || $user->is_active) {
-            return;
+        foreach ($accounts->where('is_active', false) as $account) {
+            $account->forceFill(['is_active' => true])->save();
+            AuditLogger::log('update', $account, meta: ['reason' => 'batal_kematian']);
         }
-
-        $user->forceFill(['is_active' => true])->save();
-        AuditLogger::log('update', $user, meta: ['reason' => 'batal_kematian']);
     }
 
     private static function wasChangedForDeath(string $targetType, int $targetId): bool

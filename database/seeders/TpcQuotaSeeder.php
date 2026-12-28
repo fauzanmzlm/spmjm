@@ -67,7 +67,7 @@ class TpcQuotaSeeder extends Seeder
         ];
     }
 
-    private static function account(string $email, string $name, string $role, ?Facility $facility = null): User
+    public static function account(string $email, string $name, string $role, ?Facility $facility = null): User
     {
         $user = User::query()->firstOrCreate(['email' => $email], [
             'name' => $name,

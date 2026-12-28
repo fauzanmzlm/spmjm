@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Pages;
 
-use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\ShowsWorkflowErrors;
+use App\Filament\Concerns\ShowsWorkflowErrors;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Support\Tpc\QuotaWorkflow;

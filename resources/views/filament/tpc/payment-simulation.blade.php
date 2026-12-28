@@ -23,6 +23,10 @@
                     @endforeach
                 </dl>
 
+                @isset($warning)
+                    <p class="text-sm text-warning-700 dark:text-warning-400">{{ $warning }}</p>
+                @endisset
+
                 <div class="flex flex-wrap gap-3">
                     {{ $this->berjayaAction }}
                     {{ $this->gagalAction }}

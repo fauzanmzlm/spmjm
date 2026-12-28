@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Nurses\RelationManagers;
 
 use App\Filament\Resources\Nurses\RelationManagers\Concerns\ViewsNurseRelation;
 use App\Models\Nurse;
+use App\Models\NurseLicense;
 use App\Support\Labels;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -109,11 +110,7 @@ class ApcLicensesRelationManager extends RelationManager
                     ->relationship('apcType', 'name'),
                 SelectFilter::make('status')
                     ->label(Labels::titleCase('Status'))
-                    ->options([
-                        'aktif' => 'Aktif',
-                        'luput' => 'Luput',
-                        'digantung' => 'Digantung',
-                    ]),
+                    ->options(NurseLicense::STATUSES),
             ])
             ->defaultSort('year', 'desc')
             ->emptyStateHeading('Tiada rekod APC.');

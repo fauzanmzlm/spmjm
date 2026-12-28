@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Filament\Resources\TpcQuotaApplications\Pages\Concerns;
+namespace App\Filament\Concerns;
 
 use Filament\Notifications\Notification;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Shows what a TPC workflow refused on the form that was filled in.
+ * Shows what a workflow refused on the form that was filled in.
  */
 trait ShowsWorkflowErrors
 {

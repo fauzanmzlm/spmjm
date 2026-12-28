@@ -2,7 +2,6 @@
 
 namespace App\Support\Tpc;
 
-use App\Models\Payment;
 use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcCertificateEvent;
@@ -277,20 +276,7 @@ readonly class CertificatePresenter
      */
     public function payments(): array
     {
-        return $this->application->payments()->orderBy('id')->get()->map(fn (Payment $payment): array => [
-            'description' => $payment->description,
-            'number' => $payment->receipt_no ?? $payment->bill_no,
-            'amount' => $payment->amountLabel(),
-            'status' => match (true) {
-                $payment->isPaid() => "Dibayar {$payment->paid_at->format('d/m/Y')}",
-                $payment->failed_attempts > 0 => "Belum dibayar · {$payment->failed_attempts} percubaan gagal",
-                default => 'Belum dibayar',
-            },
-            'isPaid' => $payment->isPaid(),
-            'isSimulated' => $payment->isSimulated(),
-            'linkLabel' => $payment->isPaid() ? 'Lihat resit' : 'Lihat bil',
-            'url' => route('tpc.certificate.payment', [$this->application, $payment]),
-        ])->all();
+        return PaymentLedger::rows($this->application, 'tpc.certificate.payment');
     }
 
     /**

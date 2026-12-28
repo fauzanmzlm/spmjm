@@ -10,14 +10,32 @@ class LicenseRules
 {
     public const THRESHOLDS = [90, 60, 30];
 
+    /**
+     * The licence in force now. One that has not started yet only counts when there is no other.
+     */
     public static function currentLicense(Nurse $nurse): ?NurseLicense
     {
         $nurse->loadMissing(['licenses.licenseType']);
         $code = $nurse->requires_tpc ? 'TPC' : 'APC';
 
         return $nurse->licenses
-            ->sortByDesc(fn (NurseLicense $license) => optional($license->expires_at)?->timestamp ?? 0)
-            ->first(fn (NurseLicense $license): bool => $license->licenseType?->code === $code);
+            ->filter(fn (NurseLicense $license): bool => $license->licenseType?->code === $code && ! $license->isCancelled())
+            ->sortByDesc(fn (NurseLicense $license): array => [$license->hasStarted(), $license->expires_at->timestamp ?? 0])
+            ->first();
+    }
+
+    /**
+     * The RON of a nurse without a valid APC. It keeps the name on the register but never allows practice.
+     */
+    public static function currentRetention(Nurse $nurse): ?NurseLicense
+    {
+        if (self::currentLicense($nurse)?->validity() === NurseLicense::VALID) {
+            return null;
+        }
+
+        return $nurse->licenses->first(
+            fn (NurseLicense $license): bool => $license->licenseType?->code === 'RON' && $license->validity() === NurseLicense::VALID,
+        );
     }
 
     public static function canPractice(Nurse $nurse): bool
@@ -28,7 +46,7 @@ class LicenseRules
 
         $license = self::currentLicense($nurse);
 
-        if (! $license || $license->status !== 'aktif' || ! $license->expires_at) {
+        if (! $license || $license->status !== NurseLicense::STATUS_ACTIVE || ! $license->expires_at || ! $license->hasStarted()) {
             return false;
         }
 
@@ -62,7 +80,7 @@ class LicenseRules
 
     public static function expiryBucket(?NurseLicense $license): ?int
     {
-        if (! $license?->expires_at) {
+        if (! $license?->expires_at || $license->isReplaced()) {
             return null;
         }
 
@@ -83,6 +101,10 @@ class LicenseRules
 
     public static function statusLabel(Nurse $nurse): string
     {
+        if (self::currentRetention($nurse)) {
+            return 'RON aktif';
+        }
+
         $license = self::currentLicense($nurse);
 
         if (! $license) {
@@ -91,6 +113,10 @@ class LicenseRules
 
         if ($license->expires_at?->lt(now()->startOfDay()) || $license->status !== 'aktif') {
             return ($license->licenseType?->code ?? 'Lesen').' luput';
+        }
+
+        if (! $license->hasStarted()) {
+            return ($license->licenseType?->code ?? 'Lesen').' belum bermula';
         }
 
         $bucket = self::expiryBucket($license);
@@ -111,12 +137,8 @@ class LicenseRules
         $license = self::currentLicense($nurse);
         $code = $nurse->requires_tpc ? 'TPC' : 'APC';
 
-        if (! $license) {
-            $alerts[] = self::alert("{$code} belum direkod.", 'danger', 'license');
-        } elseif ($license->expires_at?->lt(now()->startOfDay())) {
-            $alerts[] = self::alert("{$code} telah luput.", 'danger', 'license');
-        } elseif ($bucket = self::expiryBucket($license)) {
-            $alerts[] = self::alert("{$code} luput dalam {$bucket} hari.", 'warning', 'expiry');
+        if (self::currentRetention($nurse) === null && $alert = self::licenseAlert($license, $code)) {
+            $alerts[] = $alert;
         }
 
         if ($nurse->requires_tpc && $license && ! self::tpcIsValid($nurse, $license)) {
@@ -132,6 +154,22 @@ class LicenseRules
         }
 
         return $alerts;
+    }
+
+    /**
+     * @return array{message: string, tone: 'danger'|'warning', icon: string}|null
+     */
+    private static function licenseAlert(?NurseLicense $license, string $code): ?array
+    {
+        $bucket = self::expiryBucket($license);
+
+        return match (true) {
+            $license === null => self::alert("{$code} belum direkod.", 'danger', 'license'),
+            (bool) $license->expires_at?->lt(now()->startOfDay()) => self::alert("{$code} telah luput.", 'danger', 'license'),
+            ! $license->hasStarted() => self::alert("{$code} belum bermula.", 'danger', 'license'),
+            (bool) $bucket => self::alert("{$code} luput dalam {$bucket} hari.", 'warning', 'expiry'),
+            default => null,
+        };
     }
 
     /**

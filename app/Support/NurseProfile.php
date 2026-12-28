@@ -63,7 +63,7 @@ class NurseProfile
             'practiceReason' => self::practiceReason($nurse, $license),
             'canPractice' => $nurse->canPractice(),
             'licenseLabel' => LicenseRules::statusLabel($nurse),
-            'licenseDetail' => self::licenseDetail($license),
+            'licenseDetail' => self::licenseDetail(LicenseRules::currentRetention($nurse) ?? $license),
             'alerts' => LicenseRules::alerts($nurse),
             'missing' => Completeness::missing($nurse),
             'completeness' => (int) $nurse->completeness_score,
@@ -130,6 +130,10 @@ class NurseProfile
             return 'Terdapat bendera tatatertib.';
         }
 
+        if ($retention = LicenseRules::currentRetention($nurse)) {
+            return "Memegang RON hingga {$retention->expires_at?->format('d/m/Y')}.";
+        }
+
         $code = $nurse->requires_tpc ? 'TPC' : 'APC';
 
         if (! $license) {
@@ -138,6 +142,10 @@ class NurseProfile
 
         if ($license->status !== 'aktif' || ! $license->expires_at || $license->expires_at->lt(now()->startOfDay())) {
             return "{$code} telah luput.";
+        }
+
+        if (! $license->hasStarted()) {
+            return "{$code} bermula pada {$license->starts_at->format('d/m/Y')}.";
         }
 
         if ($nurse->requires_tpc && ! LicenseRules::tpcIsValid($nurse, $license)) {

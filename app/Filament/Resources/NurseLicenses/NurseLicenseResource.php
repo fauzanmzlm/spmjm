@@ -22,17 +22,17 @@ class NurseLicenseResource extends Resource
 {
     protected static ?string $model = NurseLicense::class;
 
-    protected static ?string $navigationLabel = 'APC & TPC';
+    protected static ?string $navigationLabel = 'Rekod APC, RON & TPC';
 
     protected static ?string $modelLabel = 'Lesen';
 
-    protected static ?string $pluralModelLabel = 'APC & TPC';
+    protected static ?string $pluralModelLabel = 'Rekod APC, RON & TPC';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Pendaftaran dan APC';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
     {

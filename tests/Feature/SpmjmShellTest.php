@@ -82,7 +82,9 @@ class SpmjmShellTest extends TestCase
             ->assertSee('Profil Saya')
             ->assertSee('fi-topbar-brand', false)
             ->assertDontSee('Penyelenggaraan')
-            ->assertDontSee('Pendaftaran dan APC')
+            ->assertSee('Permohonan APC')
+            ->assertSee('Permohonan RON')
+            ->assertDontSee('Rekod APC, RON')
             ->assertDontSee('Kurikulum')
             ->assertDontSee('Meninggal Dunia')
             ->assertDontSee('Belum dibina');

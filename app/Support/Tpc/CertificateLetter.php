@@ -4,6 +4,7 @@ namespace App\Support\Tpc;
 
 use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
+use App\Support\Workflow\StoredPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 /**

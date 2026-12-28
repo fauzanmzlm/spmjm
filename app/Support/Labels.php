@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\NurseLicense;
+
 class Labels
 {
     /**
@@ -15,6 +17,7 @@ class Labels
         'admin' => 'Admin',
         'fasiliti' => 'Fasiliti',
         'unit_tpc' => 'Unit TPC',
+        'unit_apc' => 'Unit APC',
         'pendaftar' => 'Pendaftar/Setiausaha',
     ];
 
@@ -115,11 +118,7 @@ class Labels
 
     public static function licenseStatus(?string $value): string
     {
-        return self::get($value, [
-            'aktif' => 'Aktif',
-            'luput' => 'Luput',
-            'digantung' => 'Digantung',
-        ]);
+        return self::get($value, NurseLicense::STATUSES);
     }
 
     public static function auditAction(?string $value): string

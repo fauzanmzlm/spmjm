@@ -4,11 +4,11 @@ namespace App\Filament\Resources\TpcQuotaApplications\Schemas;
 
 use App\Models\TpcQuotaApplication;
 use App\Support\Labels;
-use App\Support\Tpc\AttachmentField;
 use App\Support\Tpc\QuotaEligibility;
 use App\Support\Tpc\QuotaFormCatalog;
 use App\Support\Tpc\QuotaRatio;
 use App\Support\Tpc\QuotaSubmission;
+use App\Support\Workflow\AttachmentField;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
