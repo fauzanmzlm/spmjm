@@ -22,4 +22,5 @@ Route::middleware(['auth'])->group(function (): void {
         ->whereNumber('index')
         ->name('tpc.quota.attachment');
     Route::get('/tpc/kuota/{application}/surat', [TpcQuotaFileController::class, 'letter'])->name('tpc.quota.letter');
+    Route::get('/tpc/kuota-lama/{quota}/surat', [TpcQuotaFileController::class, 'legacyLetter'])->name('tpc.quota.legacy-letter');
 });

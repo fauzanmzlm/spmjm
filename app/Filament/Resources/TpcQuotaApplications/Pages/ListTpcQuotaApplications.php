@@ -5,9 +5,17 @@ namespace App\Filament\Resources\TpcQuotaApplications\Pages;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
+use App\Support\Labels;
+use App\Support\Tpc\LegacyQuota;
 use App\Support\Tpc\QuotaEligibility;
+use App\Support\Tpc\QuotaSubmission;
 use App\Support\Tpc\QuotaWorkflow;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
@@ -72,6 +80,7 @@ class ListTpcQuotaApplications extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            self::registerLegacyQuotaAction(),
             Action::make('mohon')
                 ->label('Permohonan baharu')
                 ->icon(Heroicon::OutlinedPlus)
@@ -85,6 +94,51 @@ class ListTpcQuotaApplications extends ListRecords
                     $this->redirect(TpcQuotaApplicationResource::getUrl('edit', ['record' => $application]));
                 }),
         ];
+    }
+
+    private static function registerLegacyQuotaAction(): Action
+    {
+        return Action::make('daftarKuotaLama')
+            ->label('Daftar kuota lama')
+            ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
+            ->color('gray')
+            ->visible(fn (): bool => LegacyQuota::canRegister(auth()->user()))
+            ->modalDescription('Untuk kuota yang diluluskan sebelum sistem ini digunakan. Selepas direkod, fasiliti boleh terus memohon TPC.')
+            ->modalSubmitActionLabel('Rekod kuota')
+            ->schema([
+                Select::make('facility_id')
+                    ->label('Fasiliti')
+                    ->options(fn (): array => LegacyQuota::facilities()->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->required(),
+                TextInput::make('letter_no')->label(Labels::titleCase('No. surat kelulusan'))->maxLength(255)->required(),
+                TextInput::make('count')->label(Labels::titleCase('Bilangan diluluskan'))->integer()->minValue(1)->maxValue(QuotaSubmission::MAX_COUNT)->required(),
+                DatePicker::make('expires_on')->label(Labels::titleCase('Tarikh tamat'))->minDate(today())->required(),
+                FileUpload::make('letter_path')
+                    ->label(Labels::titleCase('Salinan surat kelulusan'))
+                    ->helperText('PDF, JPG atau PNG, maksimum 10 MB.')
+                    ->disk('local')
+                    ->directory(LegacyQuota::DIRECTORY)
+                    ->visibility('private')
+                    ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
+                    ->maxSize(10240)
+                    ->previewable(false)
+                    ->placeholder('Seret fail ke sini atau <span class="filepond--label-action">pilih fail</span>')
+                    ->validationMessages([
+                        'mimetypes' => 'Fail mesti dalam format PDF, JPG atau PNG.',
+                        'max' => 'Saiz fail tidak boleh melebihi 10 MB.',
+                    ])
+                    ->required(),
+            ])
+            ->action(function (array $data): void {
+                $quota = LegacyQuota::register(auth()->user(), $data);
+
+                Notification::make()
+                    ->title('Kuota lama direkod')
+                    ->body("{$quota->facility->name}: {$quota->count} orang, sah hingga {$quota->expires_on->format('d/m/Y')}.")
+                    ->success()
+                    ->send();
+            });
     }
 
     /**

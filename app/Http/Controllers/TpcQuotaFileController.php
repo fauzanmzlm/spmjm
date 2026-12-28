@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use App\Support\AuditLogger;
 use App\Support\Tpc\QuotaAccess;
@@ -55,6 +56,19 @@ class TpcQuotaFileController extends Controller
         AuditLogger::log('download', $application, meta: ['surat' => $application->reference_no]);
 
         return Storage::disk('local')->response($application->letter_path, "{$application->reference_no}.pdf", ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
+     * The scanned letter of a quota that was approved before this system existed.
+     */
+    public function legacyLetter(TpcQuota $quota): StreamedResponse
+    {
+        abort_unless(QuotaAccess::canViewQuota(auth()->user(), $quota), 403);
+        abort_unless(filled($quota->letter_path) && Storage::disk('local')->exists($quota->letter_path), 404);
+
+        AuditLogger::log('download', $quota, meta: ['surat' => $quota->letter_no]);
+
+        return Storage::disk('local')->response($quota->letter_path);
     }
 
     private function unsentLetter(TpcQuotaApplication $application): Response

@@ -3,6 +3,7 @@
 namespace App\Support\Tpc;
 
 use App\Models\Facility;
+use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,6 +46,11 @@ class QuotaAccess
     public static function canView(?User $user, TpcQuotaApplication $application): bool
     {
         return self::applications(TpcQuotaApplication::query(), $user)->whereKey($application->getKey())->exists();
+    }
+
+    public static function canViewQuota(?User $user, TpcQuota $quota): bool
+    {
+        return self::canViewModule($user) && (! $user->isRole('fasiliti') || $quota->facility_id === $user->facility_id);
     }
 
     /**

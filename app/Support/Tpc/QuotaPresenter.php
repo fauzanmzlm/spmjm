@@ -303,7 +303,7 @@ readonly class QuotaPresenter
         $source = $quota->application;
 
         return match (true) {
-            $source === null => null,
+            $source === null => filled($quota->letter_path) ? route('tpc.quota.legacy-letter', $quota) : null,
             $quota->is_legacy => isset($source->attachments['surat_terdahulu'][0])
                 ? route('tpc.quota.attachment', [$source, 'surat_terdahulu', 0])
                 : null,
