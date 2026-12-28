@@ -24,3 +24,8 @@ Schedule::command('tpc:notify-quota-expiry')
     ->daily()
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('tpc:notify-certificate-expiry')
+    ->daily()
+    ->withoutOverlapping()
+    ->onOneServer();

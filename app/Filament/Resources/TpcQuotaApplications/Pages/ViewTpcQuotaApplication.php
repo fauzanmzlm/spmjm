@@ -10,6 +10,7 @@ use App\Support\Labels;
 use App\Support\Tpc\QuotaPresenter;
 use App\Support\Tpc\QuotaRatio;
 use App\Support\Tpc\QuotaWorkflow;
+use App\Support\Tpc\ReasonField;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ViewRecord;
@@ -112,7 +113,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->visible(fn (): bool => QuotaWorkflow::canReturnIncomplete(auth()->user(), $this->record))
             ->modalHeading('Pulangkan permohonan kepada fasiliti?')
             ->modalSubmitActionLabel('Pulangkan')
-            ->schema([$this->reasonField('Apa yang perlu dilengkapkan', 'Fasiliti akan membaca alasan ini.')])
+            ->schema([ReasonField::make('Apa yang perlu dilengkapkan', 'Fasiliti akan membaca alasan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => QuotaWorkflow::returnIncomplete(auth()->user(), $this->record, $data['reason']),
                 'Permohonan dipulangkan kepada fasiliti',
@@ -161,7 +162,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->modalHeading('Kembalikan surat kepada Unit TPC?')
             ->modalDescription('Gunakan ini jika surat atau bilangan perlu dibetulkan. Permohonan tidak ditolak.')
             ->modalSubmitActionLabel('Kembalikan')
-            ->schema([$this->reasonField('Catatan pembetulan', 'Hanya Unit TPC yang membaca catatan ini.')])
+            ->schema([ReasonField::make('Catatan pembetulan', 'Hanya Unit TPC yang membaca catatan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => QuotaWorkflow::sendBackToUnit(auth()->user(), $this->record, $data['reason']),
                 'Surat dikembalikan kepada Unit TPC',
@@ -178,7 +179,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->modalHeading('Tolak permohonan ini?')
             ->modalDescription('Fasiliti boleh memohon semula selepas menerima surat keputusan.')
             ->modalSubmitActionLabel('Tidak lulus')
-            ->schema([$this->reasonField('Alasan', 'Alasan ini dicetak dalam surat kepada fasiliti.')])
+            ->schema([ReasonField::make('Alasan', 'Alasan ini dicetak dalam surat kepada fasiliti.')])
             ->action(fn (array $data) => $this->change(
                 fn () => QuotaWorkflow::reject(auth()->user(), $this->record, $data['reason']),
                 'Permohonan tidak diluluskan',

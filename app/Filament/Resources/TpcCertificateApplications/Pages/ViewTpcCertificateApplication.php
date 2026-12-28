@@ -15,6 +15,7 @@ use App\Support\Tpc\CertificatePeriod;
 use App\Support\Tpc\CertificatePresenter;
 use App\Support\Tpc\CertificateSubmission;
 use App\Support\Tpc\CertificateWorkflow;
+use App\Support\Tpc\ReasonField;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
@@ -270,7 +271,7 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->modalHeading('Tutup permohonan ini?')
             ->modalDescription('Untuk permohonan yang tidak akan diteruskan. Tempat kuotanya dilepaskan dan permohonan tidak boleh dibuka semula.')
             ->modalSubmitActionLabel('Tutup permohonan')
-            ->schema([$this->reasonField('Alasan', 'Fasiliti akan membaca alasan ini.')])
+            ->schema([ReasonField::make('Alasan', 'Fasiliti akan membaca alasan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => CertificateWorkflow::close(auth()->user(), $this->record, $data['reason']),
                 'Permohonan ditutup',
@@ -287,7 +288,7 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->modalHeading('Pulangkan permohonan kepada fasiliti?')
             ->modalDescription('Fasiliti tidak perlu membayar semula selepas pembetulan.')
             ->modalSubmitActionLabel('Pulangkan')
-            ->schema([$this->reasonField('Apa yang perlu dilengkapkan', 'Fasiliti akan membaca alasan ini.')])
+            ->schema([ReasonField::make('Apa yang perlu dilengkapkan', 'Fasiliti akan membaca alasan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => CertificateWorkflow::returnIncomplete(auth()->user(), $this->record, $data['reason']),
                 'Permohonan dipulangkan kepada fasiliti',
@@ -355,7 +356,7 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->modalHeading('Kembalikan sijil kepada Unit TPC?')
             ->modalDescription('Gunakan ini jika maklumat perlu dibetulkan. Permohonan tidak ditolak.')
             ->modalSubmitActionLabel('Kembalikan')
-            ->schema([$this->reasonField('Catatan pembetulan', 'Hanya KKM yang membaca catatan ini.')])
+            ->schema([ReasonField::make('Catatan pembetulan', 'Hanya KKM yang membaca catatan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => CertificateWorkflow::sendBack(auth()->user(), $this->record, $data['reason']),
                 'Sijil dikembalikan kepada Unit TPC',
@@ -372,7 +373,7 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->modalHeading('Tolak sijil ini?')
             ->modalDescription('Permohonan ditamatkan. Fasiliti boleh memohon semula dengan permohonan dan bayaran baharu.')
             ->modalSubmitActionLabel('Tidak sahkan')
-            ->schema([$this->reasonField('Alasan', 'Fasiliti akan membaca alasan ini.')])
+            ->schema([ReasonField::make('Alasan', 'Fasiliti akan membaca alasan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => CertificateWorkflow::reject(auth()->user(), $this->record, $data['reason']),
                 'Sijil TPC tidak disahkan',

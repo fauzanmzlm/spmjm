@@ -5,6 +5,7 @@ namespace App\Support\Tpc;
 use App\Models\TpcCertificate;
 use App\Models\User;
 use App\Support\AuditLogger;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -22,6 +23,14 @@ class CertificateRegister
     }
 
     /**
+     * A renewal can be cancelled before it starts, so the day it was issued counts as well.
+     */
+    public static function firstCancellationDay(TpcCertificate $certificate): CarbonInterface
+    {
+        return min(array_filter([$certificate->issued_on, $certificate->starts_on, today()]));
+    }
+
+    /**
      * End a certificate early, for example when the nurse leaves. Whatever was to follow it at the same facility ends
      * too, so the place in the quota is free and the code on the card stops saying "Sah". It waits for approvals in
      * progress, so a renewal approved at the same moment is not missed.
@@ -31,11 +40,10 @@ class CertificateRegister
         abort_unless($user->isRole('unit_tpc'), 403);
 
         $reason = Transition::reason($reason);
-        $firstDay = min(array_filter([$certificate->issued_on, $certificate->starts_on, today()]))->toDateString();
 
         Validator::make(
             ['cancelled_on' => $cancelledOn],
-            ['cancelled_on' => ['required', 'date', 'before_or_equal:today', "after_or_equal:{$firstDay}"]],
+            ['cancelled_on' => ['required', 'date', 'before_or_equal:today', 'after_or_equal:'.self::firstCancellationDay($certificate)->toDateString()]],
             [
                 'required' => 'Medan ini wajib diisi.',
                 'date' => 'Tarikh tidak sah.',

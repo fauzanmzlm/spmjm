@@ -31,7 +31,7 @@ class TpcCertificateScreensTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MENU = ['Pendaftaran Baharu TPC', 'Pembaharuan TPC'];
+    private const MENU = ['Pendaftaran Baharu TPC', 'Pembaharuan TPC', 'Sijil TPC'];
 
     private Facility $hospital;
 

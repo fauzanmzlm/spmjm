@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * One year in which a foreign nurse may practise at one facility. A renewal is a new certificate with the same number.
@@ -81,6 +82,37 @@ class TpcCertificate extends Model
     }
 
     /**
+     * Leaves out a certificate that is over once the same facility has a later one for the nurse.
+     *
+     * @param  Builder<TpcCertificate>  $query
+     * @return Builder<TpcCertificate>
+     */
+    public function scopeNotReplaced(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $shown): Builder => $shown
+            ->where(fn (Builder $running): Builder => $running->inForce())
+            ->orWhereNotExists(fn (QueryBuilder $later): QueryBuilder => $later
+                ->from('tpc_certificates as later')
+                ->whereColumn('later.tpc_nurse_id', 'tpc_certificates.tpc_nurse_id')
+                ->whereColumn('later.facility_id', 'tpc_certificates.facility_id')
+                ->whereColumn('later.id', '>', 'tpc_certificates.id')));
+    }
+
+    /**
+     * What ends soonest first, then the certificates that are already over.
+     *
+     * @param  Builder<TpcCertificate>  $query
+     * @return Builder<TpcCertificate>
+     */
+    public function scopeSoonestFirst(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw('case when cancelled_on is null and expires_on >= ? then 0 else 1 end', [today()->toDateString()])
+            ->orderBy('expires_on')
+            ->orderBy('id');
+    }
+
+    /**
      * A certificate is still valid on its last day.
      */
     public function status(?CarbonInterface $on = null): string
@@ -101,6 +133,22 @@ class TpcCertificate extends Model
     public function verificationUrl(): string
     {
         return route('tpc.verify', $this->verification_token);
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->isExpiringSoon() ? 'Hampir tamat' : self::STATUSES[$this->status()];
+    }
+
+    public function statusColor(): string
+    {
+        return match (true) {
+            $this->isExpiringSoon() => 'warning',
+            $this->status() === self::VALID => 'success',
+            $this->status() === self::UPCOMING => 'info',
+            $this->status() === self::CANCELLED => 'danger',
+            default => 'gray',
+        };
     }
 
     public function isExpiringSoon(): bool

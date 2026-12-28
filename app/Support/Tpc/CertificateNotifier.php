@@ -3,6 +3,7 @@
 namespace App\Support\Tpc;
 
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
+use App\Filament\Resources\TpcCertificates\TpcCertificateResource;
 use App\Models\Payment;
 use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
@@ -62,6 +63,26 @@ class CertificateNotifier
             ->warning()
             ->body("{$certificate->tpc_no} · {$certificate->nurse->name} · {$certificate->facility->name}: {$reason}")
             ->sendToDatabase(self::facilityUsers($certificate->facility_id)->where('is_active', true)->get());
+    }
+
+    /**
+     * Returns false when the facility has nobody to tell.
+     */
+    public static function expiring(TpcCertificate $certificate): bool
+    {
+        $recipients = self::facilityUsers($certificate->facility_id)->where('is_active', true)->get();
+
+        if ($recipients->isEmpty()) {
+            return false;
+        }
+
+        self::notification('Sijil TPC akan tamat')
+            ->body("{$certificate->tpc_no} · {$certificate->nurse->name}: tamat pada {$certificate->expires_on->format('d/m/Y')}. Mohon pembaharuan sebelum tarikh itu.")
+            ->warning()
+            ->actions([self::link('Lihat sijil', TpcCertificateResource::getUrl(isAbsolute: false, panel: 'admin'))])
+            ->sendToDatabase($recipients);
+
+        return true;
     }
 
     public static function closed(TpcCertificateApplication $application, string $reason): void

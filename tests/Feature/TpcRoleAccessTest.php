@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\DashboardSistem;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
+use App\Filament\Resources\TpcCertificates\TpcCertificateResource;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\Facility;
@@ -56,7 +57,7 @@ class TpcRoleAccessTest extends TestCase
             fn (string $screen): bool => $screen::canAccess(),
         ));
 
-        $this->assertEqualsCanonicalizing([DashboardSistem::class, TpcQuotaApplicationResource::class, TpcCertificateApplicationResource::class], $open);
+        $this->assertEqualsCanonicalizing([DashboardSistem::class, TpcQuotaApplicationResource::class, TpcCertificateApplicationResource::class, TpcCertificateResource::class], $open);
 
         $this->get('/admin')
             ->assertOk()

@@ -52,13 +52,7 @@ class ListTpcCertificateApplications extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        $user = auth()->user();
-
-        if (! $user->isRole('fasiliti') || ! $user->facility?->quotaForm()) {
-            return null;
-        }
-
-        return CertificateSlots::for($user->facility)->summary().'. Jururawat asing yang belum dimasukkan ke dalam sistem tidak dikira.';
+        return CertificateSlots::noticeFor(auth()->user());
     }
 
     protected function getTableQuery(): Builder

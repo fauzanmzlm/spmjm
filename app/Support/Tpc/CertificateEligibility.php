@@ -7,6 +7,7 @@ use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
 use App\Models\TpcQuota;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -46,6 +47,19 @@ class CertificateEligibility
             self::isCertifiedElsewhere($nurse, $facility) || self::hasRunningApplication($nurse->passport_no, $nurse->nationality, $nurse, $except) => self::HELD_ELSEWHERE,
             default => self::tooEarlyBlock($latest->expires_on),
         };
+    }
+
+    /**
+     * Whether to offer this user a renewal of this very certificate. A nurse's earlier certificates are left alone.
+     */
+    public static function canRenew(?User $user, TpcCertificate $certificate): bool
+    {
+        return ($user?->isRole('fasiliti') ?? false)
+            && $user->facility_id === $certificate->facility_id
+            && $certificate->cancelled_on === null
+            && self::tooEarlyBlock($certificate->expires_on) === null
+            && $certificate->nurse->certificates()->where('facility_id', $certificate->facility_id)->max('id') === $certificate->id
+            && self::renewalBlock($certificate->facility, $certificate->nurse) === null;
     }
 
     /**

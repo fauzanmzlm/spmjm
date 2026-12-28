@@ -7,6 +7,7 @@ use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
 use App\Models\TpcQuota;
+use App\Models\User;
 
 /**
  * How many of a facility's quota places are taken. A nurse takes one place, whether through a certificate, a running
@@ -52,6 +53,16 @@ readonly class CertificateSlots
     public function summary(): string
     {
         return "Kuota {$this->quota} · digunakan {$this->used} · baki {$this->remaining()}";
+    }
+
+    /**
+     * The facility's places in words, or null for someone who does not apply for a facility.
+     */
+    public static function noticeFor(User $user): ?string
+    {
+        return $user->isRole('fasiliti') && $user->facility?->quotaForm()
+            ? self::for($user->facility)->summary().'. Jururawat asing yang belum dimasukkan ke dalam sistem tidak dikira.'
+            : null;
     }
 
     /**

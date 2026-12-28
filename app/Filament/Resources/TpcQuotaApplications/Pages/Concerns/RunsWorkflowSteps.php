@@ -2,9 +2,7 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Pages\Concerns;
 
-use App\Support\Labels;
 use Closure;
-use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
@@ -14,17 +12,6 @@ use Illuminate\Validation\ValidationException;
  */
 trait RunsWorkflowSteps
 {
-    private function reasonField(string $label, string $helperText): Textarea
-    {
-        return Textarea::make('reason')
-            ->label(Labels::titleCase($label))
-            ->helperText($helperText)
-            ->rows(4)
-            ->maxLength(2000)
-            ->required()
-            ->validationMessages(['required' => 'Nyatakan alasan.']);
-    }
-
     /**
      * Run one step of the workflow, then reload so the page and the menu badges show the new state. A refused step,
      * such as one already taken by a colleague, is explained the same way.
