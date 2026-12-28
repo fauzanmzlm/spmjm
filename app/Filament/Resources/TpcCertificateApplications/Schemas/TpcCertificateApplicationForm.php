@@ -28,18 +28,6 @@ use Illuminate\Validation\Rule;
  */
 class TpcCertificateApplicationForm
 {
-    /**
-     * @var array<string, list<string>>
-     */
-    private const SECTIONS = [
-        'Maklumat Jururawat' => [
-            'nama', 'pasport', 'warganegara', 'jantina', 'tarikh_lahir', 'tempat_lahir', 'taraf_perkahwinan', 'nama_sebelum_kahwin',
-            'alamat_tetap', 'alamat_surat', 'telefon', 'emel',
-        ],
-        'Kelayakan' => ['kelayakan', 'institusi_latihan', 'alamat_institusi', 'latihan_mula', 'latihan_tamat', 'pos_basik', 'pengalaman_tahun'],
-        'Pendaftaran di Negara Asal' => ['lembaga_asal', 'no_daftar_asal', 'tarikh_daftar_asal'],
-    ];
-
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -81,23 +69,14 @@ class TpcCertificateApplicationForm
      */
     private static function fieldSections(TpcCertificateApplication $record): array
     {
-        $asked = CertificateFormCatalog::fieldsFor($record->type);
-        $sections = [];
+        $sections = CertificateFormCatalog::sectionsFor($record->type);
 
-        foreach (self::SECTIONS as $title => $fields) {
-            $fields = array_values(array_intersect($fields, $asked));
-
-            if ($fields !== []) {
-                $sections[] = Section::make($title)
-                    ->columns(2)
-                    ->schema([
-                        ...array_map(fn (string $field): Field => self::field($record, $field), $fields),
-                        ...($title === 'Maklumat Jururawat' ? [self::xpatsField()] : []),
-                    ]);
-            }
-        }
-
-        return $sections;
+        return array_map(fn (string $title, array $fields): Section => Section::make($title)
+            ->columns(2)
+            ->schema([
+                ...array_map(fn (string $field): Field => self::field($record, $field), $fields),
+                ...($title === array_key_first($sections) ? [self::xpatsField()] : []),
+            ]), array_keys($sections), $sections);
     }
 
     private static function field(TpcCertificateApplication $record, string $field): Field

@@ -176,6 +176,16 @@ class TpcCertificateApplication extends Model implements Payable
     }
 
     /**
+     * The number this nurse already has, or null when the registrar's approval will give a new one.
+     */
+    public function knownTpcNo(): ?string
+    {
+        return $this->nurse?->tpc_no
+            ?? $this->legacy_tpc_no
+            ?? TpcNurse::findByPassport($this->passport_no, $this->nationality)?->tpc_no;
+    }
+
+    /**
      * The TPC unit's reason for sending the application back, while the facility is correcting it.
      */
     public function lastReturn(): ?TpcCertificateEvent

@@ -51,7 +51,7 @@ class CertificateCard
 
         return [
             'isDraft' => $certificate === null,
-            'number' => $certificate?->tpc_no ?? $application->nurse?->tpc_no ?? $application->legacy_tpc_no ?? self::TO_BE_SET,
+            'number' => $certificate?->tpc_no ?? $application->knownTpcNo() ?? self::TO_BE_SET,
             'name' => $name,
             'nameSize' => self::textSize($name),
             'passportNo' => (string) $application->passport_no,

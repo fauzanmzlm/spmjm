@@ -101,7 +101,7 @@ class TpcCertificateFileTest extends TestCase
         }
 
         $this->application->update(['status' => 'menunggu_semakan']);
-        $this->actingAs($unitTpc)->get(route('tpc.certificate.card', $this->application))->assertNotFound();
+        $this->actingAs($unitTpc)->get(route('tpc.certificate.card', $this->application))->assertForbidden();
     }
 
     public function test_facility_cannot_print_a_cancelled_card(): void

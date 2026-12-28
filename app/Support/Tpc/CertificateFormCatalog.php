@@ -38,6 +38,18 @@ class CertificateFormCatalog
     ];
 
     /**
+     * @var array<string, list<string>>
+     */
+    private const SECTIONS = [
+        'Maklumat Jururawat' => [
+            'nama', 'pasport', 'warganegara', 'jantina', 'tarikh_lahir', 'tempat_lahir', 'taraf_perkahwinan', 'nama_sebelum_kahwin',
+            'alamat_tetap', 'alamat_surat', 'telefon', 'emel',
+        ],
+        'Kelayakan' => ['kelayakan', 'institusi_latihan', 'alamat_institusi', 'latihan_mula', 'latihan_tamat', 'pos_basik', 'pengalaman_tahun'],
+        'Pendaftaran di Negara Asal' => ['lembaga_asal', 'no_daftar_asal', 'tarikh_daftar_asal'],
+    ];
+
+    /**
      * @var list<string>
      */
     public const OPTIONAL_FIELDS = ['nama_sebelum_kahwin', 'pos_basik'];
@@ -130,6 +142,19 @@ class CertificateFormCatalog
     public static function fieldsFor(string $type): array
     {
         return $type === 'RT' ? self::RENEWAL_FIELDS : array_keys(self::FIELDS);
+    }
+
+    /**
+     * The same fields grouped as they are shown.
+     *
+     * @return array<string, list<string>>
+     */
+    public static function sectionsFor(string $type): array
+    {
+        return array_filter(array_map(
+            fn (array $fields): array => array_values(array_intersect($fields, self::fieldsFor($type))),
+            self::SECTIONS,
+        ));
     }
 
     /**

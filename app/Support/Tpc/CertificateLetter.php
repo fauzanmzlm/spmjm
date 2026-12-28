@@ -27,7 +27,7 @@ class CertificateLetter
                 'Nama' => mb_strtoupper((string) $application->nurse_name),
                 'No. pasport' => (string) $application->passport_no,
                 'Warganegara' => (string) $application->nationality,
-                'No. TPC' => $certificate?->tpc_no ?? $application->nurse?->tpc_no ?? $application->legacy_tpc_no ?? $onApproval,
+                'No. TPC' => $certificate?->tpc_no ?? $application->knownTpcNo() ?? $onApproval,
                 'Tempat amalan' => $application->facility->name,
                 'Tempoh sah' => $certificate
                     ? "{$certificate->starts_on->format('d/m/Y')} hingga {$certificate->expires_on->format('d/m/Y')}"

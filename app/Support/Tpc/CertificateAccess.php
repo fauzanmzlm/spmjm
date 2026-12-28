@@ -58,6 +58,23 @@ class CertificateAccess
     }
 
     /**
+     * The card and letter exist as drafts for the ministry while they are being prepared, and for everyone once issued.
+     * A facility cannot print a cancelled certificate again.
+     */
+    public static function canOpenDocuments(?User $user, TpcCertificateApplication $application): bool
+    {
+        if (! self::canOpenFiles($user, $application)) {
+            return false;
+        }
+
+        $certificate = $application->certificate;
+
+        return $user->isRole('fasiliti')
+            ? $certificate !== null && $certificate->status() !== TpcCertificate::CANCELLED
+            : $certificate !== null || in_array($application->status, [TpcCertificateApplication::STATUS_GENERATION, TpcCertificateApplication::STATUS_APPROVAL], true);
+    }
+
+    /**
      * Applications of one type waiting for this user to act.
      */
     public static function pendingCount(?User $user, string $type): int

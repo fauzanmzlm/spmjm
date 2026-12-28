@@ -6,6 +6,7 @@ use App\Models\TpcCertificateApplication;
 use Closure;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -89,6 +90,24 @@ class CertificateSubmission
                 'in' => 'Pilihan tidak sah.',
             ],
         )->validate();
+    }
+
+    /**
+     * What the TPC unit has still to record, by name.
+     *
+     * @return list<string>
+     */
+    public static function reviewGaps(TpcCertificateApplication $application): array
+    {
+        try {
+            self::validateReview($application);
+        } catch (ValidationException $exception) {
+            return array_map(fn (string $key): string => str_starts_with($key, 'review_attachments.')
+                ? 'Salinan '.CertificateFormCatalog::REVIEW_ATTACHMENTS[Str::after($key, '.')]
+                : CertificateFormCatalog::REVIEW_FIELDS[Str::after($key, '.')], array_keys($exception->errors()));
+        }
+
+        return [];
     }
 
     /**

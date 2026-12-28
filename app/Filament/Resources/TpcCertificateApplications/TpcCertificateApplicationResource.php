@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TpcCertificateApplications;
 
 use App\Filament\Resources\TpcCertificateApplications\Pages\EditTpcCertificateApplication;
 use App\Filament\Resources\TpcCertificateApplications\Pages\ListTpcCertificateApplications;
+use App\Filament\Resources\TpcCertificateApplications\Pages\PayTpcCertificateApplication;
 use App\Filament\Resources\TpcCertificateApplications\Pages\ViewTpcCertificateApplication;
 use App\Filament\Resources\TpcCertificateApplications\Schemas\TpcCertificateApplicationForm;
 use App\Filament\Resources\TpcCertificateApplications\Tables\TpcCertificateApplicationsTable;
@@ -55,6 +56,7 @@ class TpcCertificateApplicationResource extends Resource
             'index' => ListTpcCertificateApplications::route('/'),
             'view' => ViewTpcCertificateApplication::route('/{record}'),
             'edit' => EditTpcCertificateApplication::route('/{record}/edit'),
+            'bayar' => PayTpcCertificateApplication::route('/{record}/bayar'),
         ];
     }
 

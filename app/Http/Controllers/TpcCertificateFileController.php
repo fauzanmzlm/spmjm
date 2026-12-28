@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
-use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Support\AuditLogger;
 use App\Support\PaymentLedger;
@@ -73,22 +72,17 @@ class TpcCertificateFileController extends Controller
     }
 
     /**
-     * An issued document is served as it was frozen. Before that only the ministry sees it, as a draft. A facility
-     * cannot print a cancelled certificate again.
+     * An issued document is served as it was frozen. Before that only the ministry sees it, as a draft.
      *
      * @param  callable(): string  $draft
      */
     private function issued(TpcCertificateApplication $application, string $column, string $label, callable $draft): Response|StreamedResponse
     {
-        $user = auth()->user();
+        abort_unless(CertificateAccess::canOpenDocuments(auth()->user(), $application), 403);
+
         $certificate = $application->certificate;
 
-        abort_unless(CertificateAccess::canOpenFiles($user, $application), 403);
-        abort_if($user->isRole('fasiliti') && ($certificate === null || $certificate->status() === TpcCertificate::CANCELLED), 403);
-
         if ($certificate === null) {
-            abort_unless(in_array($application->status, [TpcCertificateApplication::STATUS_GENERATION, TpcCertificateApplication::STATUS_APPROVAL], true), 404);
-
             return $this->pdf($draft(), "{$application->reference_no}-draf");
         }
 
