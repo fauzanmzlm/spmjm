@@ -26,7 +26,7 @@ class QuotaWorkflow
      *
      * @var list<string>
      */
-    private const DRAFT_FIELDS = [
+    public const DRAFT_FIELDS = [
         'form_data', 'requested_count', 'attachments', 'attachment_names',
         'legacy_letter_no', 'legacy_count', 'legacy_expires_on',
         'declaration_name', 'declaration_position', 'declaration_accepted',

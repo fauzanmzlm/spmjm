@@ -64,6 +64,16 @@ readonly class QuotaRatio
         return $this->excess() === 0;
     }
 
+    public function summary(): string
+    {
+        return "Tempatan {$this->local} · Had asing {$this->limit} · Selepas lulus {$this->projected}";
+    }
+
+    public function verdict(): string
+    {
+        return $this->isWithinLimit() ? 'Dalam had' : "Melebihi had sebanyak {$this->excess()} orang";
+    }
+
     /**
      * Foreign nurse figures that disagree with each other within the same form.
      *

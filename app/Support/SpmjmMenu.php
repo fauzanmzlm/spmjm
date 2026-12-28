@@ -38,6 +38,7 @@ use App\Filament\Resources\Specializations\SpecializationResource;
 use App\Filament\Resources\Sponsorships\SponsorshipResource;
 use App\Filament\Resources\States\StateResource;
 use App\Filament\Resources\StudyModes\StudyModeResource;
+use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Filament\Resources\TrainingInstitutions\TrainingInstitutionResource;
 use App\Filament\Resources\TrainingTranscriptItems\TrainingTranscriptItemResource;
 use App\Filament\Resources\TrainingTypes\TrainingTypeResource;
@@ -45,6 +46,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Resources\Wards\WardResource;
 use App\Filament\Resources\WorkFields\WorkFieldResource;
 use App\Models\User;
+use App\Support\Tpc\QuotaAccess;
 use Filament\Navigation\NavigationItem;
 use Filament\Support\Icons\Heroicon;
 
@@ -146,6 +148,9 @@ class SpmjmMenu
             'meninggal-dunia' => MeninggalDunia::getUrl(),
             'cuti-sakit' => CutiSakit::getUrl(),
             'laporan' => Laporan::getUrl(),
+            'kuota-nk' => TpcQuotaApplicationResource::listUrl('NK'),
+            'kuota-rk' => TpcQuotaApplicationResource::listUrl('RK'),
+            'kuota-ak' => TpcQuotaApplicationResource::listUrl('AK'),
             default => ModulBelumDibina::getUrl(['modul' => $item['slug']]),
         };
     }
@@ -155,6 +160,11 @@ class SpmjmMenu
      */
     public static function canOpenItem(?User $user, array $item): bool
     {
+        // The quota screens follow their own rules: private facilities may open them, most KKM staff may not.
+        if (in_array($item['screen'] ?? null, ['kuota-nk', 'kuota-rk', 'kuota-ak'], true)) {
+            return QuotaAccess::canViewModule($user);
+        }
+
         if (! self::canSeeStaffModules($user)) {
             return false;
         }

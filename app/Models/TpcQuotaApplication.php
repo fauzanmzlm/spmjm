@@ -112,14 +112,40 @@ class TpcQuotaApplication extends Model
     }
 
     /**
-     * The facility learns of a decision from the letter, so until it is sent they still see the application as waiting.
+     * The TPC unit's reason for sending the application back, while the facility is correcting it.
      */
+    public function lastReturn(): ?TpcQuotaEvent
+    {
+        return $this->status === self::STATUS_INCOMPLETE
+            ? $this->events()->where('step', '03')->latest('id')->first()
+            : null;
+    }
+
     public function statusLabelFor(?User $user): string
     {
-        $status = $this->status === self::STATUS_DECIDED && ($user?->isRole('fasiliti') ?? true)
-            ? self::STATUS_APPROVAL
-            : $this->status;
+        $status = $this->statusFor($user);
 
         return self::STATUSES[$status] ?? $status;
+    }
+
+    public function statusColorFor(?User $user): string
+    {
+        return match ($this->statusFor($user)) {
+            self::STATUS_REVIEW, self::STATUS_APPROVAL => 'info',
+            self::STATUS_INCOMPLETE => 'warning',
+            self::STATUS_DECIDED => 'primary',
+            self::STATUS_DONE => 'success',
+            default => 'gray',
+        };
+    }
+
+    /**
+     * The facility learns of a decision from the letter, so until it is sent they still see the application as waiting.
+     */
+    private function statusFor(?User $user): string
+    {
+        return $this->status === self::STATUS_DECIDED && ($user?->isRole('fasiliti') ?? true)
+            ? self::STATUS_APPROVAL
+            : $this->status;
     }
 }
