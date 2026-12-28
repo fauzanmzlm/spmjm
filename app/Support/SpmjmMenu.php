@@ -38,6 +38,7 @@ use App\Filament\Resources\Specializations\SpecializationResource;
 use App\Filament\Resources\Sponsorships\SponsorshipResource;
 use App\Filament\Resources\States\StateResource;
 use App\Filament\Resources\StudyModes\StudyModeResource;
+use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Filament\Resources\TrainingInstitutions\TrainingInstitutionResource;
 use App\Filament\Resources\TrainingTranscriptItems\TrainingTranscriptItemResource;
@@ -151,6 +152,8 @@ class SpmjmMenu
             'kuota-nk' => TpcQuotaApplicationResource::listUrl('NK'),
             'kuota-rk' => TpcQuotaApplicationResource::listUrl('RK'),
             'kuota-ak' => TpcQuotaApplicationResource::listUrl('AK'),
+            'sijil-nt' => TpcCertificateApplicationResource::listUrl('NT'),
+            'sijil-rt' => TpcCertificateApplicationResource::listUrl('RT'),
             default => ModulBelumDibina::getUrl(['modul' => $item['slug']]),
         };
     }
@@ -160,8 +163,8 @@ class SpmjmMenu
      */
     public static function canOpenItem(?User $user, array $item): bool
     {
-        // The quota screens follow their own rules: private facilities may open them, most KKM staff may not.
-        if (in_array($item['screen'] ?? null, ['kuota-nk', 'kuota-rk', 'kuota-ak'], true)) {
+        // The TPC screens follow their own rules: private facilities may open them, most KKM staff may not.
+        if (in_array($item['screen'] ?? null, ['kuota-nk', 'kuota-rk', 'kuota-ak', 'sijil-nt', 'sijil-rt'], true)) {
             return QuotaAccess::canViewModule($user);
         }
 

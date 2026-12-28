@@ -2,10 +2,12 @@
 
 namespace App\Support\Tpc;
 
+use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
 use App\Models\Payment;
 use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -82,6 +84,11 @@ class CertificateNotifier
         self::send(self::facilityUsers($application->facility_id), $application, $notification, $detail);
     }
 
+    private static function link(string $label, string $url): Action
+    {
+        return Action::make('lihat')->label($label)->url($url)->markAsRead();
+    }
+
     /**
      * @return Builder<User>
      */
@@ -99,6 +106,7 @@ class CertificateNotifier
 
         $notification
             ->body(filled($detail) ? "{$subject}: {$detail}" : $subject)
+            ->actions([self::link('Lihat permohonan', TpcCertificateApplicationResource::getUrl('view', ['record' => $application], isAbsolute: false, panel: 'admin'))])
             ->sendToDatabase($recipients->where('is_active', true)->get());
     }
 }
