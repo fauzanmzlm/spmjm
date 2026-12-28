@@ -95,6 +95,14 @@ class TpcCertificate extends Model
         };
     }
 
+    /**
+     * Public page behind the code on the card. The random token cannot be guessed from the TPC number.
+     */
+    public function verificationUrl(): string
+    {
+        return url("/sahkan-tpc/{$this->verification_token}");
+    }
+
     public function isExpiringSoon(): bool
     {
         return $this->status() === self::VALID

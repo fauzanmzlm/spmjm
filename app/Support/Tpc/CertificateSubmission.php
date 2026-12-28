@@ -17,6 +17,11 @@ class CertificateSubmission
     public const MAX_EXPERIENCE_YEARS = 60;
 
     /**
+     * Making the card takes four bytes of memory for each pixel, so larger photos could stop the server.
+     */
+    private const MAX_PHOTO_PIXELS = 16_000_000;
+
+    /**
      * @throws ValidationException listing every missing or invalid field, keyed as on the application
      */
     public static function validate(TpcCertificateApplication $application): void
@@ -124,8 +129,12 @@ class CertificateSubmission
         );
 
         $rules['attachments.gambar'][] = function (string $attribute, mixed $paths, Closure $fail): void {
-            if (count($paths) !== 1 || ! self::isImage((string) head($paths))) {
+            $size = count($paths) === 1 ? self::imageSize((string) head($paths)) : null;
+
+            if ($size === null) {
                 $fail('Gambar mesti satu fail JPG atau PNG yang boleh dibuka.');
+            } elseif ($size[0] * $size[1] > self::MAX_PHOTO_PIXELS) {
+                $fail('Gambar terlalu besar. Had 16 megapiksel.');
             }
         };
 
@@ -134,12 +143,14 @@ class CertificateSubmission
 
     /**
      * The photo is printed on the card, so what counts is whether the file can be read as a picture, not its name.
+     *
+     * @return array{0: int, 1: int}|null width and height, or null when it is no JPG or PNG
      */
-    private static function isImage(string $path): bool
+    private static function imageSize(string $path): ?array
     {
         $content = Storage::disk('local')->get($path);
         $size = filled($content) ? @getimagesizefromstring($content) : false;
 
-        return $size !== false && in_array($size['mime'], ['image/jpeg', 'image/png'], true);
+        return $size !== false && in_array($size['mime'], ['image/jpeg', 'image/png'], true) ? [$size[0], $size[1]] : null;
     }
 }
