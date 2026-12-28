@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 class PaymentLedger
 {
     /**
-     * Fee code to its description and amount in sen.
+     * Fixed fees: code to description and amount in sen. Fees that depend on the application are worked out by its workflow.
      *
      * @var array<string, array{0: string, 1: int}>
      */
@@ -34,13 +34,15 @@ class PaymentLedger
 
     /**
      * The bill of this fee, opened the first time it is asked for. Bill and receipt numbers come from the record's own
-     * number, so they are never shared.
+     * number, so they are never shared. A description and an amount are needed for any code without a fixed fee; an
+     * opened bill never changes.
      */
-    public static function open(Payable&Model $payable, string $code): Payment
+    public static function open(Payable&Model $payable, string $code, ?string $description = null, ?int $amountSen = null): Payment
     {
-        [$description, $amount] = self::FEES[$code];
-
-        $payment = $payable->payments()->firstOrCreate(['code' => $code], ['description' => $description, 'amount_sen' => $amount]);
+        $payment = $payable->payments()->firstOrCreate(['code' => $code], [
+            'description' => $description ?? self::FEES[$code][0],
+            'amount_sen' => $amountSen ?? self::FEES[$code][1],
+        ]);
 
         if ($payment->bill_no === null) {
             $payment->update(['bill_no' => self::number('BIL', $payment)]);
