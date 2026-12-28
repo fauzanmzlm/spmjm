@@ -161,7 +161,7 @@ class NurseForm
                             ->default(NurseStatusCatalog::AKTIF)
                             ->disabled(fn (?Nurse $record): bool => $record?->isDeceased() ?? false)
                             ->dehydrated(fn (?Nurse $record): bool => ! ($record?->isDeceased() ?? false)),
-                        Select::make('facility_id')->label(Labels::titleCase('Fasiliti'))->relationship('facility', 'name')->searchable(),
+                        Select::make('facility_id')->label(Labels::titleCase('Fasiliti'))->relationship('facility', 'name', fn (Builder $query): Builder => $query->kkm())->searchable(),
                         Select::make('ward_id')->label(Labels::titleCase('Wad / unit'))->relationship('ward', 'name')->searchable(),
                         DatePicker::make('appointed_at')->label(Labels::titleCase('Tarikh lantikan')),
                     ]),

@@ -174,6 +174,7 @@ class Statistik extends Page
         $user = auth()->user();
 
         return Facility::query()
+            ->kkm()
             ->when($user?->regionLevel() === 'fasiliti', fn (Builder $query): Builder => $query->whereKey(Facility::selfAndDescendantIds((int) $user->facility_id)))
             ->when($this->stateId, fn (Builder $query): Builder => $query->where('state_id', $this->stateId))
             ->orderBy('name')

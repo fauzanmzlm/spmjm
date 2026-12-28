@@ -220,11 +220,11 @@ class StatisticsDataQuality
     }
 
     /**
-     * Facilities in the user's region that are missing the hierarchy fields used to group statistics.
+     * KKM facilities in the user's region that are missing the hierarchy fields used to group statistics.
      */
     public static function incompleteFacilities(?User $user): Builder
     {
-        $query = self::incompleteFacility(Facility::query());
+        $query = self::incompleteFacility(Facility::query()->kkm());
 
         if (! $user || $user->isRole('matron')) {
             return $query->whereRaw('1 = 0');
