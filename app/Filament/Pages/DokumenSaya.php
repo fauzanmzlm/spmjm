@@ -30,7 +30,9 @@ class DokumenSaya extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->isRole('nurse') ?? false;
+        $user = auth()->user();
+
+        return $user?->isRole('nurse') && ! $user->nurse?->separation()->exists();
     }
 
     public function getDocuments()

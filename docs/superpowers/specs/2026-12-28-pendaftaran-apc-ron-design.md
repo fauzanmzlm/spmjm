@@ -129,11 +129,11 @@ Jika tiada rekod APC dalam sistem, borang bertanya nombor dan tahun APC terakhir
 
 ## Dokumen yang dikeluarkan
 
-- **Sijil APC** (PDF): nama, No. KP, No. Pendaftaran LJM, No. APC, kategori, tempat amalan, tempoh sah, nama Pendaftar dan kod QR.
+- **Sijil APC** (PDF): ayat dan susunan ikut contoh sijil sebenar yang anda beri (Jadual Keempat, Peraturan 8, Peraturan-Peraturan Pendaftaran Jururawat 1985). Ia menunjukkan No. APC, nama, No. KP, kategori, No. Pendaftaran LJM, tarikh habis tempoh, tarikh dikeluarkan, nama Pendaftar, serta No. resit dan amaun jika ada bayaran. Kod QR dan tarikh mula sah ditambah di bawah. Keratan "Untuk Kegunaan Pejabat Sahaja" tidak dicetak kerana maklumatnya sudah ada dalam sistem.
 - **Surat RON** (PDF): nama, No. KP, No. Pendaftaran LJM, No. RON, tempoh dan nama Pendaftar.
 - Kedua-duanya dibekukan semasa kelulusan. Jika fail gagal disimpan, kelulusan dibatalkan sepenuhnya.
 - Kod QR membuka halaman awam yang menunjukkan nama, No. APC, tempat amalan, tempoh dan status. No. KP tidak dipaparkan.
-- Nombor sementara: `APC-2028-0001` dan `RON-2027-0001`, ditentukan di satu tempat sahaja.
+- No. APC ikut sijil sebenar: nombor turutan dan tahun, contohnya `1/2028`. Satu tetapan menentukan nombor pertama, supaya tidak bertindih dengan nombor yang sudah dikeluarkan LJM. No. RON masih sementara (`RON-2027-0001`). Kedua-duanya ditentukan di satu tempat.
 
 ## Kesan pada bahagian sedia ada
 
@@ -150,8 +150,8 @@ Jika tiada rekod APC dalam sistem, borang bertanya nombor dan tahun APC terakhir
 Pembangunan boleh bermula dengan andaian ini. Setiap satu berada di satu tempat supaya mudah ditukar.
 
 1. Staf KKM tidak dikenakan yuran APC, hanya denda lewat (No. 9 dalam senarai soalan).
-2. APC tamat 31 Disember; format nombor APC dan RON adalah sementara (No. 10).
-3. Reka letak sijil dan surat, serta sama ada tandatangan digital diperlukan (No. 11).
+2. Maksud akhiran `(SP)` pada No. APC, nombor pertama yang patut dikeluarkan SPMJM, dan format No. RON (No. 10). Contoh sijil mengesahkan APC tamat 31 Disember.
+3. Reka letak surat RON, dan sama ada tandatangan diperlukan pada kedua-dua dokumen (No. 11). Sijil sebenar ditandatangani oleh Pendaftar.
 4. Jururawat yang didaftarkan dengan LJM selepas tempoh CPD bermula dikecualikan daripada CPD bagi pembaharuan pertama. Denda dikecualikan jika APC semasa dikeluarkan selepas 30 September.
 5. Pertukaran antara fasiliti KKM tidak mewajibkan APC baharu, tetapi jururawat boleh memohonnya.
 6. Yuran RON Bidan sama dengan Jururawat Masyarakat, kerana borang LJM tidak menyebut Bidan.

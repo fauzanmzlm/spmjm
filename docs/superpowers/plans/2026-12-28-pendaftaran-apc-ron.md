@@ -468,7 +468,7 @@ Tambah:
   - `canApprove`, `approve(User $user, RegistrationApplication $application): void`, `sendBack(…, string $reason): void`, `reject(…, string $reason): void`
   - `closeRunning(Nurse $nurse, ?string $kind, string $reason): void`
   - `LicenseIssuer::issue(RegistrationApplication $application, User $registrar): NurseLicense`
-  - `LicenseNumber::next(string $code, int $year): string`
+  - `LicenseNumber::next(string $code, int $year): string`: APC `1/2028` (nombor pertama daripada `config('spmjm.registration.first_apc_number')`, env `APC_FIRST_NUMBER`, lalai 1), RON `RON-2027-0001`
   - `ApcCertificate::data()`/`render()` dan `RonLetter::data()`/`render()` `(RegistrationApplication $application, ?NurseLicense $license)`; tanpa lesen, dokumen ialah draf bercop "DRAF" tanpa kod QR
   - `NurseLicense::validity(): string` (`sah`, `belum_bermula`, `tamat`, `digantung`, `dibatalkan`), `verificationUrl(): string`
 
@@ -483,7 +483,7 @@ public function test_approval_issues_next_years_apc_and_keeps_the_current_one():
 
     $license = $application->license()->sole();
     $this->assertSame('selesai', $application->status);
-    $this->assertSame(['APC-2028-0001', '2028-01-01', '2028-12-31', 'aktif'], [$license->license_no, $license->starts_at->toDateString(), $license->expires_at->toDateString(), $license->status]);
+    $this->assertSame(['1/2028', '2028-01-01', '2028-12-31', 'aktif'], [$license->license_no, $license->starts_at->toDateString(), $license->expires_at->toDateString(), $license->status]);
     // awaitingApproval() menyediakan 22 mata CPD dan APC 2027 yang masih sah.
     $this->assertSame([2028, $this->nurse->facility->name, 22], [$license->year, $license->practice_place, $license->cpd_points]);
     Storage::disk('local')->assertExists($license->document_path);
@@ -513,11 +513,12 @@ Tambah:
 - `test_sent_back_after_payment_is_not_charged_again` (RON 2 tahun dibayar, dipulangkan, `years` cuba ditukar ke 3: kekal 2, satu bil, selepas `confirm` terus ke `menunggu_kelulusan`)
 - `test_failed_file_write_issues_nothing` (disk gagal: tiada lesen, RON lama kekal, status kekal; ikut cara `TpcCertificateApprovalTest`)
 - `test_death_closes_everything_and_separation_closes_the_apc_only`
-- `RegistrationDocumentTest`: `data()` sijil mengandungi No. KP, No. LJM, tempat amalan, tempoh `01/01/2028 – 31/12/2028`; draf tiada kod QR; `render()` bermula dengan `%PDF`; nama 90 aksara masih satu halaman
+- `test_apc_numbers_run_per_year_from_the_configured_first_number` (125991 → `125991/2028`, `125992/2028`; 2029 bermula semula dari 1 kerana tetapan itu hanya untuk tahun `APC_FIRST_NUMBER_YEAR`)
+- `RegistrationDocumentTest`: `data()` sijil mengandungi No. KP, No. LJM, kategori, `31hb Disember 2028`, tarikh mula 01/01/2028, No. resit dan amaun hanya jika ada bayaran; draf tiada kod QR; `render()` bermula dengan `%PDF`; nama 90 aksara masih satu halaman
 
 - [ ] **Step 2:** Jalankan kedua-dua fail ujian. Dijangka: gagal.
 - [ ] **Step 3:** Laksanakan. `approve` memegang `Cache::lock('pendaftaran-nombor', 30)->block(10, …)` sebelum transaksi, menyemak semula `commonBlock`, kemudian `LicenseIssuer::issue()`: batalkan lesen lama, cipta lesen, simpan PDF melalui `StoredPdf::put("{$application->storageDirectory()}/dokumen.pdf", …)`. Selepas itu `refreshCompleteness()`. `sendBack` membawa ke `tidak_lengkap`.
-- [ ] **Step 4:** Paparan PDF mengikut `reports/tpc-certificate-letter.blade.php` (Jata Negara, DejaVu Sans). Kaki dokumen: "Dokumen ini dijana oleh komputer. Tandatangan tidak diperlukan." Teks badan RON: "Dengan ini dimaklumkan bahawa nama jururawat berikut dikekalkan dalam Daftar Jururawat bagi tempoh yang dinyatakan. Pemegang RON tidak dibenarkan mengamalkan kejururawatan di Malaysia tanpa APC yang sah."
+- [ ] **Step 4:** Sijil APC mengikut contoh sebenar: "JADUAL KEEMPAT", "PERATURAN-PERATURAN PENDAFTARAN JURURAWAT 1985", "(Peraturan 8)", "PERAKUAN PENGAMALAN JURURAWAT TAHUNAN", "Ini adalah untuk memperakui bahawa … telah didaftarkan sebagai seorang … dalam bahagian am bagi … Daftar Jururawat yang disenggara oleh Lembaga Jururawat Malaysia dan yang Nombor Pendaftarannya ialah … adalah dengan ini diberi kuasa untuk menjalankan amalan kejururawatan di Malaysia. Tarikh habis tempoh perakuan ini ialah 31hb Disember …". Surat RON mengikut `reports/tpc-certificate-letter.blade.php` (Jata Negara, DejaVu Sans). Kaki dokumen: "Dokumen ini dijana oleh komputer. Tandatangan tidak diperlukan." Teks badan RON: "Dengan ini dimaklumkan bahawa nama jururawat berikut dikekalkan dalam Daftar Jururawat bagi tempoh yang dinyatakan. Pemegang RON tidak dibenarkan mengamalkan kejururawatan di Malaysia tanpa APC yang sah."
 - [ ] **Step 5:** `RecordNurseDeath` memanggil `closeRunning($nurse, null, 'Jururawat telah direkod meninggal dunia.')`; `RecordNurseSeparation` memanggil `closeRunning($nurse, 'NA', 'Jururawat telah berpisah daripada perkhidmatan.')`.
 - [ ] **Step 6:** Jalankan dua fail ujian itu serta `MeninggalDuniaTest`, `NurseSeparationTest` dan `LicenseRulesTest`. Dijangka: lulus. Commit: `feat: approve registration applications and issue APC and RON`
 

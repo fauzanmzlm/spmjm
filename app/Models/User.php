@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'role', 'nurse_id', 'ward_id', 'state_id', 'facility_id', 'is_active'])]
@@ -94,6 +95,15 @@ class User extends Authenticatable implements FilamentUser
     public function isTpcRole(): bool
     {
         return $this->isRole('fasiliti', 'unit_tpc', 'pendaftar');
+    }
+
+    /**
+     * Change what the account may do, in both places that keep its role.
+     */
+    public function assumeRole(string $role): void
+    {
+        $this->forceFill(['role' => $role])->save();
+        $this->syncRoles([Role::findOrCreate($role)]);
     }
 
     public function roleLabel(): string

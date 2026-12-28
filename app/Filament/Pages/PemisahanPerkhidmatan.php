@@ -72,7 +72,7 @@ class PemisahanPerkhidmatan extends Page implements HasTable
                 ->visible(fn (): bool => $this->canManage())
                 ->authorize(fn (): bool => $this->canManage())
                 ->modalHeading(Labels::titleCase('Rekod pemisahan perkhidmatan'))
-                ->modalDescription('Jururawat akan ditandakan tidak aktif dan akaun log masuknya dinyahaktifkan.')
+                ->modalDescription('Jururawat akan ditandakan tidak aktif. Akaunnya dihadkan kepada profil dan permohonan sendiri.')
                 ->schema([
                     Select::make('nurse_id')
                         ->label(Labels::titleCase('Jururawat'))
@@ -165,7 +165,7 @@ class PemisahanPerkhidmatan extends Page implements HasTable
                     ->visible(fn (): bool => $this->canManage())
                     ->authorize(fn (): bool => $this->canManage())
                     ->modalHeading(Labels::titleCase('Batal pemisahan'))
-                    ->modalDescription('Status sebelumnya dan akaun log masuk jururawat akan dipulihkan.')
+                    ->modalDescription('Status dan peranan akaun jururawat sebelum ini akan dipulihkan.')
                     ->schema([
                         Textarea::make('cancel_reason')
                             ->label(Labels::titleCase('Sebab batal'))

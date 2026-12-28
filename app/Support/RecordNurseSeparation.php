@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Records a nurse leaving the service: marks them inactive, disables their login and keeps what is needed to undo it.
+ * Records a nurse leaving the service: marks them inactive, limits their account to their own profile and
+ * applications, and keeps what is needed to undo it.
  */
 class RecordNurseSeparation
 {
@@ -47,6 +48,7 @@ class RecordNurseSeparation
                 'notes' => filled($notes) ? trim($notes) : null,
                 'previous_status' => $nurse->current_status,
                 'user_was_active' => $user instanceof User ? (bool) $user->is_active : null,
+                'user_previous_role' => $user?->role,
                 'recorded_by' => $actor->id,
             ]);
 
@@ -57,8 +59,8 @@ class RecordNurseSeparation
             ])->save();
             AuditLogger::log('update', $nurse, meta: ['pemisahan' => $reason, 'effective_on' => $effectiveOn]);
 
-            if ($user instanceof User && $user->is_active) {
-                $user->forceFill(['is_active' => false])->save();
+            if ($user instanceof User) {
+                $user->assumeRole('nurse');
                 AuditLogger::log('update', $user, meta: ['reason' => 'pemisahan']);
             }
 
