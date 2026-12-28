@@ -52,7 +52,9 @@ class ListTpcCertificateApplications extends ListRecords
 
     public function getSubheading(): string|Htmlable|null
     {
-        return CertificateSlots::noticeFor(auth()->user());
+        return self::typeFrom($this->type) === 'ET'
+            ? (auth()->user()->isRole('fasiliti') ? 'Jururawat elektif tidak dikira dalam kuota JTWA.' : null)
+            : CertificateSlots::noticeFor(auth()->user());
     }
 
     protected function getTableQuery(): Builder
@@ -121,7 +123,7 @@ class ListTpcCertificateApplications extends ListRecords
             ->label(fn (): string => TpcQuotaApplication::TYPES[$this->neededQuotaType()])
             ->icon(Heroicon::OutlinedArrowRight)
             ->color('gray')
-            ->visible(fn (): bool => auth()->user()->isRole('fasiliti') && auth()->user()->facility?->quotaForm() && $this->blockReason() !== null)
+            ->visible(fn (): bool => self::typeFrom($this->type) !== 'ET' && auth()->user()->isRole('fasiliti') && auth()->user()->facility?->quotaForm() && $this->blockReason() !== null)
             ->url(fn (): string => TpcQuotaApplicationResource::listUrl($this->neededQuotaType()));
     }
 

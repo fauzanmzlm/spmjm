@@ -28,7 +28,8 @@ class TpcCertificatesTable
     {
         return $table
             ->columns([
-                TextColumn::make('tpc_no')->label(Labels::titleCase('No. TPC'))->weight('bold')->searchable(),
+                TextColumn::make('tpc_no')->label(Labels::titleCase('No. TPC'))->weight('bold')->searchable()
+                    ->description(fn (TpcCertificate $record): ?string => $record->is_elective ? 'Elektif' : null),
                 TextColumn::make('nurse.name')->label(Labels::titleCase('Jururawat'))->searchable()->wrap(),
                 TextColumn::make('facility.name')->label(Labels::titleCase('Fasiliti'))->searchable()->wrap()
                     ->hidden(fn (): bool => auth()->user()?->isRole('fasiliti') ?? true),
@@ -81,7 +82,7 @@ class TpcCertificatesTable
             ->outlined()
             ->visible(fn (TpcCertificate $record): bool => CertificateRegister::canCancel(auth()->user(), $record))
             ->modalHeading(fn (TpcCertificate $record): string => "Batalkan sijil {$record->tpc_no} {$record->nurse->name}?")
-            ->modalDescription('Tempat kuotanya dilepaskan, kod QR pada kad akan menunjukkan "Dibatalkan", dan pembaharuan yang sedang berjalan ditutup. Tindakan ini tidak boleh dibatalkan semula.')
+            ->modalDescription('Tempat kuota yang diambil dilepaskan, kod QR pada kad akan menunjukkan "Dibatalkan", dan pembaharuan yang sedang berjalan ditutup. Tindakan ini tidak boleh dibatalkan semula.')
             ->modalSubmitActionLabel('Batalkan sijil')
             ->schema([
                 DatePicker::make('cancelled_on')

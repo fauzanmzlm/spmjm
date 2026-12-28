@@ -155,6 +155,7 @@ class SpmjmMenu
             'kuota-ak' => TpcQuotaApplicationResource::listUrl('AK'),
             'sijil-nt' => TpcCertificateApplicationResource::listUrl('NT'),
             'sijil-rt' => TpcCertificateApplicationResource::listUrl('RT'),
+            'sijil-et' => TpcCertificateApplicationResource::listUrl('ET'),
             'sijil-tpc' => TpcCertificateResource::getUrl(),
             default => ModulBelumDibina::getUrl(['modul' => $item['slug']]),
         };
@@ -166,7 +167,7 @@ class SpmjmMenu
     public static function canOpenItem(?User $user, array $item): bool
     {
         // The TPC screens follow their own rules: private facilities may open them, most KKM staff may not.
-        if (in_array($item['screen'] ?? null, ['kuota-nk', 'kuota-rk', 'kuota-ak', 'sijil-nt', 'sijil-rt', 'sijil-tpc'], true)) {
+        if (in_array($item['screen'] ?? null, ['kuota-nk', 'kuota-rk', 'kuota-ak', 'sijil-nt', 'sijil-rt', 'sijil-et', 'sijil-tpc'], true)) {
             return QuotaAccess::canViewModule($user);
         }
 

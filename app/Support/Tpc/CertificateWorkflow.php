@@ -292,7 +292,7 @@ class CertificateWorkflow
      */
     public static function canReview(?User $user, TpcCertificateApplication $application): bool
     {
-        return $application->type === 'NT' && self::isTurnOf($user, 'unit_tpc', $application, TpcCertificateApplication::STATUS_REVIEW);
+        return $application->needsReview() && self::isTurnOf($user, 'unit_tpc', $application, TpcCertificateApplication::STATUS_REVIEW);
     }
 
     /**
@@ -350,7 +350,7 @@ class CertificateWorkflow
         $bill = null;
 
         Transition::run($application, [TpcCertificateApplication::STATUS_REVIEW], function (TpcCertificateApplication $current) use ($user, &$bill): void {
-            if ($current->type === 'NT') {
+            if ($current->needsReview()) {
                 CertificateSubmission::validateReview($current);
             }
 
@@ -466,6 +466,8 @@ class CertificateWorkflow
                     'expires_on' => $expiresOn,
                     'issued_on' => today(),
                     'registrar_name' => $user->name,
+                    'is_elective' => $current->isElective(),
+                    'workplace' => $current->isElective() ? $current->placeOfPractice() : null,
                     'verification_token' => Str::random(32),
                 ]);
                 $certificate->update([
@@ -499,7 +501,7 @@ class CertificateWorkflow
             'mailing_address' => $form['alamat_surat'],
             'phone' => $form['telefon'],
             'email' => $form['emel'],
-            'first_certified_on' => $nurse->first_certified_on ?? $application->legacy_first_certified_on ?? $startsOn,
+            'first_certified_on' => $nurse->first_certified_on ?? $application->legacy_first_certified_on ?? ($application->isElective() ? null : $startsOn),
         ])->save();
 
         return $nurse;
@@ -648,6 +650,7 @@ class CertificateWorkflow
             'form_data.nama' => ['nullable', 'string', 'max:255'],
             'form_data.pasport' => ['nullable', 'string', 'max:30'],
             'form_data.warganegara' => ['nullable', 'string', 'max:100'],
+            'form_data.tempat_penempatan' => ['nullable', 'string', 'max:255'],
             'xpats_ref' => ['nullable', 'string', 'max:255'],
             'attachments' => ['nullable', 'array'],
             'attachment_names' => ['nullable', 'array'],

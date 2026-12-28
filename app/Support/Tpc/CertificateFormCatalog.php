@@ -5,7 +5,8 @@ namespace App\Support\Tpc;
 use App\Models\TpcCertificateApplication;
 
 /**
- * Fields and attachments of the certificate forms: GLO-3 for a new certificate (NT) and GLO-5 for a renewal (RT).
+ * Fields and attachments of the certificate forms: GLO-3 for a new certificate (NT) and GLO-5 for a renewal (RT). An
+ * elective placement (ET) uses GLO-3 as well, with the placement itself added.
  */
 class CertificateFormCatalog
 {
@@ -35,12 +36,16 @@ class CertificateFormCatalog
         'lembaga_asal' => 'Lembaga kejururawatan di negara asal',
         'no_daftar_asal' => 'No. pendaftaran di negara asal',
         'tarikh_daftar_asal' => 'Tarikh pendaftaran di negara asal',
+        'tempat_penempatan' => 'Tempat penempatan',
+        'penempatan_mula' => 'Tarikh mula penempatan',
+        'penempatan_tamat' => 'Tarikh tamat penempatan',
     ];
 
     /**
      * @var array<string, list<string>>
      */
     private const SECTIONS = [
+        'Penempatan Elektif' => self::PLACEMENT_FIELDS,
         'Maklumat Jururawat' => [
             'nama', 'pasport', 'warganegara', 'jantina', 'tarikh_lahir', 'tempat_lahir', 'taraf_perkahwinan', 'nama_sebelum_kahwin',
             'alamat_tetap', 'alamat_surat', 'telefon', 'emel',
@@ -53,6 +58,13 @@ class CertificateFormCatalog
      * @var list<string>
      */
     public const OPTIONAL_FIELDS = ['nama_sebelum_kahwin', 'pos_basik'];
+
+    /**
+     * Only asked for an elective placement.
+     *
+     * @var list<string>
+     */
+    private const PLACEMENT_FIELDS = ['tempat_penempatan', 'penempatan_mula', 'penempatan_tamat'];
 
     /**
      * What GLO-5 asks for again when a certificate is renewed.
@@ -71,7 +83,7 @@ class CertificateFormCatalog
     /**
      * @var list<string>
      */
-    public const DATE_FIELDS = ['tarikh_lahir', 'latihan_mula', 'latihan_tamat', 'tarikh_daftar_asal'];
+    public const DATE_FIELDS = ['tarikh_lahir', 'latihan_mula', 'latihan_tamat', 'tarikh_daftar_asal', 'penempatan_mula', 'penempatan_tamat'];
 
     /**
      * @var array<string, string>
@@ -101,6 +113,7 @@ class CertificateFormCatalog
         'kursus_tambahan' => 'Sijil kursus tambahan (jika ada)',
         'sijil_nikah' => 'Sijil nikah (jika ada)',
         'surat_tawaran' => 'Surat tawaran atau kontrak lanjutan',
+        'surat_tawaran_elektif' => 'Surat tawaran penempatan elektif',
         'visa' => 'Visa Keluar-Masuk terkini',
         'laporan_prestasi' => 'Laporan penilaian prestasi',
         'kad_lama' => 'Salinan kad TPC lama',
@@ -137,11 +150,37 @@ class CertificateFormCatalog
     ];
 
     /**
+     * What the home board has to confirm. The ministry's elective flow only asks for the registration and the training.
+     *
+     * @return array<string, string>
+     */
+    public static function reviewAttachmentsFor(string $type): array
+    {
+        return $type === 'ET' ? array_diff_key(self::REVIEW_ATTACHMENTS, ['good_standing' => true]) : self::REVIEW_ATTACHMENTS;
+    }
+
+    /**
+     * An elective nurse does not sit the board's examination.
+     *
+     * @return array<string, string>
+     */
+    public static function reviewFieldsFor(string $type): array
+    {
+        return $type === 'ET'
+            ? array_intersect_key(self::REVIEW_FIELDS, ['vor_received_on' => true, 'vot_received_on' => true])
+            : self::REVIEW_FIELDS;
+    }
+
+    /**
      * @return list<string>
      */
     public static function fieldsFor(string $type): array
     {
-        return $type === 'RT' ? self::RENEWAL_FIELDS : array_keys(self::FIELDS);
+        return match ($type) {
+            'RT' => self::RENEWAL_FIELDS,
+            'ET' => array_keys(self::FIELDS),
+            default => array_values(array_diff(array_keys(self::FIELDS), self::PLACEMENT_FIELDS)),
+        };
     }
 
     /**
@@ -171,7 +210,11 @@ class CertificateFormCatalog
 
         return [
             'gambar', 'pasport', 'sijil_lahir', 'cv', 'sijil_pendidikan', 'sijil_latihan', 'transkrip', 'sijil_pendaftaran', 'lesen_amalan', 'testimoni',
-            ...($application->quota_form === 'GLO-2' ? ['sijil_mengajar'] : []),
+            ...match (true) {
+                $application->isElective() => ['surat_tawaran_elektif'],
+                $application->quota_form === 'GLO-2' => ['sijil_mengajar'],
+                default => [],
+            },
         ];
     }
 

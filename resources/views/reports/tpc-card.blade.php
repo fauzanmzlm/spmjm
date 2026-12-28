@@ -60,7 +60,7 @@
             <div class="line" style="{{ $valueFont }} font-size: {{ $nameSize }}"><span class="label" style="font-family: Helvetica; font-size: 7.5pt">Name:</span> {{ $name }}</div>
             <div class="line"><span class="label">Passport No:</span> {{ $passportNo }}</div>
             <div class="line"><span class="label">Valid Date:</span> {{ $validFrom ? "{$validFrom} to {$validTo}" : \App\Support\Tpc\CertificateCard::TO_BE_SET }}</div>
-            <div class="line"><span class="label">Position:</span> {{ $position }}</div>
+            <div class="line"><span class="label">Position:</span> {{ $position }}@if ($isElective) <strong>(ELECTIVE)</strong>@endif</div>
         </div>
         <div class="signature">Registrar<br>Nursing Board Malaysia</div>
     </div>
@@ -71,7 +71,7 @@
         @endif
         <div class="statement">
             This Temporary Practising Certificate is to enable the holder to practice as a "{{ $position }}" at
-            <strong style="{{ $valueFont }} font-size: {{ $facilitySize }}">{{ $facility }}</strong> only.
+            <strong style="{{ $valueFont }} font-size: {{ $facilitySize }}">{{ $facility }}</strong> only{{ $isElective ? ', for an elective placement' : '' }}.
             <div class="issued"><span class="label">Date of Issue:</span> {{ $issuedOn }}</div>
         </div>
         @if ($qrCode)
@@ -89,7 +89,7 @@
         <tr><td class="label">Passport No:</td><td>{{ $passportNo }}</td></tr>
         <tr><td class="label">Place of Practice:</td><td style="{{ $valueFont }}">{{ $facility }}</td></tr>
         <tr><td class="label">Valid Date:</td><td>{{ $validFrom ? "{$validFrom} - {$validTo}" : \App\Support\Tpc\CertificateCard::TO_BE_SET }}</td></tr>
-        <tr><td class="label">Position:</td><td>{{ mb_strtoupper($position) }}</td></tr>
+        <tr><td class="label">Position:</td><td>{{ mb_strtoupper($position) }}{{ $isElective ? ' (ELECTIVE)' : '' }}</td></tr>
         <tr><td class="label">Issue Date:</td><td>{{ $issuedOn }}</td></tr>
     </table>
     <div class="hint">Print at actual size (100%). Cut along the solid line, fold along the dashed line, then laminate. Keep this part for your records.</div>

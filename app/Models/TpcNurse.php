@@ -41,8 +41,8 @@ class TpcNurse extends Model
      */
     public function certificateToRenew(Facility $facility): ?TpcCertificate
     {
-        return $this->certificates()->whereBelongsTo($facility)->inForce()->orderByDesc('expires_on')->first()
-            ?? $this->certificates()->whereBelongsTo($facility)->latest('id')->first();
+        return $this->certificates()->forEmployment()->whereBelongsTo($facility)->inForce()->orderByDesc('expires_on')->first()
+            ?? $this->certificates()->forEmployment()->whereBelongsTo($facility)->latest('id')->first();
     }
 
     /**

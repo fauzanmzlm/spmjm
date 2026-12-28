@@ -31,8 +31,14 @@
                                     </div>
                                     <div>
                                         <dt class="text-gray-600 dark:text-gray-300">Tempat amalan / Place of practice</dt>
-                                        <dd class="text-base font-semibold">{{ $certificate->facility->name }}</dd>
+                                        <dd class="text-base font-semibold">{{ $certificate->placeOfPractice() }}</dd>
                                     </div>
+                                    @if ($certificate->is_elective)
+                                        <div>
+                                            <dt class="text-gray-600 dark:text-gray-300">Jenis / Type</dt>
+                                            <dd class="text-base font-semibold">Penempatan elektif / Elective placement</dd>
+                                        </div>
+                                    @endif
                                     <div>
                                         <dt class="text-gray-600 dark:text-gray-300">Tempoh sah / Valid period</dt>
                                         <dd class="text-base font-semibold">{{ $certificate->starts_on->format('d/m/Y') }} – {{ $certificate->expires_on->format('d/m/Y') }}</dd>

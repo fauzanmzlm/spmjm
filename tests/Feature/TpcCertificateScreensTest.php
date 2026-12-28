@@ -31,7 +31,7 @@ class TpcCertificateScreensTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const MENU = ['Pendaftaran Baharu TPC', 'Pembaharuan TPC', 'Sijil TPC'];
+    private const MENU = ['Pendaftaran Baharu TPC', 'Pembaharuan TPC', 'Pendaftaran Elektif TPC', 'Sijil TPC'];
 
     private Facility $hospital;
 
@@ -87,15 +87,15 @@ class TpcCertificateScreensTest extends TestCase
         $this->application()->renewal()->withStatus(TpcCertificateApplication::STATUS_PROCESSING_FEE)->create();
 
         $this->actingAs($this->unitTpc);
-        $this->assertSame(['2', null], $this->navigation(fn (NavigationItem $item): ?string => $item->getBadge()));
+        $this->assertSame(['2', null, null], $this->navigation(fn (NavigationItem $item): ?string => $item->getBadge()));
 
         $this->actingAs($this->applicant);
-        $this->assertSame([null, '1'], $this->navigation(fn (NavigationItem $item): ?string => $item->getBadge()));
+        $this->assertSame([null, '1', null], $this->navigation(fn (NavigationItem $item): ?string => $item->getBadge()));
 
         foreach ([
-            TpcCertificateApplicationResource::getUrl() => [true, false],
-            TpcCertificateApplicationResource::listUrl('RT') => [false, true],
-            TpcCertificateApplicationResource::getUrl('view', ['record' => $new]) => [true, false],
+            TpcCertificateApplicationResource::getUrl() => [true, false, false],
+            TpcCertificateApplicationResource::listUrl('RT') => [false, true, false],
+            TpcCertificateApplicationResource::getUrl('view', ['record' => $new]) => [true, false, false],
         ] as $url => $active) {
             $this->get($url)->assertOk();
             $this->assertSame($active, $this->navigation(fn (NavigationItem $item): bool => $item->isActive()));

@@ -53,6 +53,14 @@ class TpcCertificateApplicationFactory extends Factory
     }
 
     /**
+     * An elective placement of three months.
+     */
+    public function elective(): static
+    {
+        return $this->state(fn (): array => ['type' => 'ET']);
+    }
+
+    /**
      * Every field and attachment filled in, with a real photo on the private disk because the card prints it. Tests
      * that use this state must fake that disk.
      *
@@ -166,6 +174,9 @@ class TpcCertificateApplicationFactory extends Factory
             'lembaga_asal' => 'Professional Regulation Commission',
             'no_daftar_asal' => 'RN-0812345',
             'tarikh_daftar_asal' => '2014-09-15',
+            'tempat_penempatan' => 'Hospital Penempatan',
+            'penempatan_mula' => '2027-02-01',
+            'penempatan_tamat' => '2027-04-30',
         ];
     }
 }

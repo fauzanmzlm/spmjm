@@ -75,7 +75,7 @@ class TpcCertificateApplicationForm
             ->columns(2)
             ->schema([
                 ...array_map(fn (string $field): Field => self::field($record, $field), $fields),
-                ...($title === array_key_first($sections) ? [self::xpatsField()] : []),
+                ...($title === 'Maklumat Jururawat' && ! $record->isElective() ? [self::xpatsField()] : []),
             ]), array_keys($sections), $sections);
     }
 
@@ -104,7 +104,9 @@ class TpcCertificateApplicationForm
             'emel' => TextInput::make($name)->email()->maxLength(255)->validationMessages(['email' => 'E-mel tidak sah.']),
             'pengalaman_tahun' => TextInput::make($name)->integer()->minValue(0)->maxValue(CertificateSubmission::MAX_EXPERIENCE_YEARS)
                 ->validationMessages(['integer' => 'Isi nombor bulat.', 'min' => 'Nilai minimum ialah :min.', 'max' => 'Nilai maksimum ialah :max.']),
-            'tarikh_lahir', 'latihan_mula', 'latihan_tamat', 'tarikh_daftar_asal' => DatePicker::make($name),
+            'tempat_penempatan' => TextInput::make($name)->maxLength(255)->columnSpanFull()->helperText('Nama hospital atau institusi tempat jururawat menjalani elektif. Dicetak pada kad TPC.'),
+            'penempatan_tamat' => DatePicker::make($name)->helperText('Maksimum satu tahun dari tarikh mula.'),
+            'penempatan_mula', 'tarikh_lahir', 'latihan_mula', 'latihan_tamat', 'tarikh_daftar_asal' => DatePicker::make($name),
             default => TextInput::make($name)->maxLength(255),
         };
     }
@@ -123,7 +125,11 @@ class TpcCertificateApplicationForm
 
         return Section::make('Lampiran')
             ->description('Semua salinan mesti diakui sah. PDF, JPG atau PNG, maksimum 10 MB sefail. Setiap lampiran boleh mengandungi beberapa fail.'
-                .($record->type === 'NT' ? ' VOR, VOT dan surat Good Standing dihantar terus oleh lembaga atau kolej asal kepada LJM.' : ''))
+                .match ($record->type) {
+                    'NT' => ' VOR, VOT dan surat Good Standing dihantar terus oleh lembaga atau kolej asal kepada LJM.',
+                    'ET' => ' VOR dan VOT dihantar terus oleh lembaga atau kolej asal kepada LJM.',
+                    default => '',
+                })
             ->columns(2)
             ->schema([
                 self::photoField($record),

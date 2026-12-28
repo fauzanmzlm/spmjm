@@ -26,6 +26,7 @@ class TpcCertificateApplication extends Model implements Payable
     public const TYPES = [
         'NT' => 'Pendaftaran Baharu TPC',
         'RT' => 'Pembaharuan TPC',
+        'ET' => 'Pendaftaran Elektif TPC',
     ];
 
     public const STATUS_DRAFT = 'draf';
@@ -148,6 +149,30 @@ class TpcCertificateApplication extends Model implements Payable
     public function scopeRunning(Builder $query): Builder
     {
         return $query->whereNotIn('status', [self::STATUS_DRAFT, ...self::ENDED]);
+    }
+
+    /**
+     * A placement for training rather than employment, which takes no place in the quota.
+     */
+    public function isElective(): bool
+    {
+        return $this->type === 'ET';
+    }
+
+    /**
+     * Whether the home board has to confirm the nurse. For a renewal it already did.
+     */
+    public function needsReview(): bool
+    {
+        return $this->type !== 'RT';
+    }
+
+    /**
+     * Where the nurse will practise. An elective nurse is placed by the applicant, often somewhere else.
+     */
+    public function placeOfPractice(): string
+    {
+        return $this->isElective() ? (string) ($this->form_data['tempat_penempatan'] ?? '') : $this->facility->name;
     }
 
     /**
