@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\TpcQuotaApplications\Pages\Concerns;
+namespace App\Filament\Concerns;
 
 use Closure;
 use Filament\Notifications\Notification;
@@ -8,7 +8,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Lets the buttons of an application's page take one step of its TPC workflow.
+ * Lets the buttons of an application's page take one step of its workflow.
  */
 trait RunsWorkflowSteps
 {

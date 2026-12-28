@@ -19,7 +19,7 @@
 - PHPDoc sahaja, tiada komen dalam baris kecuali logik yang luar biasa.
 - Setiap perubahan status melalui `Transition::run`, direkod dalam `registration_events` dan `AuditLogger`.
 - Lampiran, sijil dan surat disimpan pada disk `local` (peribadi) dalam `pendaftaran/{id}`.
-- Aliran TPC mesti kekal sama. Semua 713 ujian sedia ada lulus sebelum kerja ini bermula.
+- Aliran TPC mesti kekal sama. Semua 878 ujian sedia ada lulus sebelum kerja ini bermula. Ujian memerlukan `.env` (salinan `.env.example`), kerana teks yang disemak bergantung pada `APP_LOCALE=ms`.
 - Zon masa aplikasi ialah `Asia/Kuala_Lumpur`; semua tarikh tutup mengikut zon itu.
 - Jangan jalankan serentak kelas ujian yang memakai `Storage::fake('local')`. Semuanya berkongsi satu folder dan akan saling memadam.
 - Sebelum setiap commit: `vendor/bin/pint --dirty --format agent`.

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support\Tpc;
+namespace App\Support\Workflow;
 
 use Illuminate\Support\Facades\DB;
 

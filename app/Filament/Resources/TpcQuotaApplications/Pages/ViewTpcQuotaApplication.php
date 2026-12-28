@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Pages;
 
-use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\RunsWorkflowSteps;
+use App\Filament\Concerns\RunsWorkflowSteps;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Support\AuditLogger;
@@ -10,7 +10,7 @@ use App\Support\Labels;
 use App\Support\Tpc\QuotaPresenter;
 use App\Support\Tpc\QuotaRatio;
 use App\Support\Tpc\QuotaWorkflow;
-use App\Support\Tpc\ReasonField;
+use App\Support\Workflow\ReasonField;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;

@@ -4,11 +4,9 @@ namespace App\Support\Tpc;
 
 use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
+use App\Support\Workflow\QrCode;
+use App\Support\Workflow\StoredPdf;
 use Barryvdh\DomPDF\Facade\Pdf;
-use chillerlan\QRCode\Common\EccLevel;
-use chillerlan\QRCode\Output\QROutputInterface;
-use chillerlan\QRCode\QRCode;
-use chillerlan\QRCode\QROptions;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 
@@ -64,7 +62,7 @@ class CertificateCard
             'issuedOn' => $certificate?->issued_on->format('d.m.Y') ?? self::TO_BE_SET,
             'position' => self::POSITION,
             'photo' => self::photo($application),
-            'qrCode' => $certificate ? self::qrCode($certificate->verificationUrl()) : null,
+            'qrCode' => $certificate ? QrCode::png($certificate->verificationUrl()) : null,
             'needsWideFont' => ! self::isWestern($name.$facility),
         ];
     }
@@ -161,16 +159,5 @@ class CertificateCard
         };
 
         return $angle === 0 ? $image : imagerotate($image, $angle, 0);
-    }
-
-    private static function qrCode(string $url): string
-    {
-        return (new QRCode(new QROptions([
-            'eccLevel' => EccLevel::M,
-            'outputType' => QROutputInterface::GDIMAGE_PNG,
-            'scale' => 12,
-            'addQuietzone' => false,
-            'imageTransparent' => false,
-        ])))->render($url);
     }
 }

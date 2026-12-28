@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Support\Tpc;
+namespace App\Support\Workflow;
 
 use App\Support\Labels;
 use Filament\Forms\Components\Textarea;
 
 /**
- * The reason that must be given with a step that goes against a facility or a colleague.
+ * The reason that must be given with a step that goes against an applicant or a colleague.
  */
 class ReasonField
 {

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\TpcCertificateApplications\Pages;
 
+use App\Filament\Concerns\RunsWorkflowSteps;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
-use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\RunsWorkflowSteps;
 use App\Models\Payment;
 use App\Models\TpcCertificateApplication;
 use App\Support\PaymentLedger;

@@ -9,7 +9,7 @@ use App\Support\Tpc\CertificateAccess;
 use App\Support\Tpc\CertificateEligibility;
 use App\Support\Tpc\CertificateRegister;
 use App\Support\Tpc\CertificateWorkflow;
-use App\Support\Tpc\ReasonField;
+use App\Support\Workflow\ReasonField;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Toggle;
