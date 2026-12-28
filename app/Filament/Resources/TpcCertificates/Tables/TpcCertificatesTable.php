@@ -9,7 +9,6 @@ use App\Support\Tpc\CertificateAccess;
 use App\Support\Tpc\CertificateEligibility;
 use App\Support\Tpc\CertificateRegister;
 use App\Support\Tpc\CertificateWorkflow;
-use App\Support\Tpc\PhoneLine;
 use App\Support\Tpc\ReasonField;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -74,6 +73,7 @@ class TpcCertificatesTable
     {
         return Action::make('perbaharui')
             ->label('Perbaharui')
+            ->extraAttributes(['class' => 'max-md:px-2'])
             ->icon(Heroicon::OutlinedArrowPath)
             ->visible(fn (TpcCertificate $record): bool => CertificateEligibility::canRenew(auth()->user(), $record))
             ->action(function (TpcCertificate $record, Component $livewire): void {

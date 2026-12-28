@@ -4,10 +4,10 @@ namespace App\Filament\Resources\TpcCertificateApplications\Tables;
 
 use App\Filament\Resources\TpcCertificateApplications\Pages\ListTpcCertificateApplications;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
+use App\Filament\Resources\TpcCertificates\Tables\PhoneLine;
 use App\Models\TpcCertificateApplication;
 use App\Support\AccessScope;
 use App\Support\Labels;
-use App\Support\Tpc\PhoneLine;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;

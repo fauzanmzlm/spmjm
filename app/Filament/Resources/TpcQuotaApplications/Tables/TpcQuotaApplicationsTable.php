@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Tables;
 
+use App\Filament\Resources\TpcCertificates\Tables\PhoneLine;
 use App\Filament\Resources\TpcQuotaApplications\Pages\ListTpcQuotaApplications;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Support\Labels;
-use App\Support\Tpc\PhoneLine;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;

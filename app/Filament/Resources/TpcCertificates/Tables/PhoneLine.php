@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support\Tpc;
+namespace App\Filament\Resources\TpcCertificates\Tables;
 
 use Illuminate\Support\HtmlString;
 
