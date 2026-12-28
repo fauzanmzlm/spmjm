@@ -1,0 +1,214 @@
+<?php
+
+namespace App\Support\Registration;
+
+use App\Models\ApcType;
+use App\Models\Nurse;
+use App\Models\RegistrationApplication;
+use App\Support\NurseStatusCatalog;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+
+/**
+ * What one kind of application asks for, checks, charges and issues. The workflow is the same for every kind.
+ */
+abstract class ApplicationKind
+{
+    /**
+     * Labels of the form fields every kind shares.
+     *
+     * @var array<string, string>
+     */
+    protected const CONTACT_FIELDS = [
+        'alamat_surat' => 'Alamat surat-menyurat',
+        'telefon' => 'No. telefon',
+        'emel' => 'E-mel',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    protected const DISCIPLINE_FIELDS = [
+        'pernah_tatatertib' => 'Pernah dikenakan tindakan tatatertib atau disabitkan kesalahan jenayah?',
+        'butiran_tatatertib' => 'Butiran tindakan atau kesalahan',
+    ];
+
+    /**
+     * Nurse category by service scheme.
+     *
+     * @var array<string, string>
+     */
+    private const SCHEME_TYPES = [
+        'JURURAWAT' => 'JB',
+        'JURURAWAT_KONTRAK' => 'JB',
+        'JURURAWAT_MASYARAKAT' => 'JM',
+        'PENOLONG_JURURAWAT' => 'PJ',
+        'BIDAN_TERLATIH' => 'BD',
+    ];
+
+    public static function for(string $code): self
+    {
+        return match ($code) {
+            'NA' => new ApcKind,
+            default => throw new InvalidArgumentException("Unknown application kind [{$code}]."),
+        };
+    }
+
+    /**
+     * The steps of the BRS flow: code to label.
+     *
+     * @return array<string, string>
+     */
+    abstract public function steps(): array;
+
+    /**
+     * The BRS step of a stage of the workflow.
+     *
+     * @param  'submit'|'correct'|'review'|'bill'|'pay'|'decide'|'replace'|'issue'  $stage
+     */
+    abstract public function step(string $stage): string;
+
+    /**
+     * Code of the licence type an approval issues.
+     */
+    abstract public function licenseCode(): string;
+
+    /**
+     * Why the nurse cannot apply today, or null when they can. An application that is checked again is passed along, so
+     * it does not block itself.
+     */
+    abstract public function block(Nurse $nurse, ?RegistrationApplication $current = null): ?string;
+
+    /**
+     * Columns and form_data of a new draft.
+     *
+     * @return array<string, mixed>
+     */
+    abstract public function defaults(Nurse $nurse): array;
+
+    /**
+     * What follows from the nurse's record and the answers so far, worked out again on every save.
+     *
+     * @return array<string, mixed>
+     */
+    abstract public function snapshot(RegistrationApplication $application): array;
+
+    /**
+     * Fields the applicant fills in, in the order they are shown: key to label.
+     *
+     * @return array<string, string>
+     */
+    abstract public function fields(): array;
+
+    /**
+     * Rules of a complete form, keyed as on the application.
+     *
+     * @return array<string, list<mixed>>
+     */
+    abstract public function rules(RegistrationApplication $application): array;
+
+    /**
+     * What is wrong with a form whose fields are all valid on their own: field to message.
+     *
+     * @return array<string, string>
+     */
+    public function problems(RegistrationApplication $application): array
+    {
+        return [];
+    }
+
+    /**
+     * @return array<string, array{label: string, isRequired: bool}>
+     */
+    abstract public function attachments(RegistrationApplication $application): array;
+
+    /**
+     * Statements the reviewer has to tick before confirming.
+     *
+     * @return array<string, string>
+     */
+    abstract public function reviewChecks(RegistrationApplication $application): array;
+
+    /**
+     * What there is to pay: description and amount in sen, or null when nothing is due.
+     *
+     * @return array{0: string, 1: int}|null
+     */
+    abstract public function fee(RegistrationApplication $application): ?array;
+
+    /**
+     * First and last day of the licence when it is approved on the given day.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    abstract public function period(RegistrationApplication $application, CarbonInterface $approvedOn): array;
+
+    /**
+     * The conditions every kind shares.
+     */
+    protected function commonBlock(Nurse $nurse, ?RegistrationApplication $current): ?string
+    {
+        $running = $nurse->registrationApplications()->running()->whereKeyNot($current?->id)->first();
+
+        return match (true) {
+            $this->hasDisciplinaryCase($nurse) => 'Permohonan tidak dibenarkan kerana terdapat tindakan tatatertib. Hubungi Unit APC.',
+            $nurse->requires_tpc => 'Jururawat warga asing menggunakan TPC, bukan APC atau RON.',
+            blank($nurse->ljm_no) => 'No. Pendaftaran LJM belum ada dalam profil anda. Minta HR kemas kini.',
+            $running !== null => "Anda masih ada permohonan {$running->reference_no} yang sedang diproses.",
+            default => null,
+        };
+    }
+
+    /**
+     * @return array{alamat_surat: ?string, telefon: ?string, emel: ?string}
+     */
+    protected function contactDefaults(Nurse $nurse): array
+    {
+        return ['alamat_surat' => $nurse->mailing_address, 'telefon' => $nurse->phone, 'emel' => $nurse->email];
+    }
+
+    /**
+     * The nurse as they stand on the application, so it still reads the same after their record changes.
+     *
+     * @return array<string, mixed>
+     */
+    protected function identity(Nurse $nurse): array
+    {
+        return ['facility_id' => $nurse->facility_id, 'nurse_name' => $nurse->name, 'ic_no' => $nurse->ic_no, 'ljm_no' => $nurse->ljm_no];
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    protected function commonRules(): array
+    {
+        return [
+            'apc_type_id' => ['required', Rule::exists('apc_types', 'id')->where('is_active', true)],
+            'form_data.alamat_surat' => ['required', 'string', 'max:500'],
+            'form_data.telefon' => ['required', 'string', 'max:30'],
+            'form_data.emel' => ['required', 'email', 'max:255'],
+            'form_data.pernah_tatatertib' => ['required', Rule::in(['ya', 'tidak'])],
+            'form_data.butiran_tatatertib' => ['nullable', 'required_if:form_data.pernah_tatatertib,ya', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * The nurse's category from their grade, or from their last APC when the grade does not tell.
+     */
+    protected function defaultTypeId(Nurse $nurse): ?int
+    {
+        $code = self::SCHEME_TYPES[$nurse->grade?->serviceScheme?->code] ?? null;
+
+        return $code !== null
+            ? ApcType::query()->where('code', $code)->where('is_active', true)->value('id')
+            : $nurse->licenses()->whereNotNull('apc_type_id')->latest('expires_at')->value('apc_type_id');
+    }
+
+    private function hasDisciplinaryCase(Nurse $nurse): bool
+    {
+        return $nurse->disciplinary_flag
+            || in_array($nurse->current_status, [NurseStatusCatalog::TATATERTIB, NurseStatusCatalog::DIGANTUNG, NurseStatusCatalog::DISENARAI_HITAM], true);
+    }
+}

@@ -187,4 +187,9 @@ return [
         // Stands in for iGFMAS in demos. It never works in production, whatever is set here.
         'payment_simulation' => (bool) env('TPC_PAYMENT_SIMULATION', false),
     ],
+
+    'registration' => [
+        // Ministry nurses only pay the late fine until KKM decides that they pay the APC fee as well.
+        'charge_kkm_apc_fee' => (bool) env('APC_CHARGE_KKM_FEE', false),
+    ],
 ];
