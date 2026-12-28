@@ -20,7 +20,7 @@
     @endif
 
     @if ($warnings !== [])
-        <x-filament::callout color="warning" :icon="\Filament\Support\Icons\Heroicon::OutlinedExclamationTriangle" heading="Semak kriteria penggajian">
+        <x-filament::callout color="warning" :icon="\Filament\Support\Icons\Heroicon::OutlinedExclamationTriangle" heading="Perkara untuk disemak">
             <x-slot name="description">
                 <ul class="grid list-disc gap-1 pl-5">
                     @foreach ($warnings as $warning)
