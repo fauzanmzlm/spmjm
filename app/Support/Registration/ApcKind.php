@@ -174,6 +174,11 @@ class ApcKind extends ApplicationKind
         ];
     }
 
+    public function attachmentNames(): array
+    {
+        return ['surat_majikan', 'perakuan_pendaftaran', 'surat_lantikan_spa', 'cpd_lb', 'apc_terakhir', 'lain'];
+    }
+
     /**
      * A category that escapes CPD and the fine rests on there being no APC last year, which only the employer can tell.
      */

@@ -2,10 +2,13 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\RegistrationApplications\RegistrationApplicationResource;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
+use App\Models\RegistrationApplication;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcQuotaApplication;
+use App\Support\Registration\RegistrationAccess;
 use App\Support\SpmjmMenu;
 use App\Support\Tpc\CertificateAccess;
 use App\Support\Tpc\QuotaAccess;
@@ -31,7 +34,7 @@ class DashboardSistem extends Page
 
     public static function shouldRegisterNavigation(): bool
     {
-        return SpmjmMenu::canSeeStaffModules(auth()->user()) || (auth()->user()?->isTpcRole() ?? false);
+        return SpmjmMenu::canSeeStaffModules(auth()->user()) || (auth()->user()?->handlesApplications() ?? false);
     }
 
     public static function canAccess(): bool
@@ -62,7 +65,7 @@ class DashboardSistem extends Page
     }
 
     /**
-     * Applications waiting for this user, for the roles that take part in the TPC workflow. Empty when nothing is.
+     * Applications waiting for this user, whichever part they take in the TPC, APC or RON workflow. Empty when nothing is.
      *
      * @return list<array{label: string, count: int, url: string}>
      */
@@ -70,17 +73,17 @@ class DashboardSistem extends Page
     {
         $user = auth()->user();
 
-        if (! $user->isTpcRole()) {
-            return [];
-        }
-
         $tasks = [];
 
-        foreach (TpcQuotaApplication::TYPES as $type => $label) {
+        foreach (RegistrationApplication::KINDS as $kind => $label) {
+            $tasks[] = ['label' => $label, 'count' => RegistrationAccess::pendingCount($user, $kind), 'url' => RegistrationApplicationResource::listUrl($kind)];
+        }
+
+        foreach ($user->isTpcRole() ? TpcQuotaApplication::TYPES : [] as $type => $label) {
             $tasks[] = ['label' => $label, 'count' => QuotaAccess::pendingCount($user, $type), 'url' => TpcQuotaApplicationResource::listUrl($type)];
         }
 
-        foreach (TpcCertificateApplication::TYPES as $type => $label) {
+        foreach ($user->isTpcRole() ? TpcCertificateApplication::TYPES : [] as $type => $label) {
             $tasks[] = ['label' => $label, 'count' => CertificateAccess::pendingCount($user, $type), 'url' => TpcCertificateApplicationResource::listUrl($type)];
         }
 

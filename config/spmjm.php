@@ -56,8 +56,9 @@ return [
             'icon' => 'clipboard-document-check',
             'items' => [
                 ['slug' => 'bahagian-am-daftar', 'label' => 'Bahagian Am Daftar'],
-                ['slug' => 'permohonan-apc', 'label' => 'APC & TPC', 'screen' => 'nurse-licenses'],
-                ['slug' => 'permohonan-ron', 'label' => 'RON'],
+                ['slug' => 'permohonan-apc', 'label' => 'Permohonan APC', 'screen' => 'daftar-na'],
+                ['slug' => 'permohonan-ron', 'label' => 'Permohonan RON', 'screen' => 'daftar-nr'],
+                ['slug' => 'rekod-lesen', 'label' => 'Rekod APC, RON & TPC', 'screen' => 'nurse-licenses'],
                 ['slug' => 'permohonan-vor', 'label' => 'VOR'],
                 ['slug' => 'permohonan-vot', 'label' => 'VOT'],
                 ['slug' => 'logs-cogs', 'label' => 'LOGS/COGS'],

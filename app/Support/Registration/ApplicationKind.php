@@ -155,6 +155,13 @@ abstract class ApplicationKind
     abstract public function attachments(RegistrationApplication $application): array;
 
     /**
+     * Every attachment that attachments() may ask for, whatever the answers are.
+     *
+     * @return list<string>
+     */
+    abstract public function attachmentNames(): array;
+
+    /**
      * Statements the reviewer has to tick before confirming.
      *
      * @return array<string, string>

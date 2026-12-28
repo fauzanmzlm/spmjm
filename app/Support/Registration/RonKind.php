@@ -208,6 +208,11 @@ class RonKind extends ApplicationKind
         ];
     }
 
+    public function attachmentNames(): array
+    {
+        return ['perakuan_pendaftaran', ...array_column(self::PROOFS, 0), 'surat_peletakan_jawatan', 'lain'];
+    }
+
     public function reviewChecks(RegistrationApplication $application): array
     {
         return ['dokumen' => 'Maklumat dan lampiran lengkap serta betul.'];

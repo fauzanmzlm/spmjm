@@ -7,6 +7,7 @@ use App\Models\Nurse;
 use App\Models\NurseCredential;
 use App\Models\NurseLicense;
 use App\Models\User;
+use App\Support\Registration\RegistrationAccess;
 use App\Support\Tpc\CertificateAccess;
 use App\Support\Tpc\QuotaAccess;
 use Illuminate\Database\Eloquent\Builder;
@@ -67,6 +68,11 @@ class NavigationBadges
     public static function pendingCertificateApplications(string $type, ?User $user = null): ?string
     {
         return self::badge(CertificateAccess::pendingCount($user ?? auth()->user(), $type));
+    }
+
+    public static function pendingRegistrationApplications(string $kind, ?User $user = null): ?string
+    {
+        return self::badge(RegistrationAccess::pendingCount($user ?? auth()->user(), $kind));
     }
 
     private static function scopedToNurse(Builder $query, ?User $user): Builder

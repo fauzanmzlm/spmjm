@@ -31,7 +31,7 @@ class RegistrationWorkflow
      *
      * @var list<string>
      */
-    private const DRAFT_FIELDS = ['year', 'years', 'apc_type_id', 'form_data', 'attachments', 'attachment_names', 'declaration_accepted'];
+    public const DRAFT_FIELDS = ['year', 'years', 'apc_type_id', 'form_data', 'attachments', 'attachment_names', 'declaration_accepted'];
 
     /**
      * What the fee was worked out from, so it is fixed once paid.

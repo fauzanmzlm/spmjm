@@ -32,6 +32,7 @@ use App\Filament\Resources\Nurses\NurseResource;
 use App\Filament\Resources\NurseStatuses\NurseStatusResource;
 use App\Filament\Resources\QualificationLevels\QualificationLevelResource;
 use App\Filament\Resources\Races\RaceResource;
+use App\Filament\Resources\RegistrationApplications\RegistrationApplicationResource;
 use App\Filament\Resources\Religions\ReligionResource;
 use App\Filament\Resources\ServiceSchemes\ServiceSchemeResource;
 use App\Filament\Resources\Specializations\SpecializationResource;
@@ -48,6 +49,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Resources\Wards\WardResource;
 use App\Filament\Resources\WorkFields\WorkFieldResource;
 use App\Models\User;
+use App\Support\Registration\RegistrationAccess;
 use App\Support\Tpc\QuotaAccess;
 use Filament\Navigation\NavigationItem;
 use Filament\Support\Icons\Heroicon;
@@ -150,6 +152,8 @@ class SpmjmMenu
             'meninggal-dunia' => MeninggalDunia::getUrl(),
             'cuti-sakit' => CutiSakit::getUrl(),
             'laporan' => Laporan::getUrl(),
+            'daftar-na' => RegistrationApplicationResource::listUrl('NA'),
+            'daftar-nr' => RegistrationApplicationResource::listUrl('NR'),
             'kuota-nk' => TpcQuotaApplicationResource::listUrl('NK'),
             'kuota-rk' => TpcQuotaApplicationResource::listUrl('RK'),
             'kuota-ak' => TpcQuotaApplicationResource::listUrl('AK'),
@@ -169,6 +173,11 @@ class SpmjmMenu
         // The TPC screens follow their own rules: private facilities may open them, most KKM staff may not.
         if (in_array($item['screen'] ?? null, ['kuota-nk', 'kuota-rk', 'kuota-ak', 'sijil-nt', 'sijil-rt', 'sijil-et', 'sijil-tpc'], true)) {
             return QuotaAccess::canViewModule($user);
+        }
+
+        // Nurses apply for their own APC and RON, so these two are not for staff alone.
+        if (in_array($item['screen'] ?? null, ['daftar-na', 'daftar-nr'], true)) {
+            return RegistrationAccess::canViewModule($user, $item['screen'] === 'daftar-na' ? 'NA' : 'NR');
         }
 
         if (! self::canSeeStaffModules($user)) {
