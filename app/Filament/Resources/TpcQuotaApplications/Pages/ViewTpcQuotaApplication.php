@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Pages;
 
+use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\RunsWorkflowSteps;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Support\AuditLogger;
@@ -9,11 +10,9 @@ use App\Support\Labels;
 use App\Support\Tpc\QuotaPresenter;
 use App\Support\Tpc\QuotaRatio;
 use App\Support\Tpc\QuotaWorkflow;
-use Closure;
+use App\Support\Tpc\ReasonField;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -21,14 +20,14 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Arr;
-use Illuminate\Validation\ValidationException;
 
 /**
  * @property TpcQuotaApplication $record
  */
 class ViewTpcQuotaApplication extends ViewRecord
 {
+    use RunsWorkflowSteps;
+
     protected static string $resource = TpcQuotaApplicationResource::class;
 
     public function mount(int|string $record): void
@@ -114,7 +113,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->visible(fn (): bool => QuotaWorkflow::canReturnIncomplete(auth()->user(), $this->record))
             ->modalHeading('Pulangkan permohonan kepada fasiliti?')
             ->modalSubmitActionLabel('Pulangkan')
-            ->schema([$this->reasonField('Apa yang perlu dilengkapkan', 'Fasiliti akan membaca alasan ini.')])
+            ->schema([ReasonField::make('Apa yang perlu dilengkapkan', 'Fasiliti akan membaca alasan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => QuotaWorkflow::returnIncomplete(auth()->user(), $this->record, $data['reason']),
                 'Permohonan dipulangkan kepada fasiliti',
@@ -163,7 +162,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->modalHeading('Kembalikan surat kepada Unit TPC?')
             ->modalDescription('Gunakan ini jika surat atau bilangan perlu dibetulkan. Permohonan tidak ditolak.')
             ->modalSubmitActionLabel('Kembalikan')
-            ->schema([$this->reasonField('Catatan pembetulan', 'Hanya Unit TPC yang membaca catatan ini.')])
+            ->schema([ReasonField::make('Catatan pembetulan', 'Hanya Unit TPC yang membaca catatan ini.')])
             ->action(fn (array $data) => $this->change(
                 fn () => QuotaWorkflow::sendBackToUnit(auth()->user(), $this->record, $data['reason']),
                 'Surat dikembalikan kepada Unit TPC',
@@ -180,7 +179,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->modalHeading('Tolak permohonan ini?')
             ->modalDescription('Fasiliti boleh memohon semula selepas menerima surat keputusan.')
             ->modalSubmitActionLabel('Tidak lulus')
-            ->schema([$this->reasonField('Alasan', 'Alasan ini dicetak dalam surat kepada fasiliti.')])
+            ->schema([ReasonField::make('Alasan', 'Alasan ini dicetak dalam surat kepada fasiliti.')])
             ->action(fn (array $data) => $this->change(
                 fn () => QuotaWorkflow::reject(auth()->user(), $this->record, $data['reason']),
                 'Permohonan tidak diluluskan',
@@ -223,22 +222,11 @@ class ViewTpcQuotaApplication extends ViewRecord
             ));
     }
 
-    private function reasonField(string $label, string $helperText): Textarea
-    {
-        return Textarea::make('reason')
-            ->label(Labels::titleCase($label))
-            ->helperText($helperText)
-            ->rows(4)
-            ->maxLength(2000)
-            ->required()
-            ->validationMessages(['required' => 'Nyatakan alasan.']);
-    }
-
     private function ratioNote(): string
     {
         $ratio = QuotaRatio::for($this->record, $this->record->approved_count);
 
-        return "Nisbah 60:40: {$ratio->verdict()} ({$ratio->summary()}).";
+        return "Had 40%: {$ratio->verdict()} ({$ratio->summary()}).";
     }
 
     private function canOpenLetter(): bool
@@ -248,23 +236,5 @@ class ViewTpcQuotaApplication extends ViewRecord
             : [TpcQuotaApplication::STATUS_APPROVAL, TpcQuotaApplication::STATUS_DECIDED, TpcQuotaApplication::STATUS_DONE];
 
         return in_array($this->record->status, $statuses, true);
-    }
-
-    /**
-     * Run one step of the workflow, then reload so the page and the menu badges show the new state. A refused step,
-     * such as one already taken by a colleague, is explained the same way.
-     *
-     * @param  Closure(): void  $step
-     */
-    private function change(Closure $step, string $successMessage): void
-    {
-        try {
-            $step();
-            Notification::make()->title($successMessage)->success()->send();
-        } catch (ValidationException $exception) {
-            Notification::make()->title(Arr::first(Arr::flatten($exception->errors())))->danger()->persistent()->send();
-        }
-
-        $this->redirect(TpcQuotaApplicationResource::getUrl('view', ['record' => $this->record]));
     }
 }

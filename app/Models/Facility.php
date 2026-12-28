@@ -128,6 +128,32 @@ class Facility extends Model
         return $this->hasMany(TpcQuotaApplication::class);
     }
 
+    public function quotas(): HasMany
+    {
+        return $this->hasMany(TpcQuota::class);
+    }
+
+    public function certificateApplications(): HasMany
+    {
+        return $this->hasMany(TpcCertificateApplication::class);
+    }
+
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(TpcCertificate::class);
+    }
+
+    /**
+     * Quota and certificate records must keep the facility they were made for.
+     */
+    public function hasTpcRecords(): bool
+    {
+        return $this->quotaApplications()->exists()
+            || $this->quotas()->exists()
+            || $this->certificateApplications()->exists()
+            || $this->certificates()->exists();
+    }
+
     /**
      * @param  Builder<Facility>  $query
      * @return Builder<Facility>

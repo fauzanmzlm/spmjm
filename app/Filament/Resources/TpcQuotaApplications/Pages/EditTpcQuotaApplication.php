@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TpcQuotaApplications\Pages;
 
+use App\Filament\Resources\TpcQuotaApplications\Pages\Concerns\ShowsWorkflowErrors;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Support\Tpc\QuotaWorkflow;
@@ -19,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  */
 class EditTpcQuotaApplication extends EditRecord
 {
+    use ShowsWorkflowErrors;
+
     protected static string $resource = TpcQuotaApplicationResource::class;
 
     public static bool $formActionsAreSticky = true;
@@ -136,11 +139,6 @@ class EditTpcQuotaApplication extends EditRecord
         return null;
     }
 
-    protected function onValidationError(ValidationException $exception): void
-    {
-        $this->notifyInvalid('Semak semula isian');
-    }
-
     /**
      * Whatever has been typed is saved first, so nothing is lost when the form turns out to be incomplete.
      */
@@ -161,55 +159,6 @@ class EditTpcQuotaApplication extends EditRecord
             ->success()
             ->send();
 
-        $this->redirect(TpcQuotaApplicationResource::listUrl($type));
-    }
-
-    /**
-     * Show the workflow's errors on the matching fields, or as a notification when they concern no field.
-     */
-    private function formErrors(ValidationException $exception, string $title): ValidationException
-    {
-        $errors = $exception->errors();
-        $blocks = Arr::only($errors, ['kelayakan', 'status']);
-
-        if ($blocks !== []) {
-            Notification::make()->title(Arr::first(Arr::flatten($blocks)))->danger()->persistent()->send();
-        } else {
-            $this->notifyInvalid($title);
-            $this->dispatch('form-validation-error', livewireId: $this->getId());
-        }
-
-        $fieldErrors = [];
-
-        foreach ($errors as $field => $messages) {
-            $fieldErrors[$this->statePathOf($field)] = $messages;
-        }
-
-        return ValidationException::withMessages($fieldErrors);
-    }
-
-    /**
-     * List rows are numbered on the record but keyed by random IDs in the form.
-     */
-    private function statePathOf(string $field): string
-    {
-        $path = 'data';
-
-        foreach (explode('.', $field) as $segment) {
-            $state = data_get($this, $path);
-
-            if (ctype_digit($segment) && is_array($state)) {
-                $segment = array_keys($state)[(int) $segment] ?? $segment;
-            }
-
-            $path .= ".{$segment}";
-        }
-
-        return $path;
-    }
-
-    private function notifyInvalid(string $title): void
-    {
-        Notification::make()->title($title)->body('Lengkapkan atau betulkan medan yang bertanda merah.')->danger()->send();
+        $this->leaveSubmittedForm(TpcQuotaApplicationResource::listUrl($type));
     }
 }

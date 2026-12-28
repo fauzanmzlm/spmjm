@@ -152,6 +152,9 @@ class Labels
             'App\\Models\\NurseSickLeave' => 'Cuti sakit',
             'App\\Models\\NurseTrainingTranscript' => 'Latihan transkrip',
             'App\\Models\\TpcQuotaApplication' => 'Permohonan kuota JTWA',
+            'App\\Models\\TpcQuota' => 'Kuota JTWA',
+            'App\\Models\\TpcCertificateApplication' => 'Permohonan TPC',
+            'App\\Models\\TpcCertificate' => 'Sijil TPC',
             'App\\Models\\User' => 'Pengguna',
             'App\\Models\\AuditLog' => 'Jejak audit',
         ]);

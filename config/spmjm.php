@@ -43,8 +43,9 @@ return [
                 ['slug' => 'kuota-baharu-jtwa', 'label' => 'Kuota Baharu JTWA', 'screen' => 'kuota-nk'],
                 ['slug' => 'pembaharuan-kuota-jtwa', 'label' => 'Pembaharuan Kuota JTWA', 'screen' => 'kuota-rk'],
                 ['slug' => 'penambahan-kuota-jtwa', 'label' => 'Penambahan Kuota JTWA', 'screen' => 'kuota-ak'],
-                ['slug' => 'pendaftaran-baharu-tpc', 'label' => 'Pendaftaran Baharu TPC'],
-                ['slug' => 'pembaharuan-tpc', 'label' => 'Pembaharuan TPC'],
+                ['slug' => 'pendaftaran-baharu-tpc', 'label' => 'Pendaftaran Baharu TPC', 'screen' => 'sijil-nt'],
+                ['slug' => 'pembaharuan-tpc', 'label' => 'Pembaharuan TPC', 'screen' => 'sijil-rt'],
+                ['slug' => 'sijil-tpc', 'label' => 'Sijil TPC', 'screen' => 'sijil-tpc'],
                 ['slug' => 'pendaftaran-elektif', 'label' => 'Pendaftaran Elektif'],
                 ['slug' => 'pendaftaran-ljm', 'label' => 'Pendaftaran LJM (MTO)'],
                 ['slug' => 'permohonan-logs-tpc', 'label' => 'Permohonan LOGS'],
@@ -177,5 +178,13 @@ return [
                 'status' => 'sah',
             ],
         ],
+    ],
+
+    'tpc' => [
+        // The first TPC number this system may give out, one after the last number of the earlier records.
+        'first_number' => (int) env('TPC_FIRST_NUMBER', 1),
+
+        // Stands in for iGFMAS in demos. It never works in production, whatever is set here.
+        'payment_simulation' => (bool) env('TPC_PAYMENT_SIMULATION', false),
     ],
 ];

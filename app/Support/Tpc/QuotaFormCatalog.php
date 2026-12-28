@@ -77,7 +77,7 @@ class QuotaFormCatalog
     ];
 
     /**
-     * The GLO-2 lists of nursing teachers. Together they are the institution's nursing staff in the 60:40 ratio.
+     * The GLO-2 lists of nursing teachers. Together they are the institution's nursing staff for the 40% limit.
      *
      * @var array<string, string>
      */

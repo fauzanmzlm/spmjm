@@ -16,7 +16,8 @@ class StateFactory extends Factory
     public function definition(): array
     {
         return [
-            'code' => strtoupper(fake()->unique()->lexify('???')),
+            // A digit keeps it apart from the real codes that the migrations insert, such as PRK.
+            'code' => strtoupper(fake()->unique()->bothify('?##')),
             'name' => fake()->unique()->state(),
             'is_active' => true,
         ];

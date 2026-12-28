@@ -296,7 +296,7 @@ class DatabaseSeeder extends Seeder
         TpcQuotaSeeder::accounts();
 
         if (app()->isLocal()) {
-            $this->call([StatisticsDataQualitySeeder::class, TpcQuotaSeeder::class]);
+            $this->call([StatisticsDataQualitySeeder::class, TpcQuotaSeeder::class, TpcCertificateSeeder::class]);
         }
     }
 

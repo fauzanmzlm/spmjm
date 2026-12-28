@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TpcQuotaApplications\Schemas;
 
 use App\Models\TpcQuotaApplication;
 use App\Support\Labels;
+use App\Support\Tpc\AttachmentField;
 use App\Support\Tpc\QuotaEligibility;
 use App\Support\Tpc\QuotaFormCatalog;
 use App\Support\Tpc\QuotaRatio;
@@ -125,7 +126,7 @@ class TpcQuotaApplicationForm
     }
 
     /**
-     * The 60:40 ratio of the figures as they are being typed. It warns but never stops the application.
+     * The 40% limit applied to the figures as they are being typed. It warns but never stops the application.
      */
     private static function ratioNotice(): Callout
     {
@@ -139,7 +140,7 @@ class TpcQuotaApplicationForm
             ]));
         };
 
-        return Callout::make(fn (Get $get, TpcQuotaApplication $record): string => 'Nisbah 60:40: '.$ratio($get, $record)->verdict())
+        return Callout::make(fn (Get $get, TpcQuotaApplication $record): string => 'Had 40%: '.$ratio($get, $record)->verdict())
             ->description(fn (Get $get, TpcQuotaApplication $record): string => $ratio($get, $record)->summary()
                 .($ratio($get, $record)->isWithinLimit() ? '' : '. Permohonan masih boleh dihantar.'))
             ->status(fn (Get $get, TpcQuotaApplication $record): string => $ratio($get, $record)->isWithinLimit() ? 'success' : 'warning')
@@ -255,25 +256,14 @@ class TpcQuotaApplicationForm
 
     private static function attachmentField(TpcQuotaApplication $record, string $kind): FileUpload
     {
-        return FileUpload::make("attachments.{$kind}")
+        return AttachmentField::make("attachments.{$kind}", $record->storageDirectory())
             ->label(QuotaFormCatalog::ATTACHMENTS[$kind])
             ->helperText($kind === 'iklan'
                 ? 'Sekurang-kurangnya sekali seminggu selama 3 minggu berturut-turut dalam akhbar tempatan, atau 2 akhbar tempatan dan 1 jobstreet.com.'
                 : null)
             ->multiple()
-            ->disk('local')
-            ->directory($record->storageDirectory())
-            ->visibility('private')
-            ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
-            ->maxSize(10240)
             ->storeFileNamesIn("attachment_names.{$kind}")
             ->preventFilePathTampering()
-            ->previewable(false)
-            ->placeholder('Seret fail ke sini atau <span class="filepond--label-action">pilih fail</span>')
-            ->validationMessages([
-                'mimetypes' => 'Fail mesti dalam format PDF, JPG atau PNG.',
-                'max' => 'Saiz fail tidak boleh melebihi 10 MB.',
-            ])
             ->markAsRequired();
     }
 

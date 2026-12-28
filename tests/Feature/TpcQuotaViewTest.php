@@ -251,18 +251,18 @@ class TpcQuotaViewTest extends TestCase
     public function test_ratio_and_disagreeing_figures_are_shown_to_the_deciders(): void
     {
         $application = $this->applicationIn('menunggu_kelulusan');
-        $application->update(['requested_count' => 20, 'approved_count' => 20, 'form_data' => [...$application->form_data, 'asing_sedia_ada' => 46]]);
+        $application->update(['requested_count' => 20, 'approved_count' => 20, 'form_data' => [...$application->form_data, 'asing_sedia_ada' => 21]]);
 
         foreach (['unit_tpc', 'pendaftar'] as $role) {
             $this->open($role, $application)
-                ->assertSee('Tempatan 90 · Had asing 60 · Selepas lulus 66')
-                ->assertSee('Melebihi had sebanyak 6 orang')
-                ->assertSee('jumlah dalam taburan disiplin ialah 45');
+                ->assertSee('Tempatan 90 · Had asing 36 · Selepas lulus 41')
+                ->assertSee('Melebihi had sebanyak 5 orang')
+                ->assertSee('jumlah dalam taburan disiplin ialah 20');
         }
 
         $this->open('fasiliti', $application)
-            ->assertSee('Melebihi had sebanyak 6 orang')
-            ->assertDontSee('jumlah dalam taburan disiplin ialah 45');
+            ->assertSee('Melebihi had sebanyak 5 orang')
+            ->assertDontSee('jumlah dalam taburan disiplin ialah 20');
     }
 
     public function test_deciders_see_the_ratio_for_the_reduced_count_and_the_facility_does_not(): void
@@ -271,15 +271,15 @@ class TpcQuotaViewTest extends TestCase
         $application->update(['requested_count' => 20]);
 
         $this->open('pendaftar', $application)
-            ->assertSee('Selepas lulus 60')
+            ->assertSee('Selepas lulus 35')
             ->assertDontSee('Melebihi had')
             ->mountAction('lulus')
             ->assertMountedActionModalSee('Luluskan 15 orang untuk Hospital Seri Damai?')
-            ->assertMountedActionModalSee('Nisbah 60:40: Dalam had (Tempatan 90 · Had asing 60 · Selepas lulus 60).');
+            ->assertMountedActionModalSee('Had 40%: Dalam had (Tempatan 90 · Had asing 36 · Selepas lulus 35).');
 
         $this->open('fasiliti', $application)
-            ->assertSee('Selepas lulus 65')
-            ->assertDontSee('Selepas lulus 60');
+            ->assertSee('Selepas lulus 40')
+            ->assertDontSee('Selepas lulus 35');
     }
 
     public function test_declaration_names_who_made_it_and_when_it_was_last_made(): void
@@ -399,8 +399,8 @@ class TpcQuotaViewTest extends TestCase
     {
         $application = $this->applicationIn('menunggu_semakan');
 
-        $this->open('unit_tpc', $application)->assertSee('P0000045');
-        $this->open('auditor', $application)->assertDontSee('P0000045')->assertSee('***0045');
+        $this->open('unit_tpc', $application)->assertSee('P0000020');
+        $this->open('auditor', $application)->assertDontSee('P0000020')->assertSee('***0020');
     }
 
     public function test_page_is_closed_to_other_facilities_and_drafts_to_the_ministry(): void
