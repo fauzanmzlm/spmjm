@@ -63,7 +63,7 @@ class NurseProfile
             'practiceReason' => self::practiceReason($nurse, $license),
             'canPractice' => $nurse->canPractice(),
             'licenseLabel' => LicenseRules::statusLabel($nurse),
-            'licenseDetail' => self::licenseDetail($license),
+            'licenseDetail' => self::licenseDetail(LicenseRules::currentRetention($nurse) ?? $license),
             'alerts' => LicenseRules::alerts($nurse),
             'missing' => Completeness::missing($nurse),
             'completeness' => (int) $nurse->completeness_score,
@@ -128,6 +128,10 @@ class NurseProfile
 
         if ($nurse->disciplinary_flag) {
             return 'Terdapat bendera tatatertib.';
+        }
+
+        if ($retention = LicenseRules::currentRetention($nurse)) {
+            return "Memegang RON hingga {$retention->expires_at?->format('d/m/Y')}.";
         }
 
         $code = $nurse->requires_tpc ? 'TPC' : 'APC';

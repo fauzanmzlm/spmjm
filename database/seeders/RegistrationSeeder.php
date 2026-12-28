@@ -13,6 +13,7 @@ use App\Models\Ward;
 use App\Support\NursingGradeCatalog;
 use App\Support\RecordNurseSeparation;
 use App\Support\Registration\ApplicationKind;
+use App\Support\Registration\CpdPoints;
 use App\Support\Registration\RegistrationWorkflow;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Seeder;
@@ -180,7 +181,8 @@ class RegistrationSeeder extends Seeder
             'apc_type_id' => ApcType::query()->where('code', 'JB')->value('id'),
             'form_data' => [
                 ...$application->form_data,
-                ...($kind === 'NA' ? ['jawatan' => 'Jururawat U5', 'mata_tambahan' => 24] : []),
+                ...($kind === 'NA' ? ['jawatan' => 'Jururawat U5'] : []),
+                ...($kind === 'NA' && CpdPoints::isRequired($application) ? ['mata_tambahan' => 24] : []),
                 'pernah_tatatertib' => 'tidak',
                 ...($answers['form_data'] ?? []),
             ],

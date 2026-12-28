@@ -22,7 +22,9 @@ class RegistrationApplicationsTable
             ->description(fn (ListRegistrationApplications $livewire): ?string => self::blockNotice($livewire))
             ->columns([
                 TextColumn::make('reference_no')->label(Labels::titleCase('No. rujukan'))->placeholder('Belum dihantar')->weight('bold')->searchable()
-                    ->description(fn (RegistrationApplication $record): ?HtmlString => self::isNurse() ? null : PhoneLine::make($record->nurse_name)),
+                    ->description(fn (RegistrationApplication $record): ?HtmlString => PhoneLine::make(
+                        implode(' · ', array_filter([self::isNurse() ? null : $record->nurse_name, self::years($record)])),
+                    )),
                 TextColumn::make('nurse_name')->label(Labels::titleCase('Jururawat'))->searchable()->wrap()->visibleFrom('md')
                     ->hidden(fn (): bool => self::isNurse()),
                 // Auditors see the number masked, so they may not look for it in full either.
@@ -32,10 +34,8 @@ class RegistrationApplicationsTable
                     ->hidden(fn (): bool => self::isNurse()),
                 TextColumn::make('facility.name')->label(Labels::titleCase('Fasiliti'))->placeholder('-')->searchable()->wrap()->visibleFrom('md')
                     ->hidden(fn (): bool => self::isNurse()),
-                TextColumn::make('year')->label(Labels::titleCase('Tahun'))->placeholder('-')
-                    ->formatStateUsing(fn (RegistrationApplication $record): string => $record->years > 1
-                        ? "{$record->year}–".($record->year + $record->years - 1)
-                        : (string) $record->year),
+                TextColumn::make('year')->label(Labels::titleCase('Tahun'))->placeholder('-')->visibleFrom('md')
+                    ->formatStateUsing(fn (RegistrationApplication $record): ?string => self::years($record)),
                 TextColumn::make('status')->label(Labels::titleCase('Status'))->badge()
                     ->formatStateUsing(fn (RegistrationApplication $record): string => $record->statusLabel())
                     ->color(fn (RegistrationApplication $record): string => $record->statusColor()),
@@ -57,6 +57,15 @@ class RegistrationApplicationsTable
                 ? 'Permohonan anda akan disenaraikan di sini.'
                 : 'Permohonan disenaraikan di sini selepas dihantar oleh jururawat.')
             ->defaultSort('id', 'desc');
+    }
+
+    private static function years(RegistrationApplication $record): ?string
+    {
+        return match (true) {
+            $record->year === null => null,
+            $record->years > 1 => "{$record->year}–".($record->year + $record->years - 1),
+            default => (string) $record->year,
+        };
     }
 
     /**

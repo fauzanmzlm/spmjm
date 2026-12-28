@@ -13,6 +13,7 @@ use App\Support\CancelNurseDeath;
 use App\Support\LicenseRules;
 use App\Support\NavigationBadges;
 use App\Support\NurseCard;
+use App\Support\NurseProfile;
 use App\Support\RecordNurseDeath;
 use Closure;
 use Filament\Facades\Filament;
@@ -62,6 +63,35 @@ class LicenseRulesTest extends TestCase
         $card = NurseCard::present($nurse);
 
         $this->assertSame(['APC bermula pada 01/01/2028', 'danger'], [$card['statusDetail'], $card['statusTone']]);
+    }
+
+    public function test_a_nurse_retained_on_the_register_is_shown_as_such_instead_of_without_an_apc(): void
+    {
+        $this->travelTo('2027-08-02');
+        $nurse = Nurse::factory()->create();
+        NurseLicense::factory()->for($nurse)->apc(2026)->create(['status' => 'luput']);
+        $ron = NurseLicense::factory()->for($nurse)->ron(2027, 3)->create(['license_no' => 'RON-2027-0001']);
+        $nurse->refresh();
+
+        $profile = NurseProfile::present($nurse, null);
+        $this->assertSame(['RON aktif', 'RON RON-2027-0001 · 31/12/2029', 'Memegang RON hingga 31/12/2029.', false], [
+            $profile['licenseLabel'], $profile['licenseDetail'], $profile['practiceReason'], $profile['canPractice'],
+        ]);
+        $this->assertSame([], preg_grep('/^APC/', array_column(LicenseRules::alerts($nurse), 'message')));
+        $this->assertSame('Memegang RON hingga 31/12/2029', NurseCard::present($nurse)['statusDetail']);
+
+        $ron->update(['expires_at' => '2027-08-01']);
+        $this->assertSame('APC luput', LicenseRules::statusLabel($nurse->fresh()));
+    }
+
+    public function test_a_valid_apc_counts_before_a_ron(): void
+    {
+        $this->travelTo('2027-08-02');
+        $nurse = Nurse::factory()->create();
+        NurseLicense::factory()->for($nurse)->apc(2027)->create();
+        NurseLicense::factory()->for($nurse)->ron(2027, 3)->create();
+
+        $this->assertSame(['APC aktif', true], [LicenseRules::statusLabel($nurse), $nurse->canPractice()]);
     }
 
     public function test_an_expiring_licence_raises_an_alert_until_it_is_replaced(): void
