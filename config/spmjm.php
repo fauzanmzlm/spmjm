@@ -178,4 +178,12 @@ return [
             ],
         ],
     ],
+
+    'tpc' => [
+        // The first TPC number this system may give out, one after the last number of the earlier records.
+        'first_number' => (int) env('TPC_FIRST_NUMBER', 1),
+
+        // Stands in for iGFMAS in demos. It never works in production, whatever is set here.
+        'payment_simulation' => (bool) env('TPC_PAYMENT_SIMULATION', false),
+    ],
 ];

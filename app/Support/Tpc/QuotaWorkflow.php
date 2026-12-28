@@ -7,7 +7,6 @@ use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use App\Support\AuditLogger;
-use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +73,7 @@ class QuotaWorkflow
 
         $data = self::cleanDraft($application, Arr::only($data, self::DRAFT_FIELDS));
 
-        self::transition($application, self::EDITABLE, function (TpcQuotaApplication $current) use ($data): void {
+        Transition::run($application, self::EDITABLE, function (TpcQuotaApplication $current) use ($data): void {
             $current->update($data);
             AuditLogger::log('update', $current, meta: ['kuota' => 'simpan_draf']);
         });
@@ -92,7 +91,7 @@ class QuotaWorkflow
     {
         abort_unless(self::isApplicant($user, $application), 403);
 
-        self::transition($application, [TpcQuotaApplication::STATUS_DRAFT], function (TpcQuotaApplication $current): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_DRAFT], function (TpcQuotaApplication $current): void {
             AuditLogger::log('delete', $current, meta: ['kuota' => 'padam_draf', 'jenis' => $current->type]);
             $current->delete();
         });
@@ -107,7 +106,7 @@ class QuotaWorkflow
     {
         abort_unless(self::isApplicant($user, $application), 403);
 
-        Cache::lock("tpc-kuota-{$application->type}", 10)->block(5, fn () => self::transition(
+        Cache::lock("tpc-kuota-{$application->type}", 10)->block(5, fn () => Transition::run(
             $application,
             self::EDITABLE,
             function (TpcQuotaApplication $current) use ($user): void {
@@ -118,7 +117,7 @@ class QuotaWorkflow
 
                 $current->update([
                     'status' => TpcQuotaApplication::STATUS_REVIEW,
-                    'reference_no' => $current->reference_no ?? self::nextReferenceNo($current->type),
+                    'reference_no' => $current->reference_no ?? RunningNumber::next('tpc_quota_applications', 'reference_no', "TPC-{$current->type}-".now()->year.'-'),
                     'base_quota_count' => $current->type === 'AK'
                         ? TpcQuota::currentFor($current->facility_id)?->count ?? $current->legacy_count ?? $current->base_quota_count
                         : null,
@@ -143,9 +142,9 @@ class QuotaWorkflow
     public static function returnIncomplete(User $user, TpcQuotaApplication $application, string $reason): void
     {
         self::assertRole($user, 'unit_tpc');
-        $reason = self::requiredReason($reason);
+        $reason = Transition::reason($reason);
 
-        self::transition($application, [TpcQuotaApplication::STATUS_REVIEW], function (TpcQuotaApplication $current) use ($user, $reason): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_REVIEW], function (TpcQuotaApplication $current) use ($user, $reason): void {
             $current->update([
                 'status' => TpcQuotaApplication::STATUS_INCOMPLETE,
                 'approved_count' => null,
@@ -169,7 +168,7 @@ class QuotaWorkflow
     {
         self::assertRole($user, 'unit_tpc');
 
-        self::transition($application, [TpcQuotaApplication::STATUS_REVIEW], function (TpcQuotaApplication $current) use ($user, $approvedCount): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_REVIEW], function (TpcQuotaApplication $current) use ($user, $approvedCount): void {
             if ($approvedCount < 1 || $approvedCount > $current->requested_count) {
                 throw ValidationException::withMessages([
                     'approved_count' => "Bilangan diluluskan mesti antara 1 hingga {$current->requested_count}.",
@@ -195,7 +194,7 @@ class QuotaWorkflow
     {
         self::assertRole($user, 'pendaftar');
 
-        self::transition($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user): void {
             $expiredOn = QuotaPeriods::expiredBeforeAddition($current);
 
             self::assertEligible($expiredOn ? "Kuota telah tamat pada {$expiredOn->format('d/m/Y')} dan tidak boleh ditambah." : null);
@@ -215,9 +214,9 @@ class QuotaWorkflow
     public static function reject(User $user, TpcQuotaApplication $application, string $reason): void
     {
         self::assertRole($user, 'pendaftar');
-        $reason = self::requiredReason($reason);
+        $reason = Transition::reason($reason);
 
-        self::transition($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $reason): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $reason): void {
             $current->update([
                 ...self::decision($user, TpcQuotaApplication::DECISION_REJECTED),
                 'decision_reason' => $reason,
@@ -240,9 +239,9 @@ class QuotaWorkflow
     public static function sendBackToUnit(User $user, TpcQuotaApplication $application, string $note): void
     {
         self::assertRole($user, 'pendaftar');
-        $note = self::requiredReason($note);
+        $note = Transition::reason($note);
 
-        self::transition($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $note): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $note): void {
             $current->update(['status' => TpcQuotaApplication::STATUS_REVIEW]);
             self::record($current, $user, '06', 'Surat dikembalikan kepada Unit TPC', $note, isInternal: true);
         });
@@ -262,7 +261,7 @@ class QuotaWorkflow
     {
         self::assertRole($user, 'unit_tpc');
 
-        self::transition($application, [TpcQuotaApplication::STATUS_DECIDED], function (TpcQuotaApplication $current) use ($user): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_DECIDED], function (TpcQuotaApplication $current) use ($user): void {
             $quota = QuotaPeriods::grant($current);
 
             $current->update([
@@ -290,7 +289,7 @@ class QuotaWorkflow
     {
         abort_unless(self::isApplicant($user, $application), 403);
 
-        self::transition($application, [TpcQuotaApplication::STATUS_DONE], function (TpcQuotaApplication $current) use ($user): void {
+        Transition::run($application, [TpcQuotaApplication::STATUS_DONE], function (TpcQuotaApplication $current) use ($user): void {
             if ($current->received_at !== null) {
                 return;
             }
@@ -308,20 +307,6 @@ class QuotaWorkflow
     private static function assertRole(User $user, string $role): void
     {
         abort_unless($user->isRole($role), 403);
-    }
-
-    /**
-     * @throws ValidationException when the reason is blank
-     */
-    private static function requiredReason(string $reason): string
-    {
-        $reason = trim($reason);
-
-        if ($reason === '') {
-            throw ValidationException::withMessages(['reason' => 'Nyatakan alasan.']);
-        }
-
-        return $reason;
     }
 
     /**
@@ -343,30 +328,6 @@ class QuotaWorkflow
     private static function isApplicant(?User $user, TpcQuotaApplication $application): bool
     {
         return ($user?->isRole('fasiliti') ?? false) && QuotaAccess::canView($user, $application);
-    }
-
-    /**
-     * Run one change on a freshly locked copy, so of two people acting at once only the first succeeds.
-     *
-     * @param  list<string>  $from
-     * @param  Closure(TpcQuotaApplication): void  $change
-     */
-    private static function transition(TpcQuotaApplication $application, array $from, Closure $change): void
-    {
-        $current = DB::transaction(function () use ($application, $from, $change): TpcQuotaApplication {
-            $current = TpcQuotaApplication::query()->lockForUpdate()->find($application->getKey());
-
-            if ($current === null || ! in_array($current->status, $from, true)) {
-                throw ValidationException::withMessages(['status' => 'Permohonan ini telah dikemas kini. Muat semula halaman.']);
-            }
-
-            $change($current);
-
-            return $current;
-        });
-
-        $application->setRawAttributes($current->getAttributes(), sync: true);
-        $application->unsetRelations();
     }
 
     private static function record(
@@ -393,22 +354,6 @@ class QuotaWorkflow
         if ($blockReason !== null) {
             throw ValidationException::withMessages(['kelayakan' => $blockReason]);
         }
-    }
-
-    /**
-     * Next number of the type and year. Callers hold the type's lock, so two submissions never share a number.
-     */
-    private static function nextReferenceNo(string $type): string
-    {
-        $prefix = "TPC-{$type}-".now()->year.'-';
-
-        $last = TpcQuotaApplication::query()
-            ->where('reference_no', 'like', $prefix.'%')
-            ->orderByRaw('LENGTH(reference_no) DESC')
-            ->orderByDesc('reference_no')
-            ->value('reference_no');
-
-        return $prefix.str_pad((string) ((int) substr((string) $last, strlen($prefix)) + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -457,7 +402,7 @@ class QuotaWorkflow
         }
 
         if (isset($data['attachments'])) {
-            $data['attachments'] = self::ownAttachments($application, $data['attachments']);
+            $data['attachments'] = AttachmentPaths::own($application->storageDirectory(), $data['attachments'], array_keys(QuotaFormCatalog::ATTACHMENTS));
         }
 
         if (array_key_exists('declaration_accepted', $data)) {
@@ -465,29 +410,5 @@ class QuotaWorkflow
         }
 
         return $data;
-    }
-
-    /**
-     * @param  array<string, mixed>  $attachments
-     * @return array<string, list<string>>
-     */
-    private static function ownAttachments(TpcQuotaApplication $application, array $attachments): array
-    {
-        $attachments = array_filter(array_map(fn (mixed $paths): array => array_values(Arr::wrap($paths)), $attachments));
-
-        foreach ($attachments as $kind => $paths) {
-            foreach ($paths as $path) {
-                $isOwn = array_key_exists($kind, QuotaFormCatalog::ATTACHMENTS)
-                    && is_string($path)
-                    && str_starts_with($path, $application->storageDirectory().'/')
-                    && ! str_contains($path, '..');
-
-                if (! $isOwn) {
-                    throw ValidationException::withMessages(["attachments.{$kind}" => 'Fail ini bukan milik permohonan ini. Muat naik semula.']);
-                }
-            }
-        }
-
-        return $attachments;
     }
 }
