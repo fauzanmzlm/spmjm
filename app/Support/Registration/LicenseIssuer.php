@@ -28,7 +28,7 @@ class LicenseIssuer
         $kind = ApplicationKind::for($application->kind);
         [$startsOn, $expiresOn] = $kind->period($application, now());
         $number = LicenseNumber::next($kind->licenseCode(), $application->year);
-        $replaced = self::cancelReplaced($application, $kind, $number);
+        $replaced = self::cancelReplaced($application, $number);
 
         $license = $application->license()->create([
             'nurse_id' => $application->nurse_id,
@@ -57,17 +57,29 @@ class LicenseIssuer
     }
 
     /**
+     * Licences in force that an approval of this application would cancel.
+     *
      * @return Collection<int, NurseLicense>
      */
-    private static function cancelReplaced(RegistrationApplication $application, ApplicationKind $kind, string $number): Collection
+    public static function replacedBy(RegistrationApplication $application): Collection
     {
-        $inForce = $application->nurse->licenses()
+        $kind = ApplicationKind::for($application->kind);
+
+        return $application->nurse->licenses()
             ->with('licenseType')
             ->where('status', NurseLicense::STATUS_ACTIVE)
             ->get()
             ->filter(fn (NurseLicense $license): bool => $kind->replaces($application, $license) && self::isInForce($license));
+    }
 
-        foreach ($inForce as $license) {
+    /**
+     * @return Collection<int, NurseLicense>
+     */
+    private static function cancelReplaced(RegistrationApplication $application, string $number): Collection
+    {
+        $replaced = self::replacedBy($application);
+
+        foreach ($replaced as $license) {
             $license->update([
                 'status' => NurseLicense::STATUS_CANCELLED,
                 'cancelled_on' => today(),
@@ -76,7 +88,7 @@ class LicenseIssuer
             AuditLogger::log('update', $license, meta: ['dibatalkan' => $number]);
         }
 
-        return $inForce;
+        return $replaced;
     }
 
     /**

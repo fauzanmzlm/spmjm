@@ -18,7 +18,7 @@
                 </div>
             </li>
         @empty
-            <li class="text-sm text-gray-500 dark:text-gray-400">Belum ada bil. Bil dijana apabila permohonan dihantar.</li>
+            <li class="text-sm text-gray-500 dark:text-gray-400">{{ $emptyText ?? 'Belum ada bil. Bil dijana apabila permohonan dihantar.' }}</li>
         @endforelse
     </ul>
 </x-filament::section>

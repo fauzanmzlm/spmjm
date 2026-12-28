@@ -115,6 +115,24 @@ abstract class ApplicationKind
     abstract public function fields(): array;
 
     /**
+     * An answer as it is read, not as it is stored.
+     */
+    public function answer(string $field, mixed $value): string
+    {
+        return match ($field) {
+            'pernah_tatatertib' => $value === 'ya' ? 'Ya' : 'Tidak',
+            default => is_scalar($value) ? (string) $value : '-',
+        };
+    }
+
+    /**
+     * What this application is for, in a few labelled values.
+     *
+     * @return array<string, string|null>
+     */
+    abstract public function summary(RegistrationApplication $application): array;
+
+    /**
      * Rules of a complete form, keyed as on the application.
      *
      * @return array<string, list<mixed>>

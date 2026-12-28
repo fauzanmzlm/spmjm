@@ -89,6 +89,30 @@ class PaymentLedger
     }
 
     /**
+     * The bills and receipts of a record as they are listed on its page.
+     *
+     * @param  string  $route  name of the route that serves the bill or receipt
+     * @return list<array{description: string, number: string, amount: string, status: string, isPaid: bool, isSimulated: bool, linkLabel: string, url: string}>
+     */
+    public static function rows(Payable&Model $payable, string $route): array
+    {
+        return $payable->payments()->orderBy('id')->get()->map(fn (Payment $payment): array => [
+            'description' => $payment->description,
+            'number' => $payment->receipt_no ?? $payment->bill_no,
+            'amount' => $payment->amountLabel(),
+            'status' => match (true) {
+                $payment->isPaid() => "Dibayar {$payment->paid_at->format('d/m/Y')}",
+                $payment->failed_attempts > 0 => "Belum dibayar · {$payment->failed_attempts} percubaan gagal",
+                default => 'Belum dibayar',
+            },
+            'isPaid' => $payment->isPaid(),
+            'isSimulated' => $payment->isSimulated(),
+            'linkLabel' => $payment->isPaid() ? 'Lihat resit' : 'Lihat bil',
+            'url' => route($route, [$payable, $payment]),
+        ])->all();
+    }
+
+    /**
      * @param  callable(Payment): bool  $change
      */
     private static function changeUnpaid(Payment $payment, callable $change): bool

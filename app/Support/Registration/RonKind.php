@@ -165,6 +165,19 @@ class RonKind extends ApplicationKind
         ];
     }
 
+    public function answer(string $field, mixed $value): string
+    {
+        return $field === 'sebab' ? self::REASONS[$value] ?? '-' : parent::answer($field, $value);
+    }
+
+    public function summary(RegistrationApplication $application): array
+    {
+        return [
+            'Tempoh RON' => $application->years.' tahun, hingga 31/12/'.($application->year + $application->years - 1),
+            'Jenis permohonan' => self::CATEGORIES[$application->category] ?? null,
+        ];
+    }
+
     public function rules(RegistrationApplication $application): array
     {
         return [

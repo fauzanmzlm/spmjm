@@ -111,6 +111,14 @@ class ApcKind extends ApplicationKind
         ];
     }
 
+    public function summary(RegistrationApplication $application): array
+    {
+        return [
+            'Tahun APC' => $application->year === null ? null : (string) $application->year,
+            'Jenis permohonan' => ApcYears::LABELS[$application->category] ?? null,
+        ];
+    }
+
     public function rules(RegistrationApplication $application): array
     {
         return [
