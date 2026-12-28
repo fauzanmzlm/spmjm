@@ -123,6 +123,11 @@ class Facility extends Model
         return $this->hasMany(Nurse::class);
     }
 
+    public function quotaApplications(): HasMany
+    {
+        return $this->hasMany(TpcQuotaApplication::class);
+    }
+
     /**
      * @param  Builder<Facility>  $query
      * @return Builder<Facility>

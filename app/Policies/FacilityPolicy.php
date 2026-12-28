@@ -30,6 +30,6 @@ class FacilityPolicy
 
     public function delete(User $user, Facility $facility): bool
     {
-        return $user->isRole('admin');
+        return $user->isRole('admin') && ! $facility->quotaApplications()->exists();
     }
 }
