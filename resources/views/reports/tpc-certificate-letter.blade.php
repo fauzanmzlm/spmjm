@@ -72,7 +72,7 @@
         @endforeach
     </table>
 
-    <p>Sijil ini sah di tempat amalan yang dinyatakan sahaja dan terbatal jika jururawat tersebut tidak lagi berkhidmat di situ.</p>
+    <p>Sijil ini sah di tempat amalan yang dinyatakan sahaja dan terbatal jika jururawat tersebut tidak lagi {{ $application->isElective() ? 'menjalani penempatan' : 'berkhidmat' }} di situ.</p>
 
     <p>Sekian, terima kasih.</p>
 

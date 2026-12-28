@@ -354,6 +354,8 @@ class CertificateWorkflow
                 CertificateSubmission::validateReview($current);
             }
 
+            self::assertEligible(CertificateEligibility::placementBlock($current));
+
             $bill = PaymentLedger::open($current, 'TPC-SIJIL');
 
             $current->update([

@@ -60,6 +60,7 @@ class CertificateSubmission
                 'after_or_equal' => 'Tarikh tamat mesti selepas tarikh mula.',
                 'email' => 'E-mel tidak sah.',
                 'in' => 'Pilihan tidak sah.',
+                'form_data.penempatan_mula.before_or_equal' => 'Tarikh mula mesti dalam tempoh satu tahun dari hari ini.',
                 'form_data.penempatan_tamat.after_or_equal' => 'Tarikh tamat mesti selepas tarikh mula dan belum berlalu.',
                 'max' => 'Isi tidak boleh melebihi :max aksara.',
                 'form_data.tarikh_lahir.before' => 'Tarikh lahir tidak sah.',
@@ -152,7 +153,7 @@ class CertificateSubmission
             'pengalaman_tahun' => ['integer', 'between:0,'.self::MAX_EXPERIENCE_YEARS],
             'tarikh_daftar_asal' => ['date', 'before_or_equal:today'],
             'tempat_penempatan' => ['max:255'],
-            'penempatan_mula' => ['date'],
+            'penempatan_mula' => ['date', 'before_or_equal:'.today()->addYearNoOverflow()->toDateString()],
             'penempatan_tamat' => ['bail', 'date', 'after_or_equal:form_data.penempatan_mula', 'after_or_equal:today', self::oneYearRule($application)],
         ];
 

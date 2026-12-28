@@ -17,6 +17,7 @@ use App\Support\Tpc\CertificateCriteria;
 use App\Support\Tpc\CertificateEligibility;
 use App\Support\Tpc\CertificateLetter;
 use App\Support\Tpc\CertificatePeriod;
+use App\Support\Tpc\CertificatePresenter;
 use App\Support\Tpc\CertificateSlots;
 use App\Support\Tpc\CertificateSubmission;
 use App\Support\Tpc\CertificateWorkflow;
@@ -31,6 +32,8 @@ use Tests\TestCase;
 class TpcElectiveTest extends TestCase
 {
     use RefreshDatabase;
+
+    private const PLACEMENT_OVER = 'Tempoh penempatan elektif sudah tamat, jadi sijil tidak boleh dikeluarkan. Fasiliti perlu mengemas kini tarikh penempatan.';
 
     private Facility $college;
 
@@ -96,6 +99,7 @@ class TpcElectiveTest extends TestCase
             'lebih setahun' => ['2027-02-01', '2028-02-01', ['form_data.penempatan_tamat']],
             'tamat sebelum mula' => ['2027-02-01', '2027-01-31', ['form_data.penempatan_tamat']],
             'sudah tamat' => ['2026-11-01', '2027-01-03', ['form_data.penempatan_tamat']],
+            'mula lebih setahun akan datang' => ['2028-01-05', '2028-03-31', ['form_data.penempatan_mula']],
             'sedang berjalan' => ['2026-12-01', '2027-02-28', []],
             'bukan tarikh' => ['esok lusa', '2027-02-28', ['form_data.penempatan_mula']],
             'kosong' => ['', '', ['form_data.penempatan_mula', 'form_data.penempatan_tamat']],
@@ -146,8 +150,71 @@ class TpcElectiveTest extends TestCase
         $application = $this->elective()->withStatus('menunggu_pengesahan')->create();
         $this->travelTo('2027-05-01 09:00:00');
 
-        $this->assertSame('Tempoh penempatan elektif sudah tamat. Pulangkan permohonan untuk dikemas kini atau tutup.', $this->approvalError($application));
+        $this->assertSame(self::PLACEMENT_OVER, $this->approvalError($application));
         $this->assertSame(0, TpcCertificate::query()->count());
+
+        Livewire::actingAs($this->registrar)->test(ViewTpcCertificateApplication::class, ['record' => $application->getRouteKey()])
+            ->mountAction('sahkan')
+            ->assertMountedActionModalSee(self::PLACEMENT_OVER);
+    }
+
+    /**
+     * The facility must not be asked for RM70 for a certificate that can no longer be issued.
+     */
+    public function test_certificate_fee_is_not_billed_once_the_placement_is_over(): void
+    {
+        $application = $this->elective()->withStatus('menunggu_semakan')->create();
+        $this->recordReview($application);
+        $this->travelTo('2027-05-01 09:00:00');
+
+        try {
+            CertificateWorkflow::complete($this->unitTpc, $application);
+            $this->fail('Permohonan tidak patut lengkap.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(self::PLACEMENT_OVER, $exception->getMessage());
+        }
+
+        $this->assertSame('menunggu_semakan', $application->fresh()->status);
+        $this->assertSame(0, $application->payments()->count());
+    }
+
+    public function test_later_employment_keeps_the_number_and_starts_the_years_of_service(): void
+    {
+        TpcQuota::factory()->for($this->college)->create();
+        $elective = $this->elective()->withStatus('menunggu_pengesahan')->create();
+        CertificateWorkflow::approve($this->registrar, $elective);
+        $nurse = $elective->certificate->nurse;
+
+        $this->travelTo('2027-05-01 09:00:00');
+        $new = TpcCertificateApplication::factory()->college($this->college)->withStatus('menunggu_pengesahan')
+            ->ready(['nama' => $nurse->name, 'pasport' => $nurse->passport_no, 'warganegara' => $nurse->nationality])->create();
+        CertificateWorkflow::approve($this->registrar, $new);
+
+        $this->assertSame([$nurse->tpc_no, false], [$new->certificate->tpc_no, $new->certificate->is_elective]);
+        $this->assertSame('2027-05-01', $nurse->fresh()->first_certified_on->toDateString());
+        $this->assertSame([$new->certificate->id], TpcCertificate::query()->notReplaced()->pluck('id')->all());
+    }
+
+    /**
+     * The ended work certificate can still be renewed, so an elective one must not hide it.
+     */
+    public function test_elective_does_not_replace_an_ended_work_certificate(): void
+    {
+        $nurse = TpcNurse::factory()->create();
+        $work = TpcCertificate::factory()->for($this->college)->for($nurse, 'nurse')->startingOn('2025-12-01')->create();
+        $elective = TpcCertificate::factory()->for($this->college)->for($nurse, 'nurse')->elective()->create(['starts_on' => '2026-12-05', 'expires_on' => '2027-01-02']);
+
+        $this->assertEqualsCanonicalizing([$work->id, $elective->id], TpcCertificate::query()->notReplaced()->pluck('id')->all());
+
+        $renewal = TpcCertificateApplication::factory()->for($this->college)->renewal($nurse)->create();
+        $this->assertStringContainsString($work->expires_on->format('d/m/Y'), json_encode((new CertificatePresenter($renewal, $this->unitTpc))->previousCertificate(), JSON_UNESCAPED_SLASHES));
+    }
+
+    public function test_elective_is_never_marked_as_nearly_over(): void
+    {
+        $certificate = TpcCertificate::factory()->for($this->college)->elective()->create(['expires_on' => '2027-01-20']);
+
+        $this->assertSame('Sah', $certificate->statusLabel());
     }
 
     public function test_elective_nurses_take_no_place_in_the_quota(): void

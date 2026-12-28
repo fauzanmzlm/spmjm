@@ -10,6 +10,7 @@ use App\Support\Labels;
 use App\Support\PaymentLedger;
 use App\Support\Tpc\AttachmentField;
 use App\Support\Tpc\CertificateAccess;
+use App\Support\Tpc\CertificateEligibility;
 use App\Support\Tpc\CertificateFormCatalog;
 use App\Support\Tpc\CertificatePeriod;
 use App\Support\Tpc\CertificatePresenter;
@@ -404,6 +405,12 @@ class ViewTpcCertificateApplication extends ViewRecord
      */
     private function certificateNote(): string
     {
+        $placementBlock = CertificateEligibility::placementBlock($this->record);
+
+        if ($placementBlock !== null) {
+            return $placementBlock;
+        }
+
         [$startsOn, $expiresOn] = CertificatePeriod::for($this->record, now());
         $number = $this->record->knownTpcNo();
 

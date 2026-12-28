@@ -160,17 +160,17 @@ class TpcCertificateEligibilityTest extends TestCase
                 $nurse();
 
                 return $test->legacyRenewal($form);
-            }, 'Jururawat atau no. TPC ini sudah ada dalam sistem.'],
+            }, 'Jururawat atau no. TPC ini sudah ada dalam sistem. Jika tiada sijil untuk diperbaharui, gunakan Pendaftaran Baharu TPC.'],
             'sijil lama, no. TPC sudah direkod' => [function (self $test) use ($nurse): TpcCertificateApplication {
                 $nurse();
 
                 return $test->legacyRenewal([], ['legacy_tpc_no' => 'T7001']);
-            }, 'Jururawat atau no. TPC ini sudah ada dalam sistem.'],
+            }, 'Jururawat atau no. TPC ini sudah ada dalam sistem. Jika tiada sijil untuk diperbaharui, gunakan Pendaftaran Baharu TPC.'],
             'sijil lama, no. TPC dalam permohonan lain' => [function (self $test): TpcCertificateApplication {
                 TpcCertificateApplication::factory()->for($test->otherHospital)->renewal()->withStatus('menunggu_semakan')->create();
 
                 return $test->legacyRenewal([]);
-            }, 'Jururawat atau no. TPC ini sudah ada dalam sistem.'],
+            }, 'Jururawat atau no. TPC ini sudah ada dalam sistem. Jika tiada sijil untuk diperbaharui, gunakan Pendaftaran Baharu TPC.'],
             'sijil lama terlalu awal' => [
                 fn (self $test): TpcCertificateApplication => $test->legacyRenewal([], ['legacy_expires_on' => '2027-12-14']),
                 'Pembaharuan dibuka pada 14/08/2027, 4 bulan sebelum sijil tamat.',

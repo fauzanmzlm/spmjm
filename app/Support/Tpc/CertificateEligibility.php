@@ -22,7 +22,7 @@ class CertificateEligibility
 
     private const HELD_ELSEWHERE = 'Jururawat ini masih ada sijil TPC aktif atau permohonan yang sedang berjalan.';
 
-    private const ON_RECORD = 'Jururawat atau no. TPC ini sudah ada dalam sistem.';
+    private const ON_RECORD = 'Jururawat atau no. TPC ini sudah ada dalam sistem. Jika tiada sijil untuk diperbaharui, gunakan Pendaftaran Baharu TPC.';
 
     private const RENEWAL_OPENS_MONTHS = 4;
 
@@ -148,7 +148,7 @@ class CertificateEligibility
         $onRecord = TpcNurse::findByPassport($application->passport_no, $application->nationality);
 
         return match (true) {
-            $application->isElective() && self::isPlacementOver($application) => 'Tempoh penempatan elektif sudah tamat. Pulangkan permohonan untuk dikemas kini atau tutup.',
+            ($placementBlock = self::placementBlock($application)) !== null => $placementBlock,
             $application->type !== 'RT' => self::newCertificateBlock($application, $onRecord),
             $application->nurse === null => self::legacyRenewalBlock($application, $onRecord),
             $onRecord !== null && ! $onRecord->is($application->nurse) => 'No. pasport ini sudah direkod untuk jururawat lain.',
@@ -168,9 +168,15 @@ class CertificateEligibility
         };
     }
 
-    private static function isPlacementOver(TpcCertificateApplication $application): bool
+    /**
+     * An elective certificate has nothing left to cover once the placement is over, for example while the home board's
+     * confirmation was still to come.
+     */
+    public static function placementBlock(TpcCertificateApplication $application): ?string
     {
-        return today()->isAfter($application->form_data['penempatan_tamat']);
+        return $application->isElective() && today()->isAfter($application->form_data['penempatan_tamat'])
+            ? 'Tempoh penempatan elektif sudah tamat, jadi sijil tidak boleh dikeluarkan. Fasiliti perlu mengemas kini tarikh penempatan.'
+            : null;
     }
 
     /**
