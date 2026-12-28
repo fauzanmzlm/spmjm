@@ -37,6 +37,8 @@ class NavigationBadges
     public static function licensesNeedingAttention(?User $user = null): ?string
     {
         $count = self::scopedToNurse(NurseLicense::query(), $user ?? auth()->user())
+            ->where('status', '!=', NurseLicense::STATUS_CANCELLED)
+            ->notReplaced()
             ->where(function (Builder $query): void {
                 $query->where('status', 'luput')
                     ->orWhereDate('expires_at', '<=', now()->addDays(90));

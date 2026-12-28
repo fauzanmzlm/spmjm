@@ -32,7 +32,7 @@ class RecordNurseDeath
 
             $licenses = $nurse->licenses()
                 ->where('status', 'aktif')
-                ->whereHas('licenseType', fn ($query) => $query->whereIn('code', ['APC', 'TPC']))
+                ->whereHas('licenseType', fn ($query) => $query->whereIn('code', ['APC', 'RON', 'TPC']))
                 ->get();
 
             $user = $nurse->user;

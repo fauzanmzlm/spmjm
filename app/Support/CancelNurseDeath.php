@@ -106,7 +106,7 @@ class CancelNurseDeath
     {
         $licenses = $nurse->licenses()
             ->where('status', 'luput')
-            ->whereHas('licenseType', fn (Builder $query): Builder => $query->whereIn('code', ['APC', 'TPC']))
+            ->whereHas('licenseType', fn (Builder $query): Builder => $query->whereIn('code', ['APC', 'RON', 'TPC']))
             ->get();
 
         foreach ($licenses as $license) {

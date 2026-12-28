@@ -78,6 +78,7 @@ class NurseCard
             ! $license => "{$code} belum direkod",
             (bool) $license->expires_at?->lt(now()->startOfDay()) => "{$code} luput pada {$license->expires_at->format('d/m/Y')}",
             $license->status !== 'aktif' => $code.' '.mb_strtolower(Labels::licenseStatus($license->status)),
+            ! $license->hasStarted() => "{$code} bermula pada {$license->starts_at->format('d/m/Y')}",
             $nurse->canPractice() && LicenseRules::expiryBucket($license) !== null => "{$code} hampir luput: {$license->expires_at->format('d/m/Y')}",
             $nurse->canPractice() => "{$code} sah hingga {$license->expires_at->format('d/m/Y')}",
             default => 'Rujuk profil dalam SPMJM',

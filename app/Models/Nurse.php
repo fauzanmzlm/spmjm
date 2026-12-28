@@ -7,7 +7,9 @@ use App\Support\Labels;
 use App\Support\LicenseRules;
 use App\Support\NurseProfileLookupCatalog;
 use App\Support\NurseStatusCatalog;
+use Database\Factories\NurseFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Nurse extends Model
 {
+    /** @use HasFactory<NurseFactory> */
+    use HasFactory;
+
     protected $guarded = [];
 
     /**
@@ -126,7 +131,7 @@ class Nurse extends Model
 
     public function licenses(): HasMany
     {
-        return $this->hasMany(NurseLicense::class);
+        return $this->hasMany(NurseLicense::class)->chaperone();
     }
 
     public function apcLicenses(): HasMany
@@ -253,11 +258,7 @@ class Nurse extends Model
 
     public function currentLicense(): ?NurseLicense
     {
-        $code = $this->requires_tpc ? 'TPC' : 'APC';
-
-        return $this->licenses
-            ->first(fn (NurseLicense $license): bool => $license->licenseType?->code === $code)
-            ?? $this->licenses()->whereHas('licenseType', fn ($query) => $query->where('code', $code))->latest('expires_at')->first();
+        return LicenseRules::currentLicense($this);
     }
 
     public function canPractice(): bool

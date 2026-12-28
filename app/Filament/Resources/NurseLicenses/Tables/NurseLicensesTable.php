@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\NurseLicenses\Tables;
 
+use App\Models\NurseLicense;
 use App\Support\Labels;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -23,7 +24,7 @@ class NurseLicensesTable
             ])
             ->filters([
                 SelectFilter::make('license_type_id')->label(Labels::titleCase('Jenis'))->relationship('licenseType', 'name'),
-                SelectFilter::make('status')->label(Labels::titleCase('Status'))->options(['aktif' => 'Aktif', 'luput' => 'Luput']),
+                SelectFilter::make('status')->label(Labels::titleCase('Status'))->options(NurseLicense::STATUSES),
             ])
             ->recordActions([EditAction::make()]);
     }

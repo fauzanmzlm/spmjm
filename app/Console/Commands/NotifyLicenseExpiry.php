@@ -13,16 +13,17 @@ class NotifyLicenseExpiry extends Command
 {
     protected $signature = 'licenses:notify-expiry';
 
-    protected $description = 'Hantar amaran APC/TPC yang hampir luput secara idempotent';
+    protected $description = 'Hantar amaran APC/RON/TPC yang hampir luput secara idempotent';
 
     public function handle(): int
     {
         $created = 0;
 
         NurseLicense::query()
-            ->with(['nurse', 'licenseType'])
+            ->with(['nurse.licenses', 'licenseType'])
             ->whereNotNull('expires_at')
-            ->where('status', 'aktif')
+            ->where('status', NurseLicense::STATUS_ACTIVE)
+            ->notReplaced()
             ->each(function (NurseLicense $license) use (&$created): void {
                 $bucket = LicenseRules::expiryBucket($license);
 

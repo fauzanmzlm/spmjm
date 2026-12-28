@@ -2,19 +2,42 @@
 
 namespace App\Models;
 
+use Database\Factories\NurseLicenseFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class NurseLicense extends Model
 {
+    /** @use HasFactory<NurseLicenseFactory> */
+    use HasFactory;
+
+    public const STATUS_ACTIVE = 'aktif';
+
+    public const STATUS_EXPIRED = 'luput';
+
+    public const STATUS_SUSPENDED = 'digantung';
+
+    public const STATUS_CANCELLED = 'dibatalkan';
+
+    public const STATUSES = [
+        self::STATUS_ACTIVE => 'Aktif',
+        self::STATUS_EXPIRED => 'Luput',
+        self::STATUS_SUSPENDED => 'Digantung',
+        self::STATUS_CANCELLED => 'Dibatalkan',
+    ];
+
     protected $guarded = [];
 
     protected function casts(): array
     {
         return [
             'issued_at' => 'date',
+            'starts_at' => 'date',
             'expires_at' => 'date',
+            'cancelled_on' => 'date',
             'year' => 'integer',
             'cpd_points' => 'integer',
             'metadata_json' => 'array',
@@ -31,6 +54,14 @@ class NurseLicense extends Model
         return $this->belongsTo(LicenseType::class);
     }
 
+    /**
+     * The workplace an APC was issued for. Older records only name it.
+     */
+    public function facility(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class);
+    }
+
     public function apcType(): BelongsTo
     {
         return $this->belongsTo(ApcType::class);
@@ -39,6 +70,55 @@ class NurseLicense extends Model
     public function alertLogs(): HasMany
     {
         return $this->hasMany(LicenseAlertLog::class);
+    }
+
+    /**
+     * Licences recorded before start dates were kept count as started.
+     */
+    public function hasStarted(): bool
+    {
+        return $this->starts_at === null || $this->starts_at->lte(now());
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED;
+    }
+
+    public function coversYear(int $year): bool
+    {
+        $from = $this->starts_at->year ?? $this->year ?? $this->expires_at?->year;
+        $to = $this->expires_at->year ?? $this->year;
+
+        return $from !== null && $to !== null && $year >= $from && $year <= $to;
+    }
+
+    /**
+     * Whether a later licence of the same type takes over from this one, so its expiry needs no attention.
+     */
+    public function isReplaced(): bool
+    {
+        return $this->expires_at !== null && (bool) $this->nurse?->licenses->contains(
+            fn (NurseLicense $license): bool => $license->license_type_id === $this->license_type_id
+                && ! $license->isCancelled()
+                && (bool) $license->expires_at?->gt($this->expires_at),
+        );
+    }
+
+    /**
+     * The same rule as isReplaced(), for queries.
+     *
+     * @param  Builder<NurseLicense>  $query
+     * @return Builder<NurseLicense>
+     */
+    public function scopeNotReplaced(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn ($later) => $later
+            ->from('nurse_licenses', 'later')
+            ->whereColumn('later.nurse_id', 'nurse_licenses.nurse_id')
+            ->whereColumn('later.license_type_id', 'nurse_licenses.license_type_id')
+            ->where('later.status', '!=', self::STATUS_CANCELLED)
+            ->whereColumn('later.expires_at', '>', 'nurse_licenses.expires_at'));
     }
 
     public function daysUntilExpiry(): ?int

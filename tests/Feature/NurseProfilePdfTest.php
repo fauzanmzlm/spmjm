@@ -85,7 +85,7 @@ class NurseProfilePdfTest extends TestCase
                 'Maklumat Latihan',
                 'Kelayakan Ikhtisas', 'Penjagaan Rapi',
                 'Kelayakan Akademik', 'Diploma Kejururawatan',
-                'Rekod Lesen (APC/TPC)', 'APC-1001',
+                'Rekod Lesen (APC/RON/TPC)', 'APC-1001',
                 'Sejarah Penempatan', 'Lantikan pertama',
                 'Pengalaman Bekerja',
                 'Majikan',
@@ -124,7 +124,7 @@ class NurseProfilePdfTest extends TestCase
         ]);
 
         $licenses = collect(NurseProfilePdf::data($nurse, $this->user('admin@profiling.demo'))['sections'])
-            ->firstWhere('title', 'Rekod Lesen (APC/TPC)');
+            ->firstWhere('title', 'Rekod Lesen (APC/RON/TPC)');
 
         $this->assertSame(['text' => 'Luput', 'tone' => 'danger'], last($licenses['rows'][0]));
     }

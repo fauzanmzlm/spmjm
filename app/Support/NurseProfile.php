@@ -140,6 +140,10 @@ class NurseProfile
             return "{$code} telah luput.";
         }
 
+        if (! $license->hasStarted()) {
+            return "{$code} bermula pada {$license->starts_at->format('d/m/Y')}.";
+        }
+
         if ($nurse->requires_tpc && ! LicenseRules::tpcIsValid($nurse, $license)) {
             return 'TPC tidak lengkap: nombor, tarikh sah, atau preceptor.';
         }

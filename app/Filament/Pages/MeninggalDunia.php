@@ -312,7 +312,7 @@ class MeninggalDunia extends Page implements HasTable
             ->visible(fn (): bool => $this->canManage() && ($this->selectedNurse()?->isDeceased() ?? false))
             ->authorize(fn (): bool => $this->canManage())
             ->modalHeading(Labels::titleCase('Batalkan kematian'))
-            ->modalDescription('Status sebelumnya, APC/TPC yang diluputkan kerana kematian, dan akaun log masuk akan dipulihkan.')
+            ->modalDescription('Status sebelumnya, APC/RON/TPC yang diluputkan kerana kematian, dan akaun log masuk akan dipulihkan.')
             ->modalSubmitActionLabel(Labels::titleCase('Batalkan kematian'))
             ->schema($this->cancelDeathForm())
             ->action(function (array $data): void {
@@ -460,7 +460,7 @@ class MeninggalDunia extends Page implements HasTable
                     ->authorize(fn (): bool => $this->canManage())
                     ->requiresConfirmation()
                     ->modalHeading(Labels::titleCase('Sahkan pukal'))
-                    ->modalDescription('Rekod yang dipilih akan ditanda meninggal dunia, APC/TPC diluputkan, dan akaun dinyahaktif.')
+                    ->modalDescription('Rekod yang dipilih akan ditanda meninggal dunia, APC/RON/TPC diluputkan, dan akaun dinyahaktif.')
                     ->action(function (SupportCollection $records): void {
                         $confirmed = ReviewDeathCandidate::confirmMany($records, auth()->user());
                         $this->resetTable();
@@ -539,7 +539,7 @@ class MeninggalDunia extends Page implements HasTable
                     ->visible(fn (): bool => $this->canManage())
                     ->authorize(fn (): bool => $this->canManage())
                     ->modalHeading(Labels::titleCase('Batalkan kematian'))
-                    ->modalDescription('Status sebelumnya, APC/TPC yang diluputkan kerana kematian, dan akaun log masuk akan dipulihkan.')
+                    ->modalDescription('Status sebelumnya, APC/RON/TPC yang diluputkan kerana kematian, dan akaun log masuk akan dipulihkan.')
                     ->modalSubmitActionLabel(Labels::titleCase('Batalkan kematian'))
                     ->schema($this->cancelDeathForm())
                     ->action(function (Nurse $record, array $data): void {

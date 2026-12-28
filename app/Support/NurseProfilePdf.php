@@ -282,7 +282,7 @@ class NurseProfilePdf
     private static function licenses(Nurse $nurse): array
     {
         return self::table(
-            'Rekod Lesen (APC/TPC)',
+            'Rekod Lesen (APC/RON/TPC)',
             ['Jenis' => 20, 'No. lesen' => 14, 'Dikeluarkan' => 12, 'Luput' => 12, 'Tempat amalan' => 23, 'Mata CPD' => 9, 'Status' => 10],
             $nurse->licenses
                 ->sortBy([['expires_at', 'desc'], ['id', 'desc']])
