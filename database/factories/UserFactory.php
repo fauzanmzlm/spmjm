@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Facility;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -49,5 +50,27 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Account of a private hospital or institution that applies for foreign nurse quotas.
+     */
+    public function facilityUser(?Facility $facility): static
+    {
+        return $this->state(fn (): array => [
+            'role' => 'fasiliti',
+            'facility_id' => $facility?->id,
+            'state_id' => $facility?->state_id,
+        ]);
+    }
+
+    public function unitTpc(): static
+    {
+        return $this->state(fn (): array => ['role' => 'unit_tpc']);
+    }
+
+    public function registrar(): static
+    {
+        return $this->state(fn (): array => ['role' => 'pendaftar']);
     }
 }

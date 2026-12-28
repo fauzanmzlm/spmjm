@@ -59,6 +59,9 @@ class DatabaseSeeder extends Seeder
             'hr' => ['directory.view', 'nurse.manage', 'approval.decide', 'report.export', 'settings.manage'],
             'auditor' => ['directory.view', 'report.export', 'audit.view'],
             'admin' => $permissions,
+            'fasiliti' => [],
+            'unit_tpc' => [],
+            'pendaftar' => [],
         ];
 
         foreach ($roleMap as $roleName => $rolePermissions) {
