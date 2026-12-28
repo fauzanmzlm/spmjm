@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Facility;
 use App\Models\TpcCertificateApplication;
+use App\Models\TpcNurse;
 use App\Models\TpcQuota;
 use App\Models\User;
 use App\Support\PaymentLedger;
+use App\Support\Tpc\CertificatePresenter;
 use App\Support\Tpc\CertificateSlots;
+use App\Support\Tpc\CertificateSubmission;
 use App\Support\Tpc\CertificateWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -135,13 +138,70 @@ class TpcCertificateReviewTest extends TestCase
     }
 
     /**
+     * The home board confirmed one person. After the form is corrected the TPC unit has to say it is still that person.
+     */
+    public function test_checks_must_be_confirmed_again_when_the_person_changed(): void
+    {
+        $application = TpcCertificateApplication::factory()->for($this->hospital)->ready()->reviewed()->withStatus('menunggu_semakan')->create();
+        $checks = $application->only(['review_data', 'review_attachments']);
+        CertificateWorkflow::saveReview($this->unitTpc, $application, $checks);
+
+        $this->correct($application, ['telefon' => '019-1112222']);
+        $this->assertSame([], CertificateSubmission::reviewGaps($application), 'telefon tidak mengubah orangnya');
+
+        $before = $application->passport_no;
+        $this->correct($application, ['pasport' => 'Z 999 888']);
+
+        $this->assertSame(['review_data.identity'], $this->completionErrors($application));
+        $this->assertSame(['Semakan semula butiran jururawat'], CertificateSubmission::reviewGaps($application));
+        $warning = "Butiran jururawat berubah selepas semakan direkod: No. pasport {$before} → Z999888. Pastikan pengesahan dan peperiksaan masih milik orang ini, kemudian simpan semula Rekod semakan.";
+        $this->assertContains($warning, (new CertificatePresenter($application, $this->unitTpc))->warnings());
+        $forAuditor = implode(' ', (new CertificatePresenter($application, User::factory()->create(['role' => 'auditor'])))->warnings());
+        $this->assertStringContainsString('Butiran jururawat berubah', $forAuditor);
+        $this->assertStringNotContainsString('Z999888', $forAuditor);
+        $this->assertStringNotContainsString($before, $forAuditor);
+
+        CertificateWorkflow::saveReview($this->unitTpc, $application, $application->only(['review_data', 'review_attachments']));
+        $this->assertNotContains($warning, (new CertificatePresenter($application, $this->unitTpc))->warnings());
+        CertificateWorkflow::complete($this->unitTpc, $application);
+        $this->assertSame('menunggu_bayaran_sijil', $application->status);
+    }
+
+    public function test_new_passport_on_a_renewal_is_pointed_out_until_it_is_on_record(): void
+    {
+        $nurse = TpcNurse::factory()->create(['passport_no' => 'P1111111A']);
+        $application = TpcCertificateApplication::factory()->for($this->hospital)->renewal($nurse)->ready()->withStatus('menunggu_semakan')->create();
+        $warning = 'No. pasport baharu: P1111111A → P2222222B. Semak salinan pasport.';
+        $this->assertNotContains($warning, (new CertificatePresenter($application, $this->unitTpc))->warnings());
+
+        $application->update(['passport_no' => 'P2222222B']);
+        $this->assertContains($warning, (new CertificatePresenter($application, $this->unitTpc))->warnings());
+        $this->assertContains('No. pasport baharu. Semak salinan pasport.', (new CertificatePresenter($application, User::factory()->create(['role' => 'auditor'])))->warnings());
+
+        $nurse->update(['passport_no' => 'P2222222B']);
+        $this->assertNotContains($warning, (new CertificatePresenter($application->fresh(), $this->unitTpc))->warnings());
+    }
+
+    /**
+     * Return the application, change part of the form and submit it again.
+     *
+     * @param  array<string, string>  $changes
+     */
+    private function correct(TpcCertificateApplication $application, array $changes): void
+    {
+        CertificateWorkflow::returnIncomplete($this->unitTpc, $application, 'Betulkan borang.');
+        CertificateWorkflow::saveDraft($this->applicant, $application, ['form_data' => [...$application->form_data, ...$changes], 'declaration_accepted' => true]);
+        CertificateWorkflow::submit($this->applicant, $application);
+    }
+
+    /**
      * @return array<string, array{0: string, 1: bool}>
      */
     public static function closableStatuses(): array
     {
         return [
             'draf' => ['draf', false],
-            'menunggu RM50' => ['menunggu_bayaran_proses', false],
+            'menunggu RM50' => ['menunggu_bayaran_proses', true],
             'semakan' => ['menunggu_semakan', true],
             'tidak lengkap' => ['tidak_lengkap', true],
             'menunggu RM70' => ['menunggu_bayaran_sijil', true],

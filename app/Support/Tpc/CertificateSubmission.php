@@ -4,6 +4,7 @@ namespace App\Support\Tpc;
 
 use App\Models\TpcCertificateApplication;
 use Closure;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -39,7 +40,7 @@ class CertificateSubmission
                 ...self::fieldRules($application),
                 ...self::attachmentRules($application),
                 ...($application->usesLegacyCertificate() ? [
-                    'legacy_tpc_no' => ['required', 'regex:/^T\d{4,}$/'],
+                    'legacy_tpc_no' => ['bail', 'required', 'regex:/^T\d{4,6}$/', self::olderNumberRule()],
                     'legacy_expires_on' => ['required', 'date'],
                     'legacy_first_certified_on' => ['required', 'date', 'before:legacy_expires_on'],
                 ] : []),
@@ -59,10 +60,25 @@ class CertificateSubmission
                 'email' => 'E-mel tidak sah.',
                 'in' => 'Pilihan tidak sah.',
                 'form_data.tarikh_lahir.before' => 'Tarikh lahir tidak sah.',
-                'legacy_tpc_no.regex' => 'No. TPC bermula dengan T dan sekurang-kurangnya 4 digit, contohnya T1234.',
+                'legacy_tpc_no.regex' => 'No. TPC bermula dengan T dan 4 hingga 6 digit, contohnya T1234.',
                 'attachments.*.required' => 'Muat naik lampiran ini.',
             ],
         )->validate();
+    }
+
+    /**
+     * New numbers follow the highest one on record. A mistyped older number above the first one of this system would
+     * move the numbers of every facility, for good.
+     */
+    private static function olderNumberRule(): Closure
+    {
+        return function (string $attribute, string $value, Closure $fail): void {
+            $firstNumber = (int) config('spmjm.tpc.first_number');
+
+            if ($firstNumber > 1 && (int) substr($value, 1) >= $firstNumber) {
+                $fail('Sijil sebelum sistem ini bernombor '.TpcNumber::format($firstNumber - 1).' ke bawah. Semak semula nombor pada kad.');
+            }
+        };
     }
 
     /**
@@ -89,7 +105,11 @@ class CertificateSubmission
                 'date' => 'Tarikh tidak sah.',
                 'in' => 'Pilihan tidak sah.',
             ],
-        )->validate();
+        )->after(function (ValidatorContract $validator) use ($application): void {
+            if (CertificateIdentity::changesSinceReview($application) !== []) {
+                $validator->errors()->add('review_data.identity', 'Butiran jururawat berubah. Simpan semula Rekod semakan.');
+            }
+        })->validate();
     }
 
     /**
@@ -102,9 +122,11 @@ class CertificateSubmission
         try {
             self::validateReview($application);
         } catch (ValidationException $exception) {
-            return array_map(fn (string $key): string => str_starts_with($key, 'review_attachments.')
-                ? 'Salinan '.CertificateFormCatalog::REVIEW_ATTACHMENTS[Str::after($key, '.')]
-                : CertificateFormCatalog::REVIEW_FIELDS[Str::after($key, '.')], array_keys($exception->errors()));
+            return array_map(fn (string $key): string => match (true) {
+                $key === 'review_data.identity' => 'Semakan semula butiran jururawat',
+                str_starts_with($key, 'review_attachments.') => 'Salinan '.CertificateFormCatalog::REVIEW_ATTACHMENTS[Str::after($key, '.')],
+                default => CertificateFormCatalog::REVIEW_FIELDS[Str::after($key, '.')],
+            }, array_keys($exception->errors()));
         }
 
         return [];

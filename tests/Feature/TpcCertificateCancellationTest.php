@@ -8,6 +8,8 @@ use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
 use App\Models\TpcQuota;
 use App\Models\User;
+use App\Support\Tpc\CertificateEligibility;
+use App\Support\Tpc\CertificatePresenter;
 use App\Support\Tpc\CertificateRegister;
 use App\Support\Tpc\CertificateSlots;
 use App\Support\Tpc\CertificateWorkflow;
@@ -119,6 +121,12 @@ class TpcCertificateCancellationTest extends TestCase
         CertificateRegister::cancel($this->unitTpc, $next, '2026-12-15', 'Tidak meneruskan khidmat.');
 
         $this->assertSame(['sah', 'dibatalkan'], [$this->certificate->fresh()->status(), $next->status()]);
+        $this->assertTrue(CertificateEligibility::canRenew($this->applicant, $this->certificate->fresh()));
+        $this->assertFalse(CertificateEligibility::canRenew($this->applicant, $next));
+
+        $this->travelTo('2026-12-16 09:00:00');
+        $renewal = CertificateWorkflow::start($this->applicant, 'RT', $this->nurse);
+        $this->assertSame('10/01/2026 hingga 09/01/2027', (new CertificatePresenter($renewal, $this->applicant))->previousCertificate()['facts']['Sah']);
     }
 
     /**

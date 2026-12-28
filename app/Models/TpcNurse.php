@@ -37,6 +37,15 @@ class TpcNurse extends Model
     }
 
     /**
+     * The certificate a renewal at this facility follows: the one in force that ends last, or else the last one issued.
+     */
+    public function certificateToRenew(Facility $facility): ?TpcCertificate
+    {
+        return $this->certificates()->whereBelongsTo($facility)->inForce()->orderByDesc('expires_on')->first()
+            ?? $this->certificates()->whereBelongsTo($facility)->latest('id')->first();
+    }
+
+    /**
      * One spelling for every passport number, so "p 1234-567a" and "P1234567A" are the same person.
      */
     public static function passport(string $value): string

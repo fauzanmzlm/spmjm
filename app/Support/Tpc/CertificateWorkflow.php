@@ -67,11 +67,13 @@ class CertificateWorkflow
     ];
 
     /**
-     * Where the TPC unit may close an application that nobody is taking further.
+     * Where the TPC unit may close an application that nobody is taking further. An unpaid one keeps the nurse from
+     * being applied for elsewhere just as well.
      *
      * @var list<string>
      */
     private const CLOSABLE = [
+        TpcCertificateApplication::STATUS_PROCESSING_FEE,
         TpcCertificateApplication::STATUS_REVIEW,
         TpcCertificateApplication::STATUS_INCOMPLETE,
         TpcCertificateApplication::STATUS_CERTIFICATE_FEE,
@@ -294,7 +296,8 @@ class CertificateWorkflow
     }
 
     /**
-     * Record what has been received so far. It may be incomplete until the application is marked as complete.
+     * Record what has been received so far, and for whom. It may be incomplete until the application is marked as
+     * complete.
      *
      * @param  array<string, mixed>  $data
      */
@@ -305,7 +308,8 @@ class CertificateWorkflow
         $data = self::cleanReview($application, Arr::only($data, ['review_data', 'review_attachments', 'review_attachment_names']));
 
         Transition::run($application, [TpcCertificateApplication::STATUS_REVIEW], function (TpcCertificateApplication $current) use ($data): void {
-            $current->update($data);
+            $checks = $data['review_data'] ?? $current->review_data ?? [];
+            $current->update([...$data, 'review_data' => [...$checks, 'identity' => CertificateIdentity::of($current)]]);
             AuditLogger::log('update', $current, meta: ['tpc' => 'rekod_semakan', 'rujukan' => $current->reference_no]);
         });
     }

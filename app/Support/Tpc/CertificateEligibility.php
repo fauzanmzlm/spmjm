@@ -39,13 +39,13 @@ class CertificateEligibility
      */
     public static function renewalBlock(Facility $facility, TpcNurse $nurse, ?TpcCertificateApplication $except = null): ?string
     {
-        $latest = $nurse->certificates()->whereBelongsTo($facility)->orderByDesc('expires_on')->first();
+        $previous = $nurse->certificateToRenew($facility);
 
         return match (true) {
-            $latest === null => 'Jururawat ini tiada sijil di fasiliti ini. Gunakan Pendaftaran Baharu TPC.',
-            $latest->cancelled_on !== null => 'Sijil jururawat ini telah dibatalkan. Gunakan Pendaftaran Baharu TPC.',
+            $previous === null => 'Jururawat ini tiada sijil di fasiliti ini. Gunakan Pendaftaran Baharu TPC.',
+            $previous->cancelled_on !== null => 'Sijil jururawat ini telah dibatalkan. Gunakan Pendaftaran Baharu TPC.',
             self::isCertifiedElsewhere($nurse, $facility) || self::hasRunningApplication($nurse->passport_no, $nurse->nationality, $nurse, $except) => self::HELD_ELSEWHERE,
-            default => self::tooEarlyBlock($latest->expires_on),
+            default => self::tooEarlyBlock($previous->expires_on),
         };
     }
 
@@ -58,7 +58,7 @@ class CertificateEligibility
             && $user->facility_id === $certificate->facility_id
             && $certificate->cancelled_on === null
             && self::tooEarlyBlock($certificate->expires_on) === null
-            && $certificate->nurse->certificates()->where('facility_id', $certificate->facility_id)->max('id') === $certificate->id
+            && $certificate->nurse->certificateToRenew($certificate->facility)->is($certificate)
             && self::renewalBlock($certificate->facility, $certificate->nurse) === null;
     }
 

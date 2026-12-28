@@ -142,7 +142,27 @@ class TpcCertificateSubmissionTest extends TestCase
         $this->assertSame('T2468', $application->legacy_tpc_no);
 
         CertificateWorkflow::saveDraft($this->applicant, $application, ['legacy_tpc_no' => '2468']);
-        $this->assertSame(['legacy_tpc_no' => ['No. TPC bermula dengan T dan sekurang-kurangnya 4 digit, contohnya T1234.']], $this->submissionErrors($application));
+        $this->assertSame(['legacy_tpc_no' => ['No. TPC bermula dengan T dan 4 hingga 6 digit, contohnya T1234.']], $this->submissionErrors($application));
+    }
+
+    /**
+     * New numbers follow the highest one on record, so a slip of the finger here would move the numbers of every hospital.
+     */
+    public function test_older_tpc_number_must_be_below_the_first_one_of_this_system(): void
+    {
+        config(['spmjm.tpc.first_number' => 5517]);
+        $application = TpcCertificateApplication::factory()->for($this->hospital)->renewal()->ready()->create();
+
+        foreach (['T5517', 'T24680'] as $number) {
+            $application->update(['legacy_tpc_no' => $number]);
+            $this->assertSame(['legacy_tpc_no' => ['Sijil sebelum sistem ini bernombor T5516 ke bawah. Semak semula nombor pada kad.']], $this->submissionErrors($application));
+        }
+
+        $application->update(['legacy_tpc_no' => 'T1234567890123456789']);
+        $this->assertSame(['No. TPC bermula dengan T dan 4 hingga 6 digit, contohnya T1234.'], $this->submissionErrors($application)['legacy_tpc_no']);
+
+        $application->update(['legacy_tpc_no' => 'T5516']);
+        $this->assertSame([], $this->submissionErrors($application));
     }
 
     public function test_renewal_starts_with_the_nurse_on_record_and_keeps_their_identity(): void

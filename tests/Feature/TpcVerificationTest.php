@@ -6,6 +6,8 @@ use App\Models\Facility;
 use App\Models\TpcCertificate;
 use App\Models\TpcNurse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -59,6 +61,19 @@ class TpcVerificationTest extends TestCase
         $this->get($certificate->verificationUrl())
             ->assertOk()
             ->assertDontSee(['P1234567A', 'Sebab sulit', 'kad.pdf', '1992', 'Filipina']);
+    }
+
+    /**
+     * The code is printed for good, while the registrar may have opened the system through an internal address.
+     */
+    public function test_printed_address_is_the_public_one(): void
+    {
+        config(['app.url' => 'https://spmjm.contoh.gov.my/']);
+        URL::setRequest(Request::create('http://10.1.2.3:8080/admin/permohonan-tpc/1'));
+
+        $certificate = $this->certificate([]);
+
+        $this->assertSame("https://spmjm.contoh.gov.my/sahkan-tpc/{$certificate->verification_token}", $certificate->verificationUrl());
     }
 
     public function test_unknown_or_tpc_number_as_token_is_not_found(): void

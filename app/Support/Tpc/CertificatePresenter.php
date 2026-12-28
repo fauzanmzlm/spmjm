@@ -95,7 +95,10 @@ readonly class CertificatePresenter
      */
     public function warnings(): array
     {
-        return $this->isFacility ? [] : CertificateCriteria::warnings($this->application);
+        return $this->isFacility ? [] : [
+            ...CertificateIdentity::warnings($this->application, showsPassport: ! $this->user->isRole('auditor')),
+            ...CertificateCriteria::warnings($this->application),
+        ];
     }
 
     /**
@@ -147,6 +150,9 @@ readonly class CertificatePresenter
             ->where(fn (Builder $earlier): Builder => $earlier
                 ->whereNull('tpc_certificate_application_id')
                 ->orWhere('tpc_certificate_application_id', '<', $application->id))
+            ->where(fn (Builder $kept): Builder => $kept
+                ->whereNull('cancelled_on')
+                ->orWhereDate('cancelled_on', '>', $application->created_at))
             ->orderByDesc('expires_on')
             ->first();
 

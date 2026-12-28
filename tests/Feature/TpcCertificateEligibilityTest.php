@@ -75,6 +75,19 @@ class TpcCertificateEligibilityTest extends TestCase
                 $test->certify($nurse, $test->hospital, '2027-01-10');
             }, 'Pembaharuan dibuka pada 09/09/2027, 4 bulan sebelum sijil tamat.'],
             'dibatalkan' => [fn (self $test, TpcNurse $nurse) => $test->certify($nurse, $test->hospital, '2026-03-01')->update(['cancelled_on' => '2027-01-02']), 'Sijil jururawat ini telah dibatalkan. Gunakan Pendaftaran Baharu TPC.'],
+            'sijil seterusnya dibatalkan, sijil semasa masih sah' => [function (self $test, TpcNurse $nurse): void {
+                $test->certify($nurse, $test->hospital, '2026-02-10');
+                $test->certify($nurse, $test->hospital, '2027-02-10')->update(['cancelled_on' => '2027-01-02']);
+            }, null],
+            'didaftarkan semula selepas pembaharuan dibatalkan' => [function (self $test, TpcNurse $nurse): void {
+                $test->certify($nurse, $test->hospital, '2025-04-01')->update(['cancelled_on' => '2026-02-01']);
+                $test->certify($nurse, $test->hospital, '2026-04-01')->update(['cancelled_on' => '2026-02-01']);
+                $test->certify($nurse, $test->hospital, '2026-02-10');
+            }, null],
+            'pembaharuan dibatalkan selepas sijil asal tamat' => [function (self $test, TpcNurse $nurse): void {
+                $test->certify($nurse, $test->hospital, '2025-06-01');
+                $test->certify($nurse, $test->hospital, '2026-06-01')->update(['cancelled_on' => '2026-08-01']);
+            }, 'Sijil jururawat ini telah dibatalkan. Gunakan Pendaftaran Baharu TPC.'],
             'tiada sijil di sini' => [fn (self $test, TpcNurse $nurse) => $test->certify($nurse, $test->otherHospital, '2024-01-01'), 'Jururawat ini tiada sijil di fasiliti ini. Gunakan Pendaftaran Baharu TPC.'],
             'sudah berpindah' => [function (self $test, TpcNurse $nurse): void {
                 $test->certify($nurse, $test->hospital, '2025-06-01');

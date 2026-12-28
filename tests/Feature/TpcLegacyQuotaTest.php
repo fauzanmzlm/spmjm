@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Filament\Resources\TpcQuotaApplications\Pages\ListTpcQuotaApplications;
 use App\Models\AuditLog;
 use App\Models\Facility;
+use App\Models\TpcCertificateApplication;
 use App\Models\TpcQuota;
+use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use App\Support\Tpc\LegacyQuota;
 use App\Support\Tpc\QuotaEligibility;
+use Closure;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -127,6 +130,116 @@ class TpcLegacyQuotaTest extends TestCase
         Storage::disk('local')->assertExists($quota->letter_path);
     }
 
+    public function test_mistake_in_a_registered_quota_can_be_corrected(): void
+    {
+        $quota = LegacyQuota::register($this->unitTpc, [...$this->details(), 'count' => 120]);
+
+        LegacyQuota::correct($this->unitTpc, $quota, ['letter_no' => 'KKM/TPC/2025/88', 'count' => 12, 'expires_on' => '2028-12-31', 'letter_path' => null]);
+
+        $this->assertSame([12, '2028-12-31', 'tpc/kuota-lama/surat.pdf'], [$quota->count, $quota->expires_on->toDateString(), $quota->letter_path]);
+        $log = AuditLog::query()->where('target_type', TpcQuota::class)->where('action', 'update')->sole();
+        $this->assertSame([120, 12], [$log->meta['sebelum']['count'], $log->meta['selepas']['count']]);
+    }
+
+    public function test_quota_registered_for_the_wrong_facility_can_be_removed(): void
+    {
+        $quota = LegacyQuota::register($this->unitTpc, $this->details());
+
+        LegacyQuota::remove($this->unitTpc, $quota);
+
+        $this->assertModelMissing($quota);
+        $this->assertSame(1, AuditLog::query()->where('target_type', TpcQuota::class)->where('action', 'delete')->count());
+        $this->assertTrue(LegacyQuota::facilities()->whereKey($this->hospital->id)->exists());
+    }
+
+    public function test_quota_in_use_by_certificates_can_be_corrected_but_not_removed(): void
+    {
+        $quota = LegacyQuota::register($this->unitTpc, $this->details());
+        TpcCertificateApplication::factory()->for($this->hospital)->withStatus('menunggu_semakan')->create();
+
+        $this->assertChangeRefused(fn () => LegacyQuota::remove($this->unitTpc, $quota), 'Fasiliti ini sudah ada sijil atau permohonan TPC. Betulkan butiran kuota sahaja.');
+
+        LegacyQuota::correct($this->unitTpc, $quota, [...$this->details(), 'count' => 15]);
+        $this->assertSame(15, $quota->fresh()->count);
+    }
+
+    /**
+     * An approved addition has raised the count and a renewal has built on its end date.
+     */
+    public function test_quota_changed_by_an_application_can_no_longer_be_corrected(): void
+    {
+        $quota = LegacyQuota::register($this->unitTpc, $this->details());
+        TpcQuotaApplication::factory()->for($this->hospital)->addition()->ready()->done()->create();
+        $message = 'Kuota ini sudah berubah melalui permohonan yang diluluskan, jadi tidak boleh dibetulkan di sini.';
+
+        $this->assertChangeRefused(fn () => LegacyQuota::correct($this->unitTpc, $quota, $this->details()), $message);
+        $this->assertChangeRefused(fn () => LegacyQuota::remove($this->unitTpc, $quota), $message);
+        $this->assertChangeRefused(fn () => LegacyQuota::correct($this->unitTpc, TpcQuota::factory()->create(), $this->details()), $message);
+    }
+
+    /**
+     * An addition under review was worked out from this quota, and approving it needs the quota to be there.
+     */
+    public function test_quota_stays_as_it_is_while_an_application_is_being_decided(): void
+    {
+        $quota = LegacyQuota::register($this->unitTpc, $this->details());
+        $application = TpcQuotaApplication::factory()->for($this->hospital)->addition()->ready()->inReview()->create();
+        $message = 'Permohonan kuota fasiliti ini sedang disemak. Pulangkan permohonan itu dahulu.';
+
+        foreach ([TpcQuotaApplication::STATUS_REVIEW, TpcQuotaApplication::STATUS_APPROVAL] as $status) {
+            $application->update(['status' => $status]);
+            $this->assertChangeRefused(fn () => LegacyQuota::correct($this->unitTpc, $quota, $this->details()), $message);
+            $this->assertChangeRefused(fn () => LegacyQuota::remove($this->unitTpc, $quota), $message);
+        }
+
+        $application->update(['status' => TpcQuotaApplication::STATUS_INCOMPLETE]);
+        LegacyQuota::correct($this->unitTpc, $quota, [...$this->details(), 'count' => 15]);
+        $this->assertSame(15, $quota->count);
+    }
+
+    public function test_only_unit_tpc_may_correct_or_remove(): void
+    {
+        $quota = LegacyQuota::register($this->unitTpc, $this->details());
+
+        foreach ([User::factory()->facilityUser($this->hospital)->create(), User::factory()->registrar()->create()] as $user) {
+            foreach ([fn () => LegacyQuota::correct($user, $quota, $this->details()), fn () => LegacyQuota::remove($user, $quota)] as $change) {
+                try {
+                    $change();
+                    $this->fail("{$user->role} changed a quota.");
+                } catch (HttpException $exception) {
+                    $this->assertSame(403, $exception->getStatusCode());
+                }
+            }
+
+            Livewire::actingAs($user)->test(ListTpcQuotaApplications::class)->assertActionHidden('betulkanKuotaLama');
+        }
+    }
+
+    public function test_quota_is_corrected_and_removed_from_the_list_page(): void
+    {
+        Livewire::actingAs($this->unitTpc)->test(ListTpcQuotaApplications::class)->assertActionHidden('betulkanKuotaLama');
+        $quota = LegacyQuota::register($this->unitTpc, [...$this->details(), 'count' => 120]);
+
+        Livewire::actingAs($this->unitTpc)->test(ListTpcQuotaApplications::class)
+            ->mountAction('betulkanKuotaLama')
+            ->setActionData(['quota_id' => $quota->id])
+            ->assertActionDataSet(['letter_no' => 'KKM/TPC/2025/88', 'count' => 120])
+            ->setActionData(['count' => 0])
+            ->callMountedAction()
+            ->assertHasFormErrors(['count'])
+            ->setActionData(['count' => 12])
+            ->callMountedAction()
+            ->assertHasNoFormErrors()
+            ->assertNotified('Kuota lama dibetulkan');
+        $this->assertSame([12, '2028-06-30'], [$quota->fresh()->count, $quota->fresh()->expires_on->toDateString()]);
+
+        Livewire::actingAs($this->unitTpc)->test(ListTpcQuotaApplications::class)
+            ->callAction('betulkanKuotaLama', ['quota_id' => $quota->id, 'change' => 'padam'])
+            ->assertHasNoFormErrors()
+            ->assertNotified('Rekod kuota lama dipadam');
+        $this->assertModelMissing($quota);
+    }
+
     public function test_letter_is_open_to_its_own_facility_and_the_ministry_only(): void
     {
         Storage::disk('local')->put('tpc/kuota-lama/surat.pdf', '%PDF-1.4');
@@ -141,6 +254,16 @@ class TpcLegacyQuotaTest extends TestCase
         $stranger = User::factory()->facilityUser(Facility::factory()->privateHospital()->create())->create();
         $this->actingAs($stranger)->get($url)->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'matron']))->get($url)->assertForbidden();
+    }
+
+    private function assertChangeRefused(Closure $change, string $message): void
+    {
+        try {
+            $change();
+            $this->fail('The quota was changed.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['quota_id' => [$message]], $exception->errors());
+        }
     }
 
     /**

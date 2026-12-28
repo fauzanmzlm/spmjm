@@ -27,7 +27,7 @@ class TpcNumber
         return self::format($next);
     }
 
-    private static function format(int $number): string
+    public static function format(int $number): string
     {
         return 'T'.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
     }

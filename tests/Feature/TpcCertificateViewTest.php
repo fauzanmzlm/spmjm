@@ -70,7 +70,7 @@ class TpcCertificateViewTest extends TestCase
 
         return [
             'draf' => ['draf', ['fasiliti' => ['kemaskiniBorang', 'padam']]],
-            'menunggu bayaran RM50' => ['menunggu_bayaran_proses', [...$nobody, 'fasiliti' => ['ubahBorang', 'padam', 'bayar']]],
+            'menunggu bayaran RM50' => ['menunggu_bayaran_proses', [...$nobody, 'fasiliti' => ['ubahBorang', 'padam', 'bayar'], 'unit_tpc' => ['tutup']]],
             'menunggu semakan' => ['menunggu_semakan', [...$nobody, 'unit_tpc' => ['rekodSemakan', 'pulangkan', 'lengkap', 'tutup']]],
             'tidak lengkap' => ['tidak_lengkap', [...$nobody, 'fasiliti' => ['kemaskiniBorang'], 'unit_tpc' => ['tutup']]],
             'menunggu bayaran RM70' => ['menunggu_bayaran_sijil', [...$nobody, 'fasiliti' => ['bayar'], 'unit_tpc' => ['tutup']]],

@@ -128,11 +128,12 @@ class TpcCertificate extends Model
     }
 
     /**
-     * Public page behind the code on the card. The random token cannot be guessed from the TPC number.
+     * Public page behind the code on the card. The random token cannot be guessed from the TPC number. The card is printed
+     * for good, so it carries the public address and not the one the registrar happened to use.
      */
     public function verificationUrl(): string
     {
-        return route('tpc.verify', $this->verification_token);
+        return rtrim(config('app.url'), '/').route('tpc.verify', $this->verification_token, absolute: false);
     }
 
     public function statusLabel(): string
