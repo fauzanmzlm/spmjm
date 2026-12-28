@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\DashboardSistem;
+use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\Facility;
@@ -44,7 +45,7 @@ class TpcRoleAccessTest extends TestCase
     }
 
     #[DataProvider('tpcRoles')]
-    public function test_tpc_roles_can_open_only_the_dashboard_and_the_quota_screens(string $role): void
+    public function test_tpc_roles_can_open_only_the_dashboard_and_the_tpc_screens(string $role): void
     {
         $this->seed();
         $this->actingAs($this->tpcUser($role));
@@ -55,7 +56,7 @@ class TpcRoleAccessTest extends TestCase
             fn (string $screen): bool => $screen::canAccess(),
         ));
 
-        $this->assertEqualsCanonicalizing([DashboardSistem::class, TpcQuotaApplicationResource::class], $open);
+        $this->assertEqualsCanonicalizing([DashboardSistem::class, TpcQuotaApplicationResource::class, TpcCertificateApplicationResource::class], $open);
 
         $this->get('/admin')
             ->assertOk()
