@@ -30,9 +30,10 @@ class TpcQuotaApplicationsTable
                     ->options(array_diff_key(TpcQuotaApplication::STATUSES, [TpcQuotaApplication::STATUS_DRAFT => true]))
                     ->hidden(fn (): bool => self::isFacility()),
             ])
-            ->recordUrl(fn (TpcQuotaApplication $record): ?string => TpcQuotaApplicationResource::canEdit($record)
-                ? TpcQuotaApplicationResource::getUrl('edit', ['record' => $record])
-                : null)
+            ->recordUrl(fn (TpcQuotaApplication $record): string => TpcQuotaApplicationResource::getUrl(
+                TpcQuotaApplicationResource::canEdit($record) ? 'edit' : 'view',
+                ['record' => $record],
+            ))
             ->emptyStateHeading('Tiada permohonan')
             ->defaultSort('id', 'desc');
     }

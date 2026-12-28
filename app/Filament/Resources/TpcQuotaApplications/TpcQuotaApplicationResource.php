@@ -4,6 +4,7 @@ namespace App\Filament\Resources\TpcQuotaApplications;
 
 use App\Filament\Resources\TpcQuotaApplications\Pages\EditTpcQuotaApplication;
 use App\Filament\Resources\TpcQuotaApplications\Pages\ListTpcQuotaApplications;
+use App\Filament\Resources\TpcQuotaApplications\Pages\ViewTpcQuotaApplication;
 use App\Filament\Resources\TpcQuotaApplications\Schemas\TpcQuotaApplicationForm;
 use App\Filament\Resources\TpcQuotaApplications\Tables\TpcQuotaApplicationsTable;
 use App\Models\TpcQuotaApplication;
@@ -47,6 +48,7 @@ class TpcQuotaApplicationResource extends Resource
     {
         return [
             'index' => ListTpcQuotaApplications::route('/'),
+            'view' => ViewTpcQuotaApplication::route('/{record}'),
             'edit' => EditTpcQuotaApplication::route('/{record}/edit'),
         ];
     }

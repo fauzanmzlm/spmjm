@@ -2,8 +2,10 @@
 
 namespace App\Support\Tpc;
 
+use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
 use App\Models\TpcQuotaApplication;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -74,6 +76,12 @@ class QuotaNotifier
 
         $notification
             ->body(filled($detail) ? "{$subject}: {$detail}" : $subject)
+            ->actions([
+                Action::make('lihat')
+                    ->label('Lihat permohonan')
+                    ->url(TpcQuotaApplicationResource::getUrl('view', ['record' => $application], isAbsolute: false, panel: 'admin'))
+                    ->markAsRead(),
+            ])
             ->sendToDatabase($recipients->where('is_active', true)->get());
     }
 }
