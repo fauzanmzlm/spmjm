@@ -83,6 +83,16 @@ abstract class ApplicationKind
     abstract public function block(Nurse $nurse, ?RegistrationApplication $current = null): ?string;
 
     /**
+     * Years the applicant can choose from. Empty when the kind has no year to choose.
+     *
+     * @return list<int>
+     */
+    public function openYears(Nurse $nurse): array
+    {
+        return [];
+    }
+
+    /**
      * Columns and form_data of a new draft.
      *
      * @return array<string, mixed>
@@ -131,6 +141,24 @@ abstract class ApplicationKind
      * @return array<string, string>
      */
     abstract public function reviewChecks(RegistrationApplication $application): array;
+
+    /**
+     * Why the reviewer has to send the application back instead of confirming it, or null.
+     */
+    public function reviewBlock(RegistrationApplication $application): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Figures to keep as they were when the reviewer confirmed them.
+     *
+     * @return array<string, int>
+     */
+    public function reviewFigures(RegistrationApplication $application): array
+    {
+        return [];
+    }
 
     /**
      * What there is to pay: description and amount in sen, or null when nothing is due.

@@ -68,15 +68,20 @@ class ApcKind extends ApplicationKind
         return $this->commonBlock($nurse, $current) ?? match (true) {
             ! $nurse->isActive() => 'Permohonan APC hanya untuk jururawat yang masih berkhidmat. Mohon RON jika anda tidak lagi bekerja sebagai jururawat.',
             $nurse->facility_id === null => 'Fasiliti anda belum direkod. Minta HR kemas kini.',
-            $current?->submitted_at === null && ApcYears::available($nurse) === [] => ApcYears::closedReason($nurse),
+            $current?->submitted_at === null && $this->openYears($nurse) === [] => ApcYears::closedReason($nurse),
             default => null,
         };
+    }
+
+    public function openYears(Nurse $nurse): array
+    {
+        return ApcYears::available($nurse);
     }
 
     public function defaults(Nurse $nurse): array
     {
         return [
-            'year' => ApcYears::available($nurse)[0] ?? null,
+            'year' => $this->openYears($nurse)[0] ?? null,
             'apc_type_id' => $this->defaultTypeId($nurse),
             'form_data' => [...$this->contactDefaults($nurse), 'jawatan' => $nurse->grade?->name],
         ];
@@ -110,7 +115,7 @@ class ApcKind extends ApplicationKind
     {
         return [
             ...$this->commonRules(),
-            'year' => ['required', ...($application->submitted_at === null ? [Rule::in(ApcYears::available($application->nurse))] : [])],
+            'year' => ['required', ...($application->submitted_at === null ? [Rule::in($this->openYears($application->nurse))] : [])],
             'form_data.jawatan' => ['required', 'string', 'max:150'],
             'form_data.no_apc_terakhir' => ['nullable', 'required_with:form_data.tahun_apc_terakhir', 'string', 'max:50'],
             'form_data.tahun_apc_terakhir' => [
@@ -178,6 +183,21 @@ class ApcKind extends ApplicationKind
             ] : []),
             'dokumen' => 'Maklumat dan lampiran lengkap serta betul.',
         ];
+    }
+
+    /**
+     * The certificate names the workplace the employer vouched for.
+     */
+    public function reviewBlock(RegistrationApplication $application): ?string
+    {
+        return $application->facility_id === $application->nurse->facility_id
+            ? null
+            : 'Fasiliti jururawat telah berubah. Pulangkan permohonan untuk dikemas kini.';
+    }
+
+    public function reviewFigures(RegistrationApplication $application): array
+    {
+        return CpdPoints::isRequired($application) ? ['mata_cpd' => CpdPoints::total($application)] : [];
     }
 
     public function fee(RegistrationApplication $application): ?array
