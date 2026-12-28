@@ -483,8 +483,8 @@ class DatabaseSeeder extends Seeder
 
     private function document(Nurse $nurse, DocumentType $type, string $status): void
     {
-        $path = 'dokumen/'.$nurse->staff_no.'-'.$type->code.'.pdf';
-        Storage::disk('public')->put($path, 'Demo '.$type->name.' '.$nurse->staff_no);
+        $path = NurseDocument::DIRECTORY.'/'.$nurse->staff_no.'-'.$type->code.'.pdf';
+        Storage::disk(NurseDocument::DISK)->put($path, 'Demo '.$type->name.' '.$nurse->staff_no);
 
         NurseDocument::query()->create([
             'nurse_id' => $nurse->id,

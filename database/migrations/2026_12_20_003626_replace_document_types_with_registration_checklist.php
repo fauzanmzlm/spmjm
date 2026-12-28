@@ -194,7 +194,7 @@ return new class extends Migration
             foreach ($documents as $document) {
                 $code = $document['code'];
                 $path = 'dokumen/'.$nurse->staff_no.'-'.$code.'.pdf';
-                Storage::disk('public')->put($path, 'Demo '.$typeNames[$code].' '.$nurse->staff_no);
+                Storage::disk('local')->put($path, 'Demo '.$typeNames[$code].' '.$nurse->staff_no);
 
                 DB::table('nurse_documents')->insert([
                     'nurse_id' => $nurse->id,

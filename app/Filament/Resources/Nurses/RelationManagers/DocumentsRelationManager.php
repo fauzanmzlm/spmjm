@@ -7,10 +7,10 @@ use App\Models\NurseDocument;
 use App\Support\AccessScope;
 use App\Support\AuditLogger;
 use App\Support\Labels;
+use App\Support\NurseDocumentUpload;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -38,7 +38,7 @@ class DocumentsRelationManager extends RelationManager
         return $schema->components([
             Select::make('document_type_id')->label(Labels::titleCase('Jenis'))->relationship('documentType', 'name')->required(),
             TextInput::make('title')->label(Labels::titleCase('Tajuk'))->required(),
-            FileUpload::make('file_path')->label(Labels::titleCase('Fail'))->disk('public')->directory('dokumen')->required(),
+            NurseDocumentUpload::make(),
             DatePicker::make('issued_at')->label(Labels::titleCase('Dikeluarkan')),
             DatePicker::make('expires_at')->label(Labels::titleCase('Luput')),
         ]);

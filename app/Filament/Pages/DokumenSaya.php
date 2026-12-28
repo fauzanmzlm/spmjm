@@ -6,10 +6,10 @@ use App\Models\DocumentType;
 use App\Models\NurseDocument;
 use App\Support\AuditLogger;
 use App\Support\Labels;
+use App\Support\NurseDocumentUpload;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -53,7 +53,7 @@ class DokumenSaya extends Page
                 ->schema([
                     Select::make('document_type_id')->label(Labels::titleCase('Jenis'))->options(DocumentType::query()->pluck('name', 'id'))->required(),
                     TextInput::make('title')->label(Labels::titleCase('Tajuk'))->required(),
-                    FileUpload::make('file_path')->label(Labels::titleCase('Fail'))->disk('public')->directory('dokumen')->required(),
+                    NurseDocumentUpload::make(),
                     DatePicker::make('expires_at')->label(Labels::titleCase('Tarikh luput')),
                 ])
                 ->action(function (array $data): void {

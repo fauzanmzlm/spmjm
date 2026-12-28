@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NurseDocument extends Model
 {
+    /** Private disk: the files hold identity documents, so they are only served through DocumentDownloadController. */
+    public const DISK = 'local';
+
+    public const DIRECTORY = 'dokumen';
+
     protected $guarded = [];
 
     protected function casts(): array

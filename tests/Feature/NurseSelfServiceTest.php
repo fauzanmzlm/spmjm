@@ -55,7 +55,7 @@ class NurseSelfServiceTest extends TestCase
 
     public function test_nurse_document_upload_counts_toward_completeness_immediately(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $nurseUser = User::query()->where('email', 'jururawat@profiling.demo')->firstOrFail();
         $nurse = Nurse::query()->where('staff_no', 'N001')->firstOrFail();
