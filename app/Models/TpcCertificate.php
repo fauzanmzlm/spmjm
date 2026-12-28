@@ -100,7 +100,7 @@ class TpcCertificate extends Model
      */
     public function verificationUrl(): string
     {
-        return url("/sahkan-tpc/{$this->verification_token}");
+        return route('tpc.verify', $this->verification_token);
     }
 
     public function isExpiringSoon(): bool
