@@ -43,7 +43,7 @@ class CertificateIdentity
     {
         $reviewed = $application->review_data['identity'] ?? null;
 
-        if ($application->type !== 'NT' || $reviewed === null) {
+        if (! $application->needsReview() || $reviewed === null) {
             return [];
         }
 
@@ -73,7 +73,7 @@ class CertificateIdentity
 
         return array_values(array_filter([
             $changes !== []
-                ? 'Butiran jururawat berubah selepas semakan direkod: '.implode(', ', $changes).'. Pastikan pengesahan dan peperiksaan masih milik orang ini, kemudian simpan semula Rekod semakan.'
+                ? 'Butiran jururawat berubah selepas semakan direkod: '.implode(', ', $changes).'. Pastikan '.($application->isElective() ? 'pengesahan' : 'pengesahan dan peperiksaan').' masih milik orang ini, kemudian simpan semula Rekod semakan.'
                 : null,
             self::newPassportWarning($application, $showsPassport),
         ]));

@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * When a facility may apply for a new certificate (NT) or a renewal (RT), and for whom. A certificate held elsewhere is
+ * When a facility may apply for a new certificate (NT), a renewal (RT) or an elective placement (ET), and for whom. A certificate held elsewhere is
  * reported without naming the other facility.
  */
 class CertificateEligibility
@@ -22,7 +22,7 @@ class CertificateEligibility
 
     private const HELD_ELSEWHERE = 'Jururawat ini masih ada sijil TPC aktif atau permohonan yang sedang berjalan.';
 
-    private const ON_RECORD = 'Jururawat atau no. TPC ini sudah ada dalam sistem.';
+    private const ON_RECORD = 'Jururawat atau no. TPC ini sudah ada dalam sistem. Jika tiada sijil untuk diperbaharui, gunakan Pendaftaran Baharu TPC.';
 
     private const RENEWAL_OPENS_MONTHS = 4;
 
@@ -31,7 +31,7 @@ class CertificateEligibility
      */
     public static function facilityBlock(?Facility $facility, string $type): ?string
     {
-        return self::quotaBlock($facility, needsPlace: $type === 'NT');
+        return $type === 'ET' ? self::applicantBlock($facility) : self::quotaBlock($facility, needsPlace: $type === 'NT');
     }
 
     /**
@@ -42,6 +42,7 @@ class CertificateEligibility
         $previous = $nurse->certificateToRenew($facility);
 
         return match (true) {
+            ($electiveBlock = self::electiveBlock($nurse, $facility)) !== null => $electiveBlock,
             $previous === null => 'Jururawat ini tiada sijil di fasiliti ini. Gunakan Pendaftaran Baharu TPC.',
             $previous->cancelled_on !== null => 'Sijil jururawat ini telah dibatalkan. Gunakan Pendaftaran Baharu TPC.',
             self::isCertifiedElsewhere($nurse, $facility) || self::hasRunningApplication($nurse->passport_no, $nurse->nationality, $nurse, $except) => self::HELD_ELSEWHERE,
@@ -57,6 +58,7 @@ class CertificateEligibility
         return ($user?->isRole('fasiliti') ?? false)
             && $user->facility_id === $certificate->facility_id
             && $certificate->cancelled_on === null
+            && ! $certificate->is_elective
             && self::tooEarlyBlock($certificate->expires_on) === null
             && $certificate->nurse->certificateToRenew($certificate->facility)->is($certificate)
             && self::renewalBlock($certificate->facility, $certificate->nurse) === null;
@@ -71,6 +73,7 @@ class CertificateEligibility
     {
         return TpcNurse::query()
             ->whereHas('certificates', fn (Builder $certificate): Builder => $certificate
+                ->forEmployment()
                 ->whereBelongsTo($facility)
                 ->whereNull('cancelled_on')
                 ->whereDate('expires_on', '<=', today()->addMonths(self::RENEWAL_OPENS_MONTHS)))
@@ -94,13 +97,20 @@ class CertificateEligibility
      */
     private static function placeBlock(TpcCertificateApplication $application): ?string
     {
-        return self::quotaBlock($application->facility, self::needsPlace($application), $application);
+        return $application->isElective()
+            ? self::applicantBlock($application->facility)
+            : self::quotaBlock($application->facility, self::needsPlace($application), $application);
+    }
+
+    private static function applicantBlock(?Facility $facility): ?string
+    {
+        return ! $facility?->is_active || $facility->quotaForm() === null ? self::NOT_ELIGIBLE : null;
     }
 
     private static function quotaBlock(?Facility $facility, bool $needsPlace, ?TpcCertificateApplication $except = null): ?string
     {
-        if (! $facility?->is_active || $facility->quotaForm() === null) {
-            return self::NOT_ELIGIBLE;
+        if (($applicantBlock = self::applicantBlock($facility)) !== null) {
+            return $applicantBlock;
         }
 
         if (TpcQuota::currentFor($facility->id) === null) {
@@ -126,7 +136,7 @@ class CertificateEligibility
     {
         return $application->type === 'NT'
             || $application->nurse === null
-            || $application->nurse->certificates()->inForce()->where('facility_id', $application->facility_id)->doesntExist();
+            || $application->nurse->certificates()->forEmployment()->inForce()->where('facility_id', $application->facility_id)->doesntExist();
     }
 
     /**
@@ -138,7 +148,8 @@ class CertificateEligibility
         $onRecord = TpcNurse::findByPassport($application->passport_no, $application->nationality);
 
         return match (true) {
-            $application->type === 'NT' => self::newCertificateBlock($application, $onRecord),
+            ($placementBlock = self::placementBlock($application)) !== null => $placementBlock,
+            $application->type !== 'RT' => self::newCertificateBlock($application, $onRecord),
             $application->nurse === null => self::legacyRenewalBlock($application, $onRecord),
             $onRecord !== null && ! $onRecord->is($application->nurse) => 'No. pasport ini sudah direkod untuk jururawat lain.',
             default => self::renewalBlock($application->facility, $application->nurse, $application),
@@ -151,9 +162,33 @@ class CertificateEligibility
             self::hasRunningApplication($application->passport_no, $application->nationality, $nurse, $application) => self::HELD_ELSEWHERE,
             $nurse === null => null,
             self::isCertifiedElsewhere($nurse, $application->facility) => self::HELD_ELSEWHERE,
-            $nurse->certificates()->inForce()->exists() => 'Jururawat ini sudah ada sijil di fasiliti ini. Gunakan Pembaharuan TPC.',
+            ($electiveBlock = self::electiveBlock($nurse, $application->facility)) !== null => $electiveBlock,
+            $nurse->certificates()->inForce()->exists() => 'Jururawat ini sudah ada sijil di fasiliti ini.'.($application->isElective() ? '' : ' Gunakan Pembaharuan TPC.'),
             default => null,
         };
+    }
+
+    /**
+     * An elective certificate has nothing left to cover once the placement is over, for example while the home board's
+     * confirmation was still to come.
+     */
+    public static function placementBlock(TpcCertificateApplication $application): ?string
+    {
+        return $application->isElective() && today()->isAfter($application->form_data['penempatan_tamat'])
+            ? 'Tempoh penempatan elektif sudah tamat, jadi sijil tidak boleh dikeluarkan. Fasiliti perlu mengemas kini tarikh penempatan.'
+            : null;
+    }
+
+    /**
+     * One certificate at a time, so an elective one has to end before the nurse gets another here.
+     */
+    private static function electiveBlock(TpcNurse $nurse, Facility $facility): ?string
+    {
+        $elective = $nurse->certificates()->whereBelongsTo($facility)->where('is_elective', true)->inForce()->latest('expires_on')->first();
+
+        return $elective
+            ? "Jururawat ini masih ada sijil elektif hingga {$elective->expires_on->format('d/m/Y')}. Mohon selepas sijil itu tamat atau dibatalkan."
+            : null;
     }
 
     private static function legacyRenewalBlock(TpcCertificateApplication $application, ?TpcNurse $nurse): ?string

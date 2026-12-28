@@ -1,5 +1,5 @@
 <div class="grid grid-cols-1 gap-6">
-    <x-filament::section compact heading="Pengesahan dari Negara Asal dan Peperiksaan">
+    <x-filament::section compact :heading="$presenter->reviewHeading()">
         @include('filament.tpc._facts', ['facts' => $presenter->review()])
     </x-filament::section>
 

@@ -31,6 +31,10 @@ class CertificateCriteria
      */
     public static function warnings(TpcCertificateApplication $application): array
     {
+        if ($application->isElective()) {
+            return array_values(array_filter([self::samePersonWarning($application)]));
+        }
+
         return array_values(array_filter([
             self::ageWarning($application),
             ...($application->type === 'NT' ? [self::experienceWarning($application), self::postBasicWarning($application)] : []),

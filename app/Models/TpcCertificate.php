@@ -52,6 +52,7 @@ class TpcCertificate extends Model
             'cancelled_on' => 'date',
             'printed_at' => 'datetime',
             'reminded_at' => 'datetime',
+            'is_elective' => 'boolean',
         ];
     }
 
@@ -70,6 +71,22 @@ class TpcCertificate extends Model
         return $this->belongsTo(TpcCertificateApplication::class, 'tpc_certificate_application_id');
     }
 
+    public function placeOfPractice(): string
+    {
+        return $this->workplace ?? $this->facility->name;
+    }
+
+    /**
+     * Certificates to work, leaving out those for an elective placement.
+     *
+     * @param  Builder<TpcCertificate>  $query
+     * @return Builder<TpcCertificate>
+     */
+    public function scopeForEmployment(Builder $query): Builder
+    {
+        return $query->where('is_elective', false);
+    }
+
     /**
      * Not cancelled and not over yet, including a renewed certificate that has still to start.
      *
@@ -82,7 +99,8 @@ class TpcCertificate extends Model
     }
 
     /**
-     * Leaves out a certificate that is over once the same facility has a later one for the nurse.
+     * Leaves out a certificate that is over once the same facility has a later one for the nurse. An
+     * elective one does not replace a certificate to work, which can still be renewed.
      *
      * @param  Builder<TpcCertificate>  $query
      * @return Builder<TpcCertificate>
@@ -95,6 +113,7 @@ class TpcCertificate extends Model
                 ->from('tpc_certificates as later')
                 ->whereColumn('later.tpc_nurse_id', 'tpc_certificates.tpc_nurse_id')
                 ->whereColumn('later.facility_id', 'tpc_certificates.facility_id')
+                ->whereColumn('later.is_elective', '<=', 'tpc_certificates.is_elective')
                 ->whereColumn('later.id', '>', 'tpc_certificates.id')));
     }
 
@@ -154,7 +173,8 @@ class TpcCertificate extends Model
 
     public function isExpiringSoon(): bool
     {
-        return $this->status() === self::VALID
+        return ! $this->is_elective
+            && $this->status() === self::VALID
             && $this->expires_on->lessThanOrEqualTo(today()->addMonthsNoOverflow(self::REMINDER_MONTHS));
     }
 }

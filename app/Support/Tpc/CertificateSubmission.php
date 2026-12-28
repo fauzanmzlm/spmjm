@@ -5,6 +5,7 @@ namespace App\Support\Tpc;
 use App\Models\TpcCertificateApplication;
 use Closure;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -59,6 +60,9 @@ class CertificateSubmission
                 'after_or_equal' => 'Tarikh tamat mesti selepas tarikh mula.',
                 'email' => 'E-mel tidak sah.',
                 'in' => 'Pilihan tidak sah.',
+                'form_data.penempatan_mula.before_or_equal' => 'Tarikh mula mesti dalam tempoh satu tahun dari hari ini.',
+                'form_data.penempatan_tamat.after_or_equal' => 'Tarikh tamat mesti selepas tarikh mula dan belum berlalu.',
+                'max' => 'Isi tidak boleh melebihi :max aksara.',
                 'form_data.tarikh_lahir.before' => 'Tarikh lahir tidak sah.',
                 'legacy_tpc_no.regex' => 'No. TPC bermula dengan T dan 4 hingga 6 digit, contohnya T1234.',
                 'attachments.*.required' => 'Muat naik lampiran ini.',
@@ -88,16 +92,18 @@ class CertificateSubmission
      */
     public static function validateReview(TpcCertificateApplication $application): void
     {
-        $kinds = array_keys(CertificateFormCatalog::REVIEW_ATTACHMENTS);
+        $kinds = array_keys(CertificateFormCatalog::reviewAttachmentsFor($application->type));
 
         Validator::make(
             ['review_data' => $application->review_data ?? [], 'review_attachments' => $application->review_attachments ?? []],
             [
                 ...array_fill_keys(array_map(fn (string $kind): string => "review_data.{$kind}_received_on", $kinds), ['required', 'date']),
                 ...array_fill_keys(array_map(fn (string $kind): string => "review_attachments.{$kind}", $kinds), ['required', 'array']),
-                'review_data.exam_outcome' => ['required', Rule::in(array_keys(CertificateFormCatalog::EXAM_OUTCOMES))],
-                'review_data.exam_passed_on' => ['nullable', 'required_if:review_data.exam_outcome,lulus', 'date'],
-                'review_data.exam_exemption_reason' => ['nullable', 'required_if:review_data.exam_outcome,dikecualikan'],
+                ...($application->isElective() ? [] : [
+                    'review_data.exam_outcome' => ['required', Rule::in(array_keys(CertificateFormCatalog::EXAM_OUTCOMES))],
+                    'review_data.exam_passed_on' => ['nullable', 'required_if:review_data.exam_outcome,lulus', 'date'],
+                    'review_data.exam_exemption_reason' => ['nullable', 'required_if:review_data.exam_outcome,dikecualikan'],
+                ]),
             ],
             [
                 'required' => 'Rekodkan dahulu melalui Rekod semakan.',
@@ -146,6 +152,9 @@ class CertificateSubmission
             'latihan_tamat' => ['date', 'after_or_equal:form_data.latihan_mula'],
             'pengalaman_tahun' => ['integer', 'between:0,'.self::MAX_EXPERIENCE_YEARS],
             'tarikh_daftar_asal' => ['date', 'before_or_equal:today'],
+            'tempat_penempatan' => ['max:255'],
+            'penempatan_mula' => ['date', 'before_or_equal:'.today()->addYearNoOverflow()->toDateString()],
+            'penempatan_tamat' => ['bail', 'date', 'after_or_equal:form_data.penempatan_mula', 'after_or_equal:today', self::oneYearRule($application)],
         ];
 
         $fieldRules = [];
@@ -156,6 +165,20 @@ class CertificateSubmission
         }
 
         return $fieldRules;
+    }
+
+    /**
+     * The workshop's limit for an elective placement.
+     */
+    private static function oneYearRule(TpcCertificateApplication $application): Closure
+    {
+        return function (string $attribute, string $value, Closure $fail) use ($application): void {
+            $startsOn = rescue(fn (): Carbon => Carbon::parse($application->form_data['penempatan_mula'] ?? null), report: false);
+
+            if ($startsOn && Carbon::parse($value)->greaterThanOrEqualTo($startsOn->addYearNoOverflow())) {
+                $fail('Tempoh penempatan elektif tidak boleh melebihi satu tahun.');
+            }
+        };
     }
 
     /**

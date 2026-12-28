@@ -28,7 +28,8 @@ class CertificateLetter
                 'No. pasport' => (string) $application->passport_no,
                 'Warganegara' => (string) $application->nationality,
                 'No. TPC' => $certificate?->tpc_no ?? $application->knownTpcNo() ?? $onApproval,
-                'Tempat amalan' => $application->facility->name,
+                ...($application->isElective() ? ['Jenis' => 'Penempatan elektif', 'Institusi pemohon' => $application->facility->name] : []),
+                'Tempat amalan' => $application->placeOfPractice(),
                 'Tempoh sah' => $certificate
                     ? "{$certificate->starts_on->format('d/m/Y')} hingga {$certificate->expires_on->format('d/m/Y')}"
                     : $onApproval,

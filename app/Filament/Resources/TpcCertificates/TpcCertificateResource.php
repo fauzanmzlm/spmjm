@@ -32,7 +32,7 @@ class TpcCertificateResource extends Resource
 
     protected static string|UnitEnum|null $navigationGroup = 'TPC';
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 7;
 
     public static function getNavigationIcon(): string|BackedEnum|Htmlable|null
     {

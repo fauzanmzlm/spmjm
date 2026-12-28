@@ -29,6 +29,7 @@ class CertificateCard
     /**
      * @return array{
      *     isDraft: bool,
+     *     isElective: bool,
      *     number: string,
      *     name: string,
      *     nameSize: string,
@@ -47,10 +48,11 @@ class CertificateCard
     public static function data(TpcCertificateApplication $application, ?TpcCertificate $certificate): array
     {
         $name = mb_strtoupper((string) $application->nurse_name);
-        $facility = mb_strtoupper($application->facility->name);
+        $facility = mb_strtoupper($application->placeOfPractice());
 
         return [
             'isDraft' => $certificate === null,
+            'isElective' => $application->isElective(),
             'number' => $certificate?->tpc_no ?? $application->knownTpcNo() ?? self::TO_BE_SET,
             'name' => $name,
             'nameSize' => self::textSize($name),

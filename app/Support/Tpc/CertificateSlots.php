@@ -11,7 +11,7 @@ use App\Models\User;
 
 /**
  * How many of a facility's quota places are taken. A nurse takes one place, whether through a certificate, a running
- * application or both.
+ * application or both. Elective nurses take none.
  */
 readonly class CertificateSlots
 {
@@ -23,6 +23,7 @@ readonly class CertificateSlots
     public static function for(Facility $facility, ?TpcCertificateApplication $except = null): self
     {
         $holders = TpcCertificate::query()
+            ->forEmployment()
             ->inForce()
             ->whereBelongsTo($facility)
             ->with('nurse:id,passport_no,nationality')
@@ -31,6 +32,7 @@ readonly class CertificateSlots
             ->map(fn (TpcCertificate $certificate): string => self::person($certificate->nurse));
 
         $applicants = TpcCertificateApplication::query()
+            ->where('type', '!=', 'ET')
             ->running()
             ->whereBelongsTo($facility)
             ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))

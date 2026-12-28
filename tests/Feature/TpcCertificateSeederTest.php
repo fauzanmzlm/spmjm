@@ -31,10 +31,10 @@ class TpcCertificateSeederTest extends TestCase
         $applications = TpcCertificateApplication::query()->whereBelongsTo($hospital)->orderBy('id')->get();
 
         $this->assertSame(
-            ['selesai', 'selesai', 'menunggu_pengesahan', 'menunggu_semakan', 'menunggu_bayaran_proses'],
+            ['selesai', 'selesai', 'menunggu_pengesahan', 'menunggu_semakan', 'menunggu_bayaran_proses', 'menunggu_semakan'],
             $applications->pluck('status')->all(),
         );
-        $this->assertSame(5, TpcCertificateApplication::query()->count());
+        $this->assertSame(6, TpcCertificateApplication::query()->count());
         $this->assertSame('Kuota 10 · digunakan 5 · baki 5', CertificateSlots::for($hospital)->summary());
 
         [$ending, $valid] = TpcCertificate::query()->orderBy('expires_on')->get()->all();
@@ -48,7 +48,7 @@ class TpcCertificateSeederTest extends TestCase
         $this->assertSame(['2026-02-16'], $ending->application->events()->pluck('created_at')->map->toDateString()->unique()->values()->all());
         $this->assertSame(['2026-02-16'], $ending->application->payments()->pluck('paid_at')->map->toDateString()->unique()->values()->all());
 
-        $this->assertSame(8, Payment::query()->count());
+        $this->assertSame(9, Payment::query()->count());
         $this->assertNotSame([], CertificateCriteria::warnings($applications[3]));
 
         foreach ($applications as $application) {

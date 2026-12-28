@@ -114,6 +114,7 @@ readonly class CertificatePresenter
             'Jururawat' => $application->nurse_name,
             'No. TPC' => $certificate?->tpc_no ?? $application->knownTpcNo(),
             'Fasiliti' => $application->facility->name,
+            'Tempat penempatan' => $application->isElective() ? $application->placeOfPractice() : null,
             'Dihantar' => $application->submitted_at?->format('d/m/Y'),
             'No. rujukan XPats' => $application->xpats_ref,
             'Sah' => $certificate ? $this->period($certificate) : null,
@@ -146,6 +147,7 @@ readonly class CertificatePresenter
         }
 
         $certificate = $application->nurse->certificates()
+            ->forEmployment()
             ->where('facility_id', $application->facility_id)
             ->where(fn (Builder $earlier): Builder => $earlier
                 ->whereNull('tpc_certificate_application_id')
@@ -181,9 +183,14 @@ readonly class CertificatePresenter
         return $sections;
     }
 
+    public function reviewHeading(): string
+    {
+        return $this->application->isElective() ? 'Pengesahan dari Negara Asal' : 'Pengesahan dari Negara Asal dan Peperiksaan';
+    }
+
     public function hasReview(): bool
     {
-        return $this->application->type === 'NT';
+        return $this->application->needsReview();
     }
 
     /**
@@ -197,7 +204,7 @@ readonly class CertificatePresenter
         $outcome = $review['exam_outcome'] ?? null;
         $facts = [];
 
-        foreach (CertificateFormCatalog::REVIEW_FIELDS as $field => $label) {
+        foreach (CertificateFormCatalog::reviewFieldsFor($this->application->type) as $field => $label) {
             $isHidden = match ($field) {
                 'exam_passed_on' => $outcome !== 'lulus',
                 'exam_exemption_reason' => $outcome !== 'dikecualikan' || $this->isFacility,
@@ -226,7 +233,7 @@ readonly class CertificatePresenter
     public function reviewAttachments(): array
     {
         return $this->isFacility ? [] : $this->files(
-            CertificateFormCatalog::REVIEW_ATTACHMENTS,
+            CertificateFormCatalog::reviewAttachmentsFor($this->application->type),
             $this->application->review_attachments ?? [],
             $this->application->review_attachment_names ?? [],
         );

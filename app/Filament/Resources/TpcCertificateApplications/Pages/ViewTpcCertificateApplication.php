@@ -10,6 +10,7 @@ use App\Support\Labels;
 use App\Support\PaymentLedger;
 use App\Support\Tpc\AttachmentField;
 use App\Support\Tpc\CertificateAccess;
+use App\Support\Tpc\CertificateEligibility;
 use App\Support\Tpc\CertificateFormCatalog;
 use App\Support\Tpc\CertificatePeriod;
 use App\Support\Tpc\CertificatePresenter;
@@ -203,12 +204,12 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->icon(Heroicon::OutlinedClipboardDocumentCheck)
             ->color('gray')
             ->visible(fn (): bool => CertificateWorkflow::canReview(auth()->user(), $this->record))
-            ->modalHeading('Pengesahan dari negara asal dan peperiksaan')
+            ->modalHeading(fn (): string => $this->record->isElective() ? 'Pengesahan dari negara asal' : 'Pengesahan dari negara asal dan peperiksaan')
             ->modalDescription('Rekod apa yang sudah diterima. Selebihnya boleh ditambah kemudian.')
             ->modalSubmitActionLabel('Simpan')
             ->modalWidth(Width::FourExtraLarge)
             ->fillForm(fn (): array => $this->record->only(['review_data', 'review_attachments', 'review_attachment_names']))
-            ->schema([...$this->homeBoardFields(), ...$this->examinationFields()])
+            ->schema(fn (): array => [...$this->homeBoardFields(), ...($this->record->isElective() ? [] : $this->examinationFields())])
             ->action(fn (array $data) => $this->change(
                 fn () => CertificateWorkflow::saveReview(auth()->user(), $this->record, $data),
                 'Semakan direkod',
@@ -222,7 +223,7 @@ class ViewTpcCertificateApplication extends ViewRecord
     {
         $fields = [];
 
-        foreach (CertificateFormCatalog::REVIEW_ATTACHMENTS as $kind => $label) {
+        foreach (CertificateFormCatalog::reviewAttachmentsFor($this->record->type) as $kind => $label) {
             $fields[] = $this->reviewDate("{$kind}_received_on");
             $fields[] = AttachmentField::make("review_attachments.{$kind}", $this->record->reviewDirectory())
                 ->label("Salinan {$label}")
@@ -271,7 +272,7 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->outlined()
             ->visible(fn (): bool => CertificateWorkflow::canClose(auth()->user(), $this->record))
             ->modalHeading('Tutup permohonan ini?')
-            ->modalDescription('Untuk permohonan yang tidak akan diteruskan. Tempat kuotanya dilepaskan dan permohonan tidak boleh dibuka semula.')
+            ->modalDescription('Untuk permohonan yang tidak akan diteruskan. Tempat kuota yang diambil dilepaskan dan permohonan tidak boleh dibuka semula.')
             ->modalSubmitActionLabel('Tutup permohonan')
             ->schema([ReasonField::make('Alasan', 'Fasiliti akan membaca alasan ini.')])
             ->action(fn (array $data) => $this->change(
@@ -309,7 +310,7 @@ class ViewTpcCertificateApplication extends ViewRecord
             ->modalDescription('Pastikan borang, lampiran dan pengesahan sudah disemak.')
             ->modalSubmitActionLabel('Lengkap')
             ->action(function (): void {
-                $gaps = $this->record->type === 'NT' ? CertificateSubmission::reviewGaps($this->record) : [];
+                $gaps = $this->record->needsReview() ? CertificateSubmission::reviewGaps($this->record) : [];
 
                 if ($gaps !== []) {
                     Notification::make()
@@ -404,10 +405,16 @@ class ViewTpcCertificateApplication extends ViewRecord
      */
     private function certificateNote(): string
     {
+        $placementBlock = CertificateEligibility::placementBlock($this->record);
+
+        if ($placementBlock !== null) {
+            return $placementBlock;
+        }
+
         [$startsOn, $expiresOn] = CertificatePeriod::for($this->record, now());
         $number = $this->record->knownTpcNo();
 
-        return "Tempat amalan: {$this->record->facility->name}. Sah {$startsOn->format('d/m/Y')} hingga {$expiresOn->format('d/m/Y')}. "
+        return "Tempat amalan: {$this->record->placeOfPractice()}. Sah {$startsOn->format('d/m/Y')} hingga {$expiresOn->format('d/m/Y')}. "
             .($number ? "Nombor TPC kekal {$number}." : 'Nombor TPC baharu akan diberikan.');
     }
 }

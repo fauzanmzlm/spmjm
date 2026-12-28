@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use function Filament\Support\original_request;
 
 /**
- * One resource behind two menu items: new certificates (NT) and renewals (RT).
+ * One resource behind three menu items: new certificates (NT), renewals (RT) and elective placements (ET).
  */
 class TpcCertificateApplicationResource extends Resource
 {

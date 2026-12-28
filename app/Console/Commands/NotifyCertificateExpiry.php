@@ -19,6 +19,7 @@ class NotifyCertificateExpiry extends Command
 
         TpcCertificate::query()
             ->with(['facility', 'nurse'])
+            ->forEmployment()
             ->inForce()
             ->whereNull('reminded_at')
             ->whereDate('expires_on', '<=', today()->addMonthsNoOverflow(TpcCertificate::REMINDER_MONTHS))

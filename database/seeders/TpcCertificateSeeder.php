@@ -43,6 +43,14 @@ class TpcCertificateSeeder extends Seeder
         $this->review($unitTpc, $inReview, ['vor', 'vot'], isExamined: false);
 
         $this->submitted($applicant, ['nama' => 'Rina Shrestha', 'pasport' => 'N5000011', 'warganegara' => 'Nepal', 'tarikh_lahir' => '1991-09-30']);
+
+        $elective = $this->submitted($applicant, [
+            'nama' => 'Siriporn Chaiyasit', 'pasport' => 'AC600011', 'warganegara' => 'Thailand', 'tarikh_lahir' => '2001-04-18', 'pengalaman_tahun' => 1,
+            'tempat_penempatan' => 'Hospital Seri Damai',
+            'penempatan_mula' => now()->addMonth()->startOfMonth()->toDateString(),
+            'penempatan_tamat' => now()->addMonths(3)->endOfMonth()->toDateString(),
+        ], type: 'ET');
+        CertificateWorkflow::confirmPayment($applicant, $elective, 'TPC-PROSES', Payment::CHANNEL_SIMULATION);
     }
 
     /**
@@ -74,9 +82,9 @@ class TpcCertificateSeeder extends Seeder
     /**
      * @param  array<string, mixed>  $nurse
      */
-    private function submitted(User $applicant, array $nurse): TpcCertificateApplication
+    private function submitted(User $applicant, array $nurse, string $type = 'NT'): TpcCertificateApplication
     {
-        $application = CertificateWorkflow::start($applicant, 'NT');
+        $application = CertificateWorkflow::start($applicant, $type);
         $directory = $application->storageDirectory();
         $attachments = [];
         $names = [];

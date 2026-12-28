@@ -43,6 +43,11 @@ class TpcCertificateFactory extends Factory
         ]);
     }
 
+    public function elective(): static
+    {
+        return $this->state(fn (): array => ['is_elective' => true, 'workplace' => 'Hospital Penempatan']);
+    }
+
     public function cancelled(): static
     {
         return $this->state(fn (): array => [
