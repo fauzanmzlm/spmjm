@@ -52,7 +52,7 @@
             </dl>
         </x-filament::section>
 
-        <x-filament::section compact heading="Nisbah 60:40">
+        <x-filament::section compact heading="Had 40%">
             <div class="grid gap-3">
                 <div>
                     <x-filament::badge :color="$ratio->isWithinLimit() ? 'success' : 'warning'">{{ $ratio->verdict() }}</x-filament::badge>

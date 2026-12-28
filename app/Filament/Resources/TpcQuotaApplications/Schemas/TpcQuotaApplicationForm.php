@@ -125,7 +125,7 @@ class TpcQuotaApplicationForm
     }
 
     /**
-     * The 60:40 ratio of the figures as they are being typed. It warns but never stops the application.
+     * The 40% limit applied to the figures as they are being typed. It warns but never stops the application.
      */
     private static function ratioNotice(): Callout
     {
@@ -139,7 +139,7 @@ class TpcQuotaApplicationForm
             ]));
         };
 
-        return Callout::make(fn (Get $get, TpcQuotaApplication $record): string => 'Nisbah 60:40: '.$ratio($get, $record)->verdict())
+        return Callout::make(fn (Get $get, TpcQuotaApplication $record): string => 'Had 40%: '.$ratio($get, $record)->verdict())
             ->description(fn (Get $get, TpcQuotaApplication $record): string => $ratio($get, $record)->summary()
                 .($ratio($get, $record)->isWithinLimit() ? '' : '. Permohonan masih boleh dihantar.'))
             ->status(fn (Get $get, TpcQuotaApplication $record): string => $ratio($get, $record)->isWithinLimit() ? 'success' : 'warning')

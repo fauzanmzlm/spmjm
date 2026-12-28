@@ -238,7 +238,7 @@ class ViewTpcQuotaApplication extends ViewRecord
     {
         $ratio = QuotaRatio::for($this->record, $this->record->approved_count);
 
-        return "Nisbah 60:40: {$ratio->verdict()} ({$ratio->summary()}).";
+        return "Had 40%: {$ratio->verdict()} ({$ratio->summary()}).";
     }
 
     private function canOpenLetter(): bool

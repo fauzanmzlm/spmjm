@@ -6,7 +6,8 @@ use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 
 /**
- * The 60:40 check: at most 40 foreign nurses for every 60 local ones. It only warns, it never blocks an application.
+ * The 40% limit of the 2018 Employment Criteria: at most 40 foreign nurses for every 100 local ones. It only warns, it
+ * never blocks an application.
  */
 readonly class QuotaRatio
 {
@@ -48,7 +49,7 @@ readonly class QuotaRatio
 
         return new self(
             local: $local,
-            limit: intdiv($local * 40, 60),
+            limit: intdiv($local * 40, 100),
             projected: match ($type) {
                 'RK' => $count,
                 'AK' => $baseQuota + $count,

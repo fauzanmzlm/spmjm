@@ -187,8 +187,8 @@ class TpcQuotaAccessTest extends TestCase
         $this->sentB->update(['form_data' => $formData]);
 
         $this->assertSame([
-            'Jururawat asing sedia ada ialah 40, tetapi jumlah dalam taburan disiplin ialah 45.',
-            'Jururawat asing sedia ada ialah 40, tetapi senarai nama mengandungi 45 orang.',
+            'Jururawat asing sedia ada ialah 40, tetapi jumlah dalam taburan disiplin ialah 20.',
+            'Jururawat asing sedia ada ialah 40, tetapi senarai nama mengandungi 20 orang.',
         ], QuotaRatio::mismatches($this->sentB->fresh()));
     }
 

@@ -15,12 +15,12 @@ class QuotaRatioTest extends TestCase
     {
         return [
             // form, type, form data, requested, base quota, local, limit, projected, excess
-            'NK dalam had' => ['GLO-1', 'NK', self::glo1(90, 45), 10, 0, 90, 60, 55, 0],
-            'NK melebihi had' => ['GLO-1', 'NK', self::glo1(90, 45), 20, 0, 90, 60, 65, 5],
-            'RK hanya bilangan dipohon' => ['GLO-1', 'RK', self::glo1(90, 45), 50, 10, 90, 60, 50, 0],
-            'AK kuota semasa dan dipohon' => ['GLO-1', 'AK', self::glo1(90, 45), 5, 10, 90, 60, 15, 0],
-            'had dibundarkan ke bawah' => ['GLO-1', 'NK', self::glo1(10, 0), 6, 0, 10, 6, 6, 0],
-            'GLO-2 tolak pengajar asing' => ['GLO-2', 'NK', self::glo2(12, 3), 3, 0, 9, 6, 6, 0],
+            'NK dalam had' => ['GLO-1', 'NK', self::glo1(90, 20), 10, 0, 90, 36, 30, 0],
+            'NK melebihi had' => ['GLO-1', 'NK', self::glo1(90, 20), 20, 0, 90, 36, 40, 4],
+            'RK hanya bilangan dipohon' => ['GLO-1', 'RK', self::glo1(90, 20), 36, 10, 90, 36, 36, 0],
+            'AK kuota semasa dan dipohon' => ['GLO-1', 'AK', self::glo1(90, 20), 5, 10, 90, 36, 15, 0],
+            'had dibundarkan ke bawah' => ['GLO-1', 'NK', self::glo1(9, 0), 3, 0, 9, 3, 3, 0],
+            'GLO-2 tolak pengajar asing' => ['GLO-2', 'NK', self::glo2(12, 3), 3, 0, 9, 3, 6, 3],
             'GLO-2 pengajar asing melebihi senarai' => ['GLO-2', 'NK', self::glo2(2, 5), 1, 0, 0, 0, 6, 6],
             'borang kosong' => ['GLO-1', 'NK', [], 0, 0, 0, 0, 0, 0],
         ];
@@ -58,7 +58,7 @@ class QuotaRatioTest extends TestCase
             ],
         ], 0, 0);
 
-        $this->assertSame([30, 20, 0], [$ratio->local, $ratio->limit, $ratio->projected]);
+        $this->assertSame([30, 12, 0], [$ratio->local, $ratio->limit, $ratio->projected]);
     }
 
     public function test_empty_teacher_rows_are_not_counted(): void

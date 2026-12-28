@@ -333,11 +333,11 @@ class TpcQuotaScreensTest extends TestCase
         $draft = TpcQuotaApplication::factory()->for($this->hospital)->ready()->create();
 
         $this->edit($draft)
-            ->assertSee('Tempatan 90 · Had asing 60 · Selepas lulus 55')
+            ->assertSee('Tempatan 90 · Had asing 36 · Selepas lulus 30')
             ->assertSee('Dalam had')
             ->fillForm(['requested_count' => 20])
-            ->assertSee('Tempatan 90 · Had asing 60 · Selepas lulus 65')
-            ->assertSee('Melebihi had sebanyak 5 orang');
+            ->assertSee('Tempatan 90 · Had asing 36 · Selepas lulus 40')
+            ->assertSee('Melebihi had sebanyak 4 orang');
     }
 
     public function test_institution_form_asks_for_teachers_instead_of_disciplines(): void
@@ -354,7 +354,7 @@ class TpcQuotaScreensTest extends TestCase
             ->assertFormFieldExists('requested_count')
             ->assertFormFieldDoesNotExist('form_data.disiplin')
             ->assertFormFieldDoesNotExist('attachments.lesen')
-            ->assertSee('Tempatan 9 · Had asing 6 · Selepas lulus 6');
+            ->assertSee('Tempatan 9 · Had asing 3 · Selepas lulus 6');
     }
 
     public function test_older_quota_details_are_asked_only_when_the_system_has_none(): void
@@ -364,7 +364,7 @@ class TpcQuotaScreensTest extends TestCase
         $this->edit($draft)
             ->assertFormFieldVisible('legacy_letter_no')
             ->assertFormFieldVisible('attachments.surat_terdahulu')
-            ->fillForm(['legacy_count' => 40, 'requested_count' => 21])
+            ->fillForm(['legacy_count' => 20, 'requested_count' => 17])
             ->assertSee('Melebihi had sebanyak 1 orang');
 
         TpcQuota::factory()->for($this->hospital)->expiringOn('2027-06-30')->create();

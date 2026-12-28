@@ -153,7 +153,7 @@ class TpcQuotaSeeder extends Seeder
     }
 
     /**
-     * Seven nursing teachers, one of them foreign, so a request for four goes over the 60:40 limit and shows the warning.
+     * Seven nursing teachers, one of them foreign, so a request for four goes over the 40% limit and shows the warning.
      *
      * @return array<string, mixed>
      */

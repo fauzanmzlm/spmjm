@@ -28,7 +28,7 @@ class TpcQuotaApplicationFactory extends Factory
     }
 
     /**
-     * Every field and attachment filled in: 90 local and 45 foreign nurses with 10 requested, or 12 teachers of whom
+     * Every field and attachment filled in: 90 local and 20 foreign nurses with 10 requested, or 12 teachers of whom
      * 3 are foreign with 3 requested.
      */
     public function ready(): static
@@ -127,8 +127,8 @@ class TpcQuotaApplicationFactory extends Factory
             ...array_fill_keys(array_keys(QuotaFormCatalog::DISCIPLINE_COLUMNS), 0),
         ], array_keys(QuotaFormCatalog::DISCIPLINES));
 
-        $disciplines[0] = [...$disciplines[0], 'katil_diluluskan' => 80, 'katil_beroperasi' => 70, 'sedia_ada_malaysia' => 60, 'sedia_ada_asing' => 30];
-        $disciplines[7] = [...$disciplines[7], 'katil_diluluskan' => 20, 'katil_beroperasi' => 20, 'sedia_ada_malaysia' => 30, 'sedia_ada_asing' => 15];
+        $disciplines[0] = [...$disciplines[0], 'katil_diluluskan' => 80, 'katil_beroperasi' => 70, 'sedia_ada_malaysia' => 60, 'sedia_ada_asing' => 12];
+        $disciplines[7] = [...$disciplines[7], 'katil_diluluskan' => 20, 'katil_beroperasi' => 20, 'sedia_ada_malaysia' => 30, 'sedia_ada_asing' => 8];
 
         return [
             'nama' => 'Hospital Seri Damai',
@@ -140,14 +140,14 @@ class TpcQuotaApplicationFactory extends Factory
             'katil_diluluskan' => 100,
             'katil_beroperasi' => 90,
             'bor' => 75,
-            'asing_sedia_ada' => 45,
+            'asing_sedia_ada' => 20,
             'disiplin' => $disciplines,
             'senarai_asing' => array_map(fn (int $number): array => [
                 'nama' => "Jururawat Asing {$number}",
                 'pasport' => 'P'.str_pad((string) $number, 7, '0', STR_PAD_LEFT),
                 'warganegara' => 'Filipina',
                 'tpc_no' => null,
-            ], range(1, 45)),
+            ], range(1, 20)),
         ];
     }
 
