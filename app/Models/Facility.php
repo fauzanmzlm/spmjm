@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\FacilityFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,18 @@ class Facility extends Model
         'pkd' => 'Pejabat Kesihatan Daerah (PKD)',
         'klinik_kesihatan' => 'Klinik Kesihatan',
         'institusi' => 'Institusi',
+        'institusi_pengajian' => 'Institusi Pengajian (IPTA/IPTS)',
+    ];
+
+    /**
+     * Only KKM facilities are counted in the AHK returns; the others exist to apply for foreign nurse quotas.
+     *
+     * @var array<string, string>
+     */
+    public const OWNERSHIPS = [
+        'kkm' => 'KKM',
+        'swasta' => 'Swasta',
+        'awam_bukan_kkm' => 'Awam bukan KKM',
     ];
 
     /**
@@ -59,6 +72,27 @@ class Facility extends Model
 
     protected $guarded = [];
 
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'ownership' => 'kkm',
+    ];
+
+    /**
+     * The U/P/K sector, hospital category and parent describe the KKM hierarchy, so other facilities have none.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Facility $facility): void {
+            if (filled($facility->ownership) && ! $facility->isKkm()) {
+                $facility->sector = null;
+                $facility->hospital_category = null;
+                $facility->parent_id = null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
@@ -89,6 +123,52 @@ class Facility extends Model
         return $this->hasMany(Nurse::class);
     }
 
+    public function quotaApplications(): HasMany
+    {
+        return $this->hasMany(TpcQuotaApplication::class);
+    }
+
+    /**
+     * @param  Builder<Facility>  $query
+     * @return Builder<Facility>
+     */
+    public function scopeKkm(Builder $query): Builder
+    {
+        return $query->where('ownership', 'kkm');
+    }
+
+    /**
+     * Active facilities that may apply for a foreign nurse quota, matching quotaForm().
+     *
+     * @param  Builder<Facility>  $query
+     * @return Builder<Facility>
+     */
+    public function scopeQuotaApplicants(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->where(fn (Builder $applicant): Builder => $applicant
+                ->where(fn (Builder $employer): Builder => $employer->where('ownership', 'swasta')->where('type', 'hospital'))
+                ->orWhere(fn (Builder $institution): Builder => $institution->where('ownership', '!=', 'kkm')->where('type', 'institusi_pengajian')));
+    }
+
+    public function isKkm(): bool
+    {
+        return $this->ownership === 'kkm';
+    }
+
+    /**
+     * Quota application form for this facility: GLO-1 for private hospitals, GLO-2 for IPTA/IPTS, none for the rest.
+     */
+    public function quotaForm(): ?string
+    {
+        return match (true) {
+            $this->ownership === 'swasta' && $this->type === 'hospital' => 'GLO-1',
+            ! $this->isKkm() && $this->type === 'institusi_pengajian' => 'GLO-2',
+            default => null,
+        };
+    }
+
     /**
      * IDs of this facility and every facility below it (e.g. a PKD and its clinics).
      *
@@ -116,6 +196,11 @@ class Facility extends Model
     public static function typeLabel(?string $type): string
     {
         return self::TYPES[$type] ?? '-';
+    }
+
+    public static function ownershipLabel(?string $ownership): string
+    {
+        return self::OWNERSHIPS[$ownership] ?? '-';
     }
 
     public static function sectorLabel(?string $sector): string

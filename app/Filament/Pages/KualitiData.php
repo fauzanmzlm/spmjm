@@ -116,7 +116,7 @@ class KualitiData extends Page implements HasTable
             ->filters([
                 SelectFilter::make('facility_id')
                     ->label(Labels::titleCase('Fasiliti'))
-                    ->relationship('facility', 'name')
+                    ->relationship('facility', 'name', fn (Builder $query): Builder => $query->kkm())
                     ->searchable()
                     ->preload(),
             ])

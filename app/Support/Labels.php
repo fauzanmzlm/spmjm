@@ -5,6 +5,20 @@ namespace App\Support;
 class Labels
 {
     /**
+     * @var array<string, string>
+     */
+    public const ROLES = [
+        'nurse' => 'Jururawat',
+        'matron' => 'Matron',
+        'hr' => 'HR',
+        'auditor' => 'Juruaudit',
+        'admin' => 'Admin',
+        'fasiliti' => 'Fasiliti',
+        'unit_tpc' => 'Unit TPC',
+        'pendaftar' => 'Pendaftar/Setiausaha',
+    ];
+
+    /**
      * @var list<string>
      */
     private const SMALL_WORDS = [
@@ -56,13 +70,7 @@ class Labels
 
     public static function role(?string $value): string
     {
-        return self::get($value, [
-            'nurse' => 'Jururawat',
-            'matron' => 'Matron',
-            'hr' => 'HR',
-            'auditor' => 'Juruaudit',
-            'admin' => 'Admin',
-        ]);
+        return self::get($value, self::ROLES);
     }
 
     public static function employment(?string $value): string
@@ -143,6 +151,7 @@ class Labels
             'App\\Models\\NurseEmployer' => 'Majikan',
             'App\\Models\\NurseSickLeave' => 'Cuti sakit',
             'App\\Models\\NurseTrainingTranscript' => 'Latihan transkrip',
+            'App\\Models\\TpcQuotaApplication' => 'Permohonan kuota JTWA',
             'App\\Models\\User' => 'Pengguna',
             'App\\Models\\AuditLog' => 'Jejak audit',
         ]);

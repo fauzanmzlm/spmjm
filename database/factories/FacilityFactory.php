@@ -48,4 +48,22 @@ class FacilityFactory extends Factory
             'hospital_category' => null,
         ]);
     }
+
+    public function privateHospital(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'Hospital Swasta '.fake()->unique()->city(),
+            'type' => 'hospital',
+            'ownership' => 'swasta',
+        ]);
+    }
+
+    public function college(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'Kolej '.fake()->unique()->city(),
+            'type' => 'institusi_pengajian',
+            'ownership' => 'swasta',
+        ]);
+    }
 }

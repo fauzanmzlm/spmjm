@@ -24,6 +24,12 @@ class FacilityForm
                 ->searchable()
                 ->preload()
                 ->required(),
+            Select::make('ownership')->label(Labels::titleCase('Pemilikan'))
+                ->options(Facility::OWNERSHIPS)
+                ->default('kkm')
+                ->helperText('Hanya fasiliti KKM dikira dalam reten AHK.')
+                ->required()
+                ->live(),
             Select::make('type')->label(Labels::titleCase('Jenis fasiliti'))
                 ->options(Facility::TYPES)
                 ->required()
@@ -40,19 +46,22 @@ class FacilityForm
             Select::make('sector')->label(Labels::titleCase('Sektor'))
                 ->options(Facility::SECTORS)
                 ->helperText('Mengikut lajur U/P/K dalam reten BKJ-BOR-AHK 2.')
+                ->visible(fn (Get $get): bool => $get('ownership') === 'kkm')
                 ->required(),
             Select::make('hospital_category')->label(Labels::titleCase('Kategori hospital'))
                 ->options(Facility::HOSPITAL_CATEGORIES)
-                ->visible(fn (Get $get): bool => $get('type') === 'hospital'),
+                ->visible(fn (Get $get): bool => $get('ownership') === 'kkm' && $get('type') === 'hospital'),
             Select::make('parent_id')->label(Labels::titleCase('Fasiliti induk'))
                 ->relationship(
                     'parent',
                     'name',
                     fn (Builder $query, ?Facility $record): Builder => $query
+                        ->kkm()
                         ->whereIn('type', ['jkn', 'pkd', 'hospital'])
                         ->when($record, fn (Builder $query): Builder => $query->whereKeyNot($record->getKey()))
                         ->orderBy('name'),
                 )
+                ->visible(fn (Get $get): bool => $get('ownership') === 'kkm')
                 ->helperText('Contoh: Klinik Kesihatan di bawah PKD. Kosongkan jika fasiliti peringkat tertinggi.')
                 ->searchable()
                 ->preload(),

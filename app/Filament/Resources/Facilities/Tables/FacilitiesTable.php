@@ -23,6 +23,8 @@ class FacilitiesTable
                 TextColumn::make('state.name')->label(Labels::titleCase('Negeri'))->sortable(),
                 TextColumn::make('type')->label(Labels::titleCase('Jenis'))
                     ->formatStateUsing(fn (?string $state): string => Facility::typeLabel($state)),
+                TextColumn::make('ownership')->label(Labels::titleCase('Pemilikan'))
+                    ->formatStateUsing(fn (?string $state): string => Facility::ownershipLabel($state)),
                 TextColumn::make('sector')->label(Labels::titleCase('Sektor'))->badge()
                     ->formatStateUsing(fn (?string $state): string => Facility::sectorLabel($state)),
                 TextColumn::make('hospital_category')->label(Labels::titleCase('Kategori'))
@@ -36,6 +38,7 @@ class FacilitiesTable
                     ->relationship('state', 'name')
                     ->searchable()
                     ->preload(),
+                SelectFilter::make('ownership')->label(Labels::titleCase('Pemilikan'))->options(Facility::OWNERSHIPS),
                 SelectFilter::make('type')->label(Labels::titleCase('Jenis'))->options(Facility::TYPES),
                 SelectFilter::make('sector')->label(Labels::titleCase('Sektor'))->options(Facility::SECTORS),
             ])

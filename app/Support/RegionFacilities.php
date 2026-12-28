@@ -7,7 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Facilities a statistics user may report on: their region (facility, state or nation) narrowed by the page filters.
+ * KKM facilities a statistics user may report on: their region (facility, state or nation) narrowed by the page filters.
  */
 class RegionFacilities
 {
@@ -31,7 +31,7 @@ class RegionFacilities
 
     public function query(): Builder
     {
-        $query = Facility::query();
+        $query = Facility::query()->kkm();
 
         if (! $this->user) {
             return $query->whereRaw('1 = 0');
@@ -50,15 +50,26 @@ class RegionFacilities
     }
 
     /**
-     * Limit a query whose facility is held in the given column to these facilities.
+     * Limit a query whose facility is held in the given column to these facilities. Nationwide, records without a
+     * facility still count, but those of facilities outside KKM never do.
      */
     public function constrain(Builder $query, string $column): Builder
     {
         if ($this->isUnrestricted()) {
-            return $query;
+            return self::withoutNonKkm($query, $column);
         }
 
         return $query->whereIn($column, $this->query()->select('facilities.id'));
+    }
+
+    /**
+     * Drop records that belong to a facility outside KKM, keeping those with no facility.
+     */
+    public static function withoutNonKkm(Builder $query, string $column): Builder
+    {
+        return $query->where(fn (Builder $record): Builder => $record
+            ->whereNull($column)
+            ->orWhereIn($column, Facility::query()->kkm()->select('facilities.id')));
     }
 
     /**

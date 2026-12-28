@@ -102,11 +102,12 @@ class NursingStatistics
     ) {}
 
     /**
-     * Active nurses within the user's scope and the chosen filters.
+     * Active KKM nurses within the user's scope and the chosen filters.
      */
     public function nurses(): Builder
     {
-        $query = AccessScope::nurses(Nurse::query(), $this->user)->where('current_status', 'aktif');
+        $query = RegionFacilities::withoutNonKkm(AccessScope::nurses(Nurse::query(), $this->user), 'facility_id')
+            ->where('current_status', 'aktif');
 
         if ($this->stateId) {
             $query->whereIn('facility_id', Facility::query()->select('id')->where('state_id', $this->stateId));

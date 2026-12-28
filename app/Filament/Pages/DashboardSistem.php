@@ -25,7 +25,7 @@ class DashboardSistem extends Page
 
     public static function shouldRegisterNavigation(): bool
     {
-        return SpmjmMenu::canSeeStaffModules(auth()->user());
+        return SpmjmMenu::canSeeStaffModules(auth()->user()) || (auth()->user()?->isTpcRole() ?? false);
     }
 
     public static function canAccess(): bool

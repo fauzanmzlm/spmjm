@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Labels;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -87,15 +88,16 @@ class User extends Authenticatable implements FilamentUser
         return in_array($this->role, $roles, true);
     }
 
+    /**
+     * Accounts of the TPC module only: private facilities, the TPC unit and the registrar. They never see nurse records.
+     */
+    public function isTpcRole(): bool
+    {
+        return $this->isRole('fasiliti', 'unit_tpc', 'pendaftar');
+    }
+
     public function roleLabel(): string
     {
-        return match ($this->role) {
-            'nurse' => 'Jururawat',
-            'matron' => 'Matron',
-            'hr' => 'HR',
-            'auditor' => 'Juruaudit',
-            'admin' => 'Admin',
-            default => (string) $this->role,
-        };
+        return Labels::ROLES[$this->role] ?? (string) $this->role;
     }
 }
