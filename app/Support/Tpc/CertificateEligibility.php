@@ -67,7 +67,8 @@ class CertificateEligibility
     }
 
     /**
-     * Why the filled-in application cannot be submitted, or null when it can.
+     * Why the filled-in application cannot be submitted, or null when it can. Checked again when the certificate is
+     * generated, because a quota may end while the application is being processed.
      */
     public static function submissionBlock(TpcCertificateApplication $application): ?string
     {
@@ -75,10 +76,9 @@ class CertificateEligibility
     }
 
     /**
-     * Whether the quota still has room for this application. Checked again when the certificate is generated, because a
-     * quota may end while the application is being processed.
+     * Whether the quota has room for this application.
      */
-    public static function placeBlock(TpcCertificateApplication $application): ?string
+    private static function placeBlock(TpcCertificateApplication $application): ?string
     {
         return self::quotaBlock($application->facility, self::needsPlace($application), $application);
     }
@@ -115,7 +115,11 @@ class CertificateEligibility
             || $application->nurse->certificates()->inForce()->where('facility_id', $application->facility_id)->doesntExist();
     }
 
-    private static function nurseBlock(TpcCertificateApplication $application): ?string
+    /**
+     * Whether this person can have a certificate at this facility. Checked again on approval, because someone may have
+     * been put on record while the application was waiting.
+     */
+    public static function nurseBlock(TpcCertificateApplication $application): ?string
     {
         $onRecord = TpcNurse::findByPassport($application->passport_no, $application->nationality);
 

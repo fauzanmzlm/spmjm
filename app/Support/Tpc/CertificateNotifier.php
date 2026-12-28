@@ -3,6 +3,7 @@
 namespace App\Support\Tpc;
 
 use App\Models\Payment;
+use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\User;
 use Filament\Notifications\Notification;
@@ -31,6 +32,34 @@ class CertificateNotifier
     public static function readyToGenerate(TpcCertificateApplication $application): void
     {
         self::toRole('unit_tpc', $application, self::notification('Bayaran diterima, sijil TPC boleh dijana')->info());
+    }
+
+    public static function readyForApproval(TpcCertificateApplication $application): void
+    {
+        self::toRole('pendaftar', $application, self::notification('Sijil TPC untuk disahkan')->info());
+    }
+
+    public static function sentBack(TpcCertificateApplication $application, string $note): void
+    {
+        self::toRole('unit_tpc', $application, self::notification('Sijil TPC dikembalikan oleh Pendaftar')->warning(), $note);
+    }
+
+    public static function approved(TpcCertificateApplication $application): void
+    {
+        self::toFacility($application, self::notification('Sijil TPC telah disahkan')->success(), 'Kad dan surat boleh dicetak.');
+    }
+
+    public static function rejected(TpcCertificateApplication $application, string $reason): void
+    {
+        self::toFacility($application, self::notification('Sijil TPC tidak disahkan')->danger(), $reason);
+    }
+
+    public static function cancelled(TpcCertificate $certificate, string $reason): void
+    {
+        self::notification('Sijil TPC dibatalkan')
+            ->warning()
+            ->body("{$certificate->tpc_no} · {$certificate->nurse->name} · {$certificate->facility->name}: {$reason}")
+            ->sendToDatabase(self::facilityUsers($certificate->facility_id)->where('is_active', true)->get());
     }
 
     public static function closed(TpcCertificateApplication $application, string $reason): void

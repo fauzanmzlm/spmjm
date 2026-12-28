@@ -167,11 +167,12 @@ class TpcCertificateApplication extends Model implements Payable
     }
 
     /**
-     * A renewal of a certificate issued before this system existed, so the nurse is not on record yet.
+     * A renewal of a certificate issued before this system existed, so the facility gives its details. The nurse goes
+     * on record once the renewal is approved.
      */
     public function usesLegacyCertificate(): bool
     {
-        return $this->type === 'RT' && $this->tpc_nurse_id === null;
+        return $this->type === 'RT' && ($this->tpc_nurse_id === null || $this->legacy_tpc_no !== null);
     }
 
     /**

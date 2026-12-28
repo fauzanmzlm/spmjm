@@ -4,16 +4,19 @@ namespace App\Support\Tpc;
 
 use App\Models\Facility;
 use App\Models\Payment;
+use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
 use App\Models\User;
 use App\Support\AuditLogger;
 use App\Support\PaymentLedger;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -64,15 +67,29 @@ class CertificateWorkflow
     ];
 
     /**
-     * Where the TPC unit may close an application that nobody is taking further, and the step it stopped at.
+     * Where the TPC unit may close an application that nobody is taking further.
+     *
+     * @var list<string>
+     */
+    private const CLOSABLE = [
+        TpcCertificateApplication::STATUS_REVIEW,
+        TpcCertificateApplication::STATUS_INCOMPLETE,
+        TpcCertificateApplication::STATUS_CERTIFICATE_FEE,
+        TpcCertificateApplication::STATUS_GENERATION,
+    ];
+
+    /**
+     * The step at which an application stops when it is closed.
      *
      * @var array<string, string>
      */
-    private const CLOSABLE = [
+    private const STEPS = [
+        TpcCertificateApplication::STATUS_PROCESSING_FEE => '02',
         TpcCertificateApplication::STATUS_REVIEW => '04',
         TpcCertificateApplication::STATUS_INCOMPLETE => '04',
         TpcCertificateApplication::STATUS_CERTIFICATE_FEE => '05',
         TpcCertificateApplication::STATUS_GENERATION => '06',
+        TpcCertificateApplication::STATUS_APPROVAL => '07',
     ];
 
     /**
@@ -348,7 +365,7 @@ class CertificateWorkflow
 
     public static function canClose(?User $user, TpcCertificateApplication $application): bool
     {
-        return self::isTurnOf($user, 'unit_tpc', $application, ...array_keys(self::CLOSABLE));
+        return self::isTurnOf($user, 'unit_tpc', $application, ...self::CLOSABLE);
     }
 
     /**
@@ -360,13 +377,191 @@ class CertificateWorkflow
         self::assertRole($user, 'unit_tpc');
         $reason = Transition::reason($reason);
 
-        Transition::run($application, array_keys(self::CLOSABLE), function (TpcCertificateApplication $current) use ($user, $reason): void {
-            $step = self::CLOSABLE[$current->status];
-            $current->update(['status' => TpcCertificateApplication::STATUS_CLOSED, 'outcome_reason' => $reason]);
-            self::record($current, $user, $step, 'Permohonan ditutup', $reason);
-        });
+        Transition::run($application, self::CLOSABLE, fn (TpcCertificateApplication $current) => self::end($current, $user, $reason));
 
         CertificateNotifier::closed($application, $reason);
+    }
+
+    /**
+     * A cancelled certificate cannot be renewed, so its running renewal ends with it. Part of the cancellation, and
+     * only ever called from there.
+     */
+    public static function closeRenewalsOf(User $user, TpcCertificate $certificate, string $reason): void
+    {
+        $renewals = TpcCertificateApplication::query()
+            ->running()
+            ->where('tpc_nurse_id', $certificate->tpc_nurse_id)
+            ->where('facility_id', $certificate->facility_id)
+            ->get();
+
+        foreach ($renewals as $renewal) {
+            Transition::run(
+                $renewal,
+                array_keys(self::STEPS),
+                fn (TpcCertificateApplication $current) => self::end($current, $user, "Sijil dibatalkan: {$reason}"),
+            );
+        }
+    }
+
+    private static function end(TpcCertificateApplication $application, User $user, string $reason): void
+    {
+        $step = self::STEPS[$application->status];
+
+        $application->update(['status' => TpcCertificateApplication::STATUS_CLOSED, 'outcome_reason' => $reason]);
+        self::record($application, $user, $step, 'Permohonan ditutup', $reason);
+    }
+
+    public static function canGenerate(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, TpcCertificateApplication::STATUS_GENERATION);
+    }
+
+    /**
+     * Step 06. Card and letter stay drafts, without a new number, until the registrar approves them.
+     */
+    public static function generate(User $user, TpcCertificateApplication $application): void
+    {
+        self::assertRole($user, 'unit_tpc');
+
+        Transition::run($application, [TpcCertificateApplication::STATUS_GENERATION], function (TpcCertificateApplication $current) use ($user): void {
+            self::assertEligible(CertificateEligibility::submissionBlock($current));
+            $current->update(['status' => TpcCertificateApplication::STATUS_APPROVAL]);
+            self::record($current, $user, '06', 'Sijil dijana untuk pengesahan');
+        });
+
+        CertificateNotifier::readyForApproval($application);
+    }
+
+    public static function canApprove(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::isTurnOf($user, 'pendaftar', $application, TpcCertificateApplication::STATUS_APPROVAL);
+    }
+
+    /**
+     * Step 07. The nurse goes on record, gets a number if they have none, and the final card and letter are frozen: all
+     * of it or nothing. The lock is taken before the transaction, so every approval sees the numbers given out before.
+     */
+    public static function approve(User $user, TpcCertificateApplication $application): void
+    {
+        self::assertRole($user, 'pendaftar');
+
+        Cache::lock('tpc-no', 30)->block(10, fn () => Transition::run(
+            $application,
+            [TpcCertificateApplication::STATUS_APPROVAL],
+            function (TpcCertificateApplication $current) use ($user): void {
+                self::assertEligible(CertificateEligibility::nurseBlock($current));
+
+                [$startsOn, $expiresOn] = CertificatePeriod::for($current, now());
+                $nurse = self::putOnRecord($current, $startsOn);
+
+                $certificate = $current->certificate()->create([
+                    'tpc_nurse_id' => $nurse->id,
+                    'facility_id' => $current->facility_id,
+                    'tpc_no' => $nurse->tpc_no,
+                    'starts_on' => $startsOn,
+                    'expires_on' => $expiresOn,
+                    'issued_on' => today(),
+                    'registrar_name' => $user->name,
+                    'verification_token' => Str::random(32),
+                ]);
+                $certificate->update([
+                    'card_path' => CertificateCard::store($current, $certificate),
+                    'letter_path' => CertificateLetter::store($current, $certificate),
+                ]);
+
+                $current->update(['status' => TpcCertificateApplication::STATUS_DONE, 'tpc_nurse_id' => $nurse->id]);
+                self::record($current, $user, '07', 'Sijil disahkan');
+            },
+        ));
+
+        CertificateNotifier::approved($application);
+    }
+
+    /**
+     * The nurse behind an approved application, with the details as they were just approved.
+     */
+    private static function putOnRecord(TpcCertificateApplication $application, CarbonInterface $startsOn): TpcNurse
+    {
+        $nurse = $application->nurse ?? TpcNurse::findByPassport($application->passport_no, $application->nationality) ?? new TpcNurse;
+        $form = $application->form_data;
+
+        $nurse->fill([
+            'tpc_no' => $nurse->tpc_no ?? $application->legacy_tpc_no ?? TpcNumber::next(),
+            'name' => $application->nurse_name,
+            'passport_no' => $application->passport_no,
+            'nationality' => $application->nationality,
+            'gender' => $form['jantina'],
+            'birth_date' => $form['tarikh_lahir'],
+            'mailing_address' => $form['alamat_surat'],
+            'phone' => $form['telefon'],
+            'email' => $form['emel'],
+            'first_certified_on' => $nurse->first_certified_on ?? $application->legacy_first_certified_on ?? $startsOn,
+        ])->save();
+
+        return $nurse;
+    }
+
+    public static function canSendBack(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::canApprove($user, $application);
+    }
+
+    /**
+     * Step 07. Back to the TPC unit; the facility does not see the note.
+     */
+    public static function sendBack(User $user, TpcCertificateApplication $application, string $note): void
+    {
+        self::assertRole($user, 'pendaftar');
+        $note = Transition::reason($note);
+
+        Transition::run($application, [TpcCertificateApplication::STATUS_APPROVAL], function (TpcCertificateApplication $current) use ($user, $note): void {
+            $current->update(['status' => TpcCertificateApplication::STATUS_GENERATION]);
+            self::record($current, $user, '07', 'Dikembalikan kepada Unit TPC', $note, isInternal: true);
+        });
+
+        CertificateNotifier::sentBack($application, $note);
+    }
+
+    public static function canReject(?User $user, TpcCertificateApplication $application): bool
+    {
+        return self::canApprove($user, $application);
+    }
+
+    public static function reject(User $user, TpcCertificateApplication $application, string $reason): void
+    {
+        self::assertRole($user, 'pendaftar');
+        $reason = Transition::reason($reason);
+
+        Transition::run($application, [TpcCertificateApplication::STATUS_APPROVAL], function (TpcCertificateApplication $current) use ($user, $reason): void {
+            $current->update(['status' => TpcCertificateApplication::STATUS_REJECTED, 'outcome_reason' => $reason]);
+            self::record($current, $user, '07', 'Sijil tidak disahkan', $reason);
+        });
+
+        CertificateNotifier::rejected($application, $reason);
+    }
+
+    public static function canMarkPrinted(?User $user, TpcCertificateApplication $application): bool
+    {
+        return $application->status === TpcCertificateApplication::STATUS_DONE
+            && $application->certificate?->printed_at === null
+            && self::isApplicant($user, $application);
+    }
+
+    /**
+     * Step 08. Only the first print is recorded; a lost card may be printed again at any time.
+     */
+    public static function markPrinted(User $user, TpcCertificateApplication $application): void
+    {
+        abort_unless(self::isApplicant($user, $application), 403);
+
+        Transition::run($application, [TpcCertificateApplication::STATUS_DONE], function (TpcCertificateApplication $current) use ($user): void {
+            if ($current->certificate->printed_at !== null) {
+                return;
+            }
+
+            $current->certificate->update(['printed_at' => now()]);
+            self::record($current, $user, '08', 'Kad TPC dicetak');
+        });
     }
 
     private static function isTurnOf(?User $user, string $role, TpcCertificateApplication $application, string ...$statuses): bool
@@ -469,6 +664,10 @@ class CertificateWorkflow
                 ...CertificateFormCatalog::requiredAttachments($application),
                 ...CertificateFormCatalog::optionalAttachments($application),
             ]);
+        }
+
+        if (! $application->usesLegacyCertificate()) {
+            $data = Arr::except($data, ['legacy_tpc_no', 'legacy_expires_on', 'legacy_first_certified_on']);
         }
 
         if (filled($data['legacy_tpc_no'] ?? null)) {

@@ -167,6 +167,23 @@ class TpcCertificateSubmissionTest extends TestCase
         $this->assertSame([$nurse->name, 'P7654321B'], [$application->nurse_name, $application->passport_no]);
     }
 
+    /**
+     * The new period follows the end of the previous certificate, so for a nurse on record nobody may type that date.
+     */
+    public function test_older_certificate_details_are_only_kept_for_a_nurse_who_is_not_on_record(): void
+    {
+        $older = ['legacy_tpc_no' => 'T2468', 'legacy_expires_on' => '2030-01-01', 'legacy_first_certified_on' => '2025-01-01'];
+
+        foreach ([CertificateWorkflow::start($this->applicant, 'NT'), CertificateWorkflow::start($this->applicant, 'RT', $this->certifiedNurse())] as $application) {
+            CertificateWorkflow::saveDraft($this->applicant, $application, $older);
+            $this->assertSame([null, null, null], [$application->legacy_tpc_no, $application->legacy_expires_on, $application->legacy_first_certified_on]);
+        }
+
+        $legacy = CertificateWorkflow::start($this->applicant, 'RT');
+        CertificateWorkflow::saveDraft($this->applicant, $legacy, $older);
+        $this->assertSame('T2468', $legacy->legacy_tpc_no);
+    }
+
     public function test_reopening_before_payment_returns_to_draft_and_keeps_number_and_bill(): void
     {
         $application = $this->readyApplication();
