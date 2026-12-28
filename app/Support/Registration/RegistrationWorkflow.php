@@ -172,6 +172,8 @@ class RegistrationWorkflow
                 self::record($current, $user, $kind->step($isCorrection ? 'correct' : 'submit'), $isCorrection ? 'Permohonan dihantar semula' : 'Permohonan dihantar');
             },
         ));
+
+        RegistrationNotifier::readyForReview($application);
     }
 
     public static function canWithdraw(?User $user, RegistrationApplication $application): bool
@@ -210,6 +212,8 @@ class RegistrationWorkflow
             $current->update(['status' => RegistrationApplication::STATUS_INCOMPLETE, 'declaration_accepted' => false]);
             self::record($current, $user, ApplicationKind::for($current->kind)->step('review'), 'Dipulangkan untuk dibetulkan', $reason);
         });
+
+        RegistrationNotifier::returned($application, $reason);
     }
 
     /**
@@ -222,7 +226,9 @@ class RegistrationWorkflow
     {
         abort_unless(RegistrationAccess::canReview($user, $application), 403);
 
-        self::change($application, [RegistrationApplication::STATUS_REVIEW], function (RegistrationApplication $current, ApplicationKind $kind) use ($user, $checks): void {
+        $bill = null;
+
+        self::change($application, [RegistrationApplication::STATUS_REVIEW], function (RegistrationApplication $current, ApplicationKind $kind) use ($user, $checks, &$bill): void {
             self::assertEligible($kind->reviewBlock($current));
             $statements = $kind->reviewChecks($current);
             self::assertChecked($statements, $checks);
@@ -242,6 +248,8 @@ class RegistrationWorkflow
                 self::record($current, $user, $kind->step('bill'), "Bil {$bill->bill_no} dijana ({$bill->amountLabel()})");
             }
         });
+
+        $bill === null ? RegistrationNotifier::readyForApproval($application) : RegistrationNotifier::feeDue($application, $bill);
     }
 
     /**
@@ -270,6 +278,8 @@ class RegistrationWorkflow
             $current->update(['status' => RegistrationApplication::STATUS_APPROVAL]);
             self::record($current, $user, ApplicationKind::for($current->kind)->step('pay'), "Bayaran {$payment->amountLabel()} diterima (resit {$payment->receipt_no})");
         });
+
+        RegistrationNotifier::readyForApproval($application);
     }
 
     public static function failPayment(User $user, RegistrationApplication $application): void
@@ -310,6 +320,8 @@ class RegistrationWorkflow
                 self::record($current, $user, $kind->step('issue'), "{$kind->steps()[$kind->step('issue')]} {$license->license_no} dikeluarkan");
             },
         ));
+
+        RegistrationNotifier::approved($application);
     }
 
     /**
@@ -324,6 +336,8 @@ class RegistrationWorkflow
             $current->update(['status' => RegistrationApplication::STATUS_INCOMPLETE, 'declaration_accepted' => false]);
             self::record($current, $user, ApplicationKind::for($current->kind)->step('decide'), 'Dipulangkan oleh Pendaftar', $reason);
         });
+
+        RegistrationNotifier::returned($application, $reason);
     }
 
     public static function reject(User $user, RegistrationApplication $application, string $reason): void
@@ -340,6 +354,8 @@ class RegistrationWorkflow
             ]);
             self::record($current, $user, ApplicationKind::for($current->kind)->step('decide'), 'Permohonan ditolak', $reason);
         });
+
+        RegistrationNotifier::rejected($application, $reason);
     }
 
     /**
@@ -357,6 +373,8 @@ class RegistrationWorkflow
                 $current->update(['status' => RegistrationApplication::STATUS_CLOSED, 'outcome_reason' => $reason]);
                 self::record($current, auth()->user(), $step, 'Permohonan ditutup', $reason);
             });
+
+            RegistrationNotifier::closed($application, $reason);
         }
     }
 
