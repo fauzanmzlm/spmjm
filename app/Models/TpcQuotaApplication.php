@@ -98,6 +98,14 @@ class TpcQuotaApplication extends Model
         return $this->hasMany(TpcQuotaEvent::class);
     }
 
+    /**
+     * Folder on the private disk that holds this application's attachments and letter.
+     */
+    public function storageDirectory(): string
+    {
+        return "tpc/kuota/{$this->id}";
+    }
+
     public function isApproved(): bool
     {
         return $this->decision === self::DECISION_APPROVED;

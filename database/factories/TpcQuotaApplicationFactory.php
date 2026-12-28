@@ -58,11 +58,11 @@ class TpcQuotaApplicationFactory extends Factory
     /**
      * An institution applying with GLO-2. Call it before ready().
      */
-    public function college(): static
+    public function college(?Facility $facility = null): static
     {
         return $this->state(fn (): array => [
             'form' => 'GLO-2',
-            'facility_id' => Facility::factory()->college(),
+            'facility_id' => $facility ?? Facility::factory()->college(),
         ]);
     }
 
