@@ -151,6 +151,7 @@ class Labels
             'App\\Models\\NurseEmployer' => 'Majikan',
             'App\\Models\\NurseSickLeave' => 'Cuti sakit',
             'App\\Models\\NurseTrainingTranscript' => 'Latihan transkrip',
+            'App\\Models\\TpcQuotaApplication' => 'Permohonan kuota JTWA',
             'App\\Models\\User' => 'Pengguna',
             'App\\Models\\AuditLog' => 'Jejak audit',
         ]);

@@ -128,6 +128,216 @@ class QuotaWorkflow
                 self::record($current, $user, $isCorrection ? '04' : '01', $isCorrection ? 'Permohonan dihantar semula' : 'Permohonan dihantar');
             },
         ));
+
+        QuotaNotifier::submitted($application);
+    }
+
+    public static function canReturnIncomplete(?User $user, TpcQuotaApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, TpcQuotaApplication::STATUS_REVIEW);
+    }
+
+    /**
+     * Step 03. The facility has to declare the corrected application again.
+     */
+    public static function returnIncomplete(User $user, TpcQuotaApplication $application, string $reason): void
+    {
+        self::assertRole($user, 'unit_tpc');
+        $reason = self::requiredReason($reason);
+
+        self::transition($application, [TpcQuotaApplication::STATUS_REVIEW], function (TpcQuotaApplication $current) use ($user, $reason): void {
+            $current->update([
+                'status' => TpcQuotaApplication::STATUS_INCOMPLETE,
+                'approved_count' => null,
+                'declaration_accepted' => false,
+            ]);
+            self::record($current, $user, '03', 'Permohonan tidak lengkap', $reason);
+        });
+
+        QuotaNotifier::returnedIncomplete($application, $reason);
+    }
+
+    public static function canForward(?User $user, TpcQuotaApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, TpcQuotaApplication::STATUS_REVIEW);
+    }
+
+    /**
+     * Step 05: the application is complete, so the draft letter goes to the registrar.
+     */
+    public static function forward(User $user, TpcQuotaApplication $application, int $approvedCount): void
+    {
+        self::assertRole($user, 'unit_tpc');
+
+        self::transition($application, [TpcQuotaApplication::STATUS_REVIEW], function (TpcQuotaApplication $current) use ($user, $approvedCount): void {
+            if ($approvedCount < 1 || $approvedCount > $current->requested_count) {
+                throw ValidationException::withMessages([
+                    'approved_count' => "Bilangan diluluskan mesti antara 1 hingga {$current->requested_count}.",
+                ]);
+            }
+
+            $current->update(['status' => TpcQuotaApplication::STATUS_APPROVAL, 'approved_count' => $approvedCount]);
+            self::record($current, $user, '05', 'Permohonan lengkap, surat dijana untuk kelulusan');
+        });
+
+        QuotaNotifier::forwarded($application);
+    }
+
+    public static function canApprove(?User $user, TpcQuotaApplication $application): bool
+    {
+        return self::isTurnOf($user, 'pendaftar', $application, TpcQuotaApplication::STATUS_APPROVAL);
+    }
+
+    /**
+     * Step 06. A quota that ended while the addition was being processed can no longer be raised.
+     */
+    public static function approve(User $user, TpcQuotaApplication $application): void
+    {
+        self::assertRole($user, 'pendaftar');
+
+        self::transition($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user): void {
+            $expiredOn = QuotaPeriods::expiredBeforeAddition($current);
+
+            self::assertEligible($expiredOn ? "Kuota telah tamat pada {$expiredOn->format('d/m/Y')} dan tidak boleh ditambah." : null);
+
+            $current->update(self::decision($user, TpcQuotaApplication::DECISION_APPROVED));
+            self::record($current, $user, '06', 'Diluluskan', isInternal: true);
+        });
+
+        QuotaNotifier::decided($application);
+    }
+
+    public static function canReject(?User $user, TpcQuotaApplication $application): bool
+    {
+        return self::isTurnOf($user, 'pendaftar', $application, TpcQuotaApplication::STATUS_APPROVAL);
+    }
+
+    public static function reject(User $user, TpcQuotaApplication $application, string $reason): void
+    {
+        self::assertRole($user, 'pendaftar');
+        $reason = self::requiredReason($reason);
+
+        self::transition($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $reason): void {
+            $current->update([
+                ...self::decision($user, TpcQuotaApplication::DECISION_REJECTED),
+                'decision_reason' => $reason,
+                'approved_count' => null,
+            ]);
+            self::record($current, $user, '06', 'Tidak diluluskan', $reason, isInternal: true);
+        });
+
+        QuotaNotifier::decided($application);
+    }
+
+    public static function canSendBackToUnit(?User $user, TpcQuotaApplication $application): bool
+    {
+        return self::isTurnOf($user, 'pendaftar', $application, TpcQuotaApplication::STATUS_APPROVAL);
+    }
+
+    /**
+     * The letter needs correcting, which is not a decision on the application.
+     */
+    public static function sendBackToUnit(User $user, TpcQuotaApplication $application, string $note): void
+    {
+        self::assertRole($user, 'pendaftar');
+        $note = self::requiredReason($note);
+
+        self::transition($application, [TpcQuotaApplication::STATUS_APPROVAL], function (TpcQuotaApplication $current) use ($user, $note): void {
+            $current->update(['status' => TpcQuotaApplication::STATUS_REVIEW]);
+            self::record($current, $user, '06', 'Surat dikembalikan kepada Unit TPC', $note, isInternal: true);
+        });
+
+        QuotaNotifier::sentBackToUnit($application, $note);
+    }
+
+    public static function canSendLetter(?User $user, TpcQuotaApplication $application): bool
+    {
+        return self::isTurnOf($user, 'unit_tpc', $application, TpcQuotaApplication::STATUS_DECIDED);
+    }
+
+    /**
+     * Step 07: the quota takes effect and the letter is frozen in the same transaction.
+     */
+    public static function sendLetter(User $user, TpcQuotaApplication $application): void
+    {
+        self::assertRole($user, 'unit_tpc');
+
+        self::transition($application, [TpcQuotaApplication::STATUS_DECIDED], function (TpcQuotaApplication $current) use ($user): void {
+            $quota = QuotaPeriods::grant($current);
+
+            $current->update([
+                'status' => TpcQuotaApplication::STATUS_DONE,
+                'letter_path' => QuotaLetter::store($current, $quota),
+                'letter_sent_at' => now(),
+            ]);
+            self::record($current, $user, '07', 'Surat keputusan dihantar');
+        });
+
+        QuotaNotifier::letterSent($application);
+    }
+
+    public static function canMarkReceived(?User $user, TpcQuotaApplication $application): bool
+    {
+        return $application->status === TpcQuotaApplication::STATUS_DONE
+            && $application->received_at === null
+            && self::isApplicant($user, $application);
+    }
+
+    /**
+     * Step 08, recorded the first time the facility opens its letter.
+     */
+    public static function markReceived(User $user, TpcQuotaApplication $application): void
+    {
+        abort_unless(self::isApplicant($user, $application), 403);
+
+        self::transition($application, [TpcQuotaApplication::STATUS_DONE], function (TpcQuotaApplication $current) use ($user): void {
+            if ($current->received_at !== null) {
+                return;
+            }
+
+            $current->update(['received_at' => now()]);
+            self::record($current, $user, '08', 'Surat keputusan diterima');
+        });
+    }
+
+    private static function isTurnOf(?User $user, string $role, TpcQuotaApplication $application, string $status): bool
+    {
+        return ($user?->isRole($role) ?? false) && $application->status === $status;
+    }
+
+    private static function assertRole(User $user, string $role): void
+    {
+        abort_unless($user->isRole($role), 403);
+    }
+
+    /**
+     * @throws ValidationException when the reason is blank
+     */
+    private static function requiredReason(string $reason): string
+    {
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw ValidationException::withMessages(['reason' => 'Nyatakan alasan.']);
+        }
+
+        return $reason;
+    }
+
+    /**
+     * The registrar's name is kept on the application so the letter stays correct if the account changes.
+     *
+     * @return array<string, mixed>
+     */
+    private static function decision(User $registrar, string $decision): array
+    {
+        return [
+            'status' => TpcQuotaApplication::STATUS_DECIDED,
+            'decision' => $decision,
+            'decided_by' => $registrar->id,
+            'decided_at' => now(),
+            'registrar_name' => $registrar->name,
+        ];
     }
 
     private static function isApplicant(?User $user, TpcQuotaApplication $application): bool
