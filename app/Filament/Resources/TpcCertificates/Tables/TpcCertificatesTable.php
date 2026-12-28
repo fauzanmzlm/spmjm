@@ -32,7 +32,7 @@ class TpcCertificatesTable
                 TextColumn::make('nurse.name')->label(Labels::titleCase('Jururawat'))->searchable()->wrap(),
                 TextColumn::make('facility.name')->label(Labels::titleCase('Fasiliti'))->searchable()->wrap()
                     ->hidden(fn (): bool => auth()->user()?->isRole('fasiliti') ?? true),
-                TextColumn::make('starts_on')->label(Labels::titleCase('Sah dari'))->date('d/m/Y'),
+                TextColumn::make('starts_on')->label(Labels::titleCase('Sah dari'))->date('d/m/Y')->visibleFrom('md'),
                 TextColumn::make('expires_on')->label(Labels::titleCase('Sah hingga'))->date('d/m/Y')->sortable(),
                 TextColumn::make('status')->label(Labels::titleCase('Status'))->badge()
                     ->state(fn (TpcCertificate $record): string => $record->statusLabel())
@@ -78,6 +78,7 @@ class TpcCertificatesTable
             ->label('Batalkan')
             ->icon(Heroicon::OutlinedNoSymbol)
             ->color('danger')
+            ->outlined()
             ->visible(fn (TpcCertificate $record): bool => CertificateRegister::canCancel(auth()->user(), $record))
             ->modalHeading(fn (TpcCertificate $record): string => "Batalkan sijil {$record->tpc_no} {$record->nurse->name}?")
             ->modalDescription('Tempat kuotanya dilepaskan, kod QR pada kad akan menunjukkan "Dibatalkan", dan pembaharuan yang sedang berjalan ditutup. Tindakan ini tidak boleh dibatalkan semula.')

@@ -174,7 +174,7 @@ class EditTpcCertificateApplication extends EditRecord
             ->success()
             ->send();
 
-        $this->redirect(TpcCertificateApplicationResource::getUrl('view', ['record' => $this->record]));
+        $this->leaveSubmittedForm(TpcCertificateApplicationResource::getUrl('view', ['record' => $this->record]));
     }
 
     private function isCorrection(): bool

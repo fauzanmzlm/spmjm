@@ -74,6 +74,8 @@ class ViewTpcCertificateApplication extends ViewRecord
             View::make('filament.tpc.certificate-application')->viewData(['presenter' => $presenter]),
             Tabs::make()
                 ->contained(false)
+                // Five tabs do not fit on a phone; the rest go into a menu instead of off the edge.
+                ->scrollable(false)
                 ->persistTabInQueryString('tab')
                 ->tabs([
                     Tab::make('Maklumat borang')->id('borang')->icon(Heroicon::OutlinedDocumentText)

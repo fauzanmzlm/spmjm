@@ -125,7 +125,10 @@ class TpcQuotaJourneyTest extends TestCase
             ->assertSee('Salinan APC tidak jelas.')
             ->fillForm(['declaration_accepted' => true])
             ->callAction('hantar')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            // An upload field that still holds files asks for them again, which the closed form refuses with an error.
+            ->assertSet('data.attachments', null);
+        $this->assertNotEmpty($application->fresh()->attachments);
 
         // 05–07: letter, decision and sending.
         $this->screen($unitTpc, ViewTpcQuotaApplication::class, $application)->callAction('janaSurat', ['approved_count' => 8])->assertHasNoFormErrors();

@@ -341,8 +341,11 @@ class TpcCertificateScreensTest extends TestCase
             ->callAction('hantar')
             ->assertHasNoErrors()
             ->assertNotified('Permohonan dihantar')
+            // An upload field that still holds files asks for them again, which the closed form refuses with an error.
+            ->assertSet('data.attachments', null)
             ->assertRedirect(TpcCertificateApplicationResource::getUrl('view', ['record' => $draft]));
 
+        $this->assertCount(1, $draft->fresh()->attachments['pasport']);
         $this->assertSame(['menunggu_bayaran_proses', 'TPC-NT-2027-0001'], [$draft->fresh()->status, $draft->fresh()->reference_no]);
     }
 

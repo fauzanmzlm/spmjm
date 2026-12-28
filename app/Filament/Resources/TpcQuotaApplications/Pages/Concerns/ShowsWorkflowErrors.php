@@ -41,6 +41,17 @@ trait ShowsWorkflowErrors
     }
 
     /**
+     * Go to the next page once the form has been submitted. The upload fields let go of their files first: they would
+     * otherwise ask this page for them again, and it answers with an error because the form can no longer be edited.
+     */
+    private function leaveSubmittedForm(string $url): void
+    {
+        Arr::forget($this->data, 'attachments');
+
+        $this->redirect($url);
+    }
+
+    /**
      * List rows are numbered on the record but keyed by random IDs in the form.
      */
     private function statePathOf(string $field): string

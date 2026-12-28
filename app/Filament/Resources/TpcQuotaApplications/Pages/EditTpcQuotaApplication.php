@@ -159,6 +159,6 @@ class EditTpcQuotaApplication extends EditRecord
             ->success()
             ->send();
 
-        $this->redirect(TpcQuotaApplicationResource::listUrl($type));
+        $this->leaveSubmittedForm(TpcQuotaApplicationResource::listUrl($type));
     }
 }
