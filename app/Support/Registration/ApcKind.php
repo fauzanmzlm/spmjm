@@ -226,6 +226,33 @@ class ApcKind extends ApplicationKind
     }
 
     /**
+     * Any RON, and an APC of the same year, which was for another employer.
+     */
+    public function replaces(RegistrationApplication $application, NurseLicense $license): bool
+    {
+        return match ($license->licenseType?->code) {
+            'RON' => true,
+            'APC' => $license->coversYear($application->year),
+            default => false,
+        };
+    }
+
+    public function licenseDetails(RegistrationApplication $application): array
+    {
+        return [
+            'apc_type_id' => $application->apc_type_id,
+            'facility_id' => $application->facility_id,
+            'practice_place' => $application->facility?->name,
+            'cpd_points' => $application->review_data['mata_cpd'] ?? null,
+        ];
+    }
+
+    public function render(RegistrationApplication $application, ?NurseLicense $license): string
+    {
+        return ApcCertificate::render($application, $license);
+    }
+
+    /**
      * Renewals are due by 30 September. The first submission counts, so a slow review costs the nurse nothing, and
      * nobody is fined whose last APC was itself issued after that date.
      */

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Nurse;
 use App\Models\NurseLicense;
 use App\Models\User;
+use App\Support\Registration\RegistrationWorkflow;
 use Illuminate\Support\Facades\DB;
 
 class RecordNurseDeath
@@ -58,6 +59,8 @@ class RecordNurseDeath
                 $license->forceFill(['status' => 'luput'])->save();
                 AuditLogger::log('update', $license, meta: ['reason' => 'meninggal']);
             }
+
+            RegistrationWorkflow::closeRunning($nurse, null, 'Jururawat telah direkod meninggal dunia.');
 
             if ($user instanceof User) {
                 $user->forceFill(['is_active' => false])->save();

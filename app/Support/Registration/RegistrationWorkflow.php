@@ -3,6 +3,7 @@
 namespace App\Support\Registration;
 
 use App\Models\Nurse;
+use App\Models\Payment;
 use App\Models\RegistrationApplication;
 use App\Models\User;
 use App\Support\AuditLogger;
@@ -51,6 +52,18 @@ class RegistrationWorkflow
         RegistrationApplication::STATUS_REVIEW,
         RegistrationApplication::STATUS_INCOMPLETE,
         RegistrationApplication::STATUS_PAYMENT,
+    ];
+
+    /**
+     * The stage at which an application stops when it is closed.
+     *
+     * @var array<string, 'review'|'pay'|'decide'>
+     */
+    private const STAGES = [
+        RegistrationApplication::STATUS_REVIEW => 'review',
+        RegistrationApplication::STATUS_INCOMPLETE => 'review',
+        RegistrationApplication::STATUS_PAYMENT => 'pay',
+        RegistrationApplication::STATUS_APPROVAL => 'decide',
     ];
 
     /**
@@ -229,6 +242,122 @@ class RegistrationWorkflow
                 self::record($current, $user, $kind->step('bill'), "Bil {$bill->bill_no} dijana ({$bill->amountLabel()})");
             }
         });
+    }
+
+    /**
+     * The bill the application is waiting for, or null when nothing is due.
+     */
+    public static function duePayment(RegistrationApplication $application): ?Payment
+    {
+        return $application->status === RegistrationApplication::STATUS_PAYMENT
+            ? $application->payments()->whereNull('paid_at')->latest('id')->first()
+            : null;
+    }
+
+    public static function canPay(?User $user, RegistrationApplication $application): bool
+    {
+        return $application->status === RegistrationApplication::STATUS_PAYMENT && RegistrationAccess::isApplicant($user, $application);
+    }
+
+    public static function confirmPayment(User $user, RegistrationApplication $application, string $channel): void
+    {
+        self::assertApplicant($user, $application);
+
+        Transition::run($application, [RegistrationApplication::STATUS_PAYMENT], function (RegistrationApplication $current) use ($user, $channel): void {
+            $payment = self::duePayment($current);
+            PaymentLedger::settle($payment, $user, $channel);
+
+            $current->update(['status' => RegistrationApplication::STATUS_APPROVAL]);
+            self::record($current, $user, ApplicationKind::for($current->kind)->step('pay'), "Bayaran {$payment->amountLabel()} diterima (resit {$payment->receipt_no})");
+        });
+    }
+
+    public static function failPayment(User $user, RegistrationApplication $application): void
+    {
+        self::assertApplicant($user, $application);
+
+        Transition::run($application, [RegistrationApplication::STATUS_PAYMENT], function (RegistrationApplication $current) use ($user): void {
+            $payment = self::duePayment($current);
+            PaymentLedger::fail($payment);
+            self::record($current, $user, ApplicationKind::for($current->kind)->step('pay'), "Bayaran {$payment->amountLabel()} tidak berjaya");
+        });
+    }
+
+    /**
+     * Everything that could have changed since the submission is checked again. The lock is taken before the
+     * transaction, so every approval sees the numbers given out before.
+     */
+    public static function approve(User $user, RegistrationApplication $application): void
+    {
+        abort_unless(RegistrationAccess::canDecide($user, $application), 403);
+
+        Cache::lock('pendaftaran-nombor', 30)->block(10, fn () => self::change(
+            $application,
+            [RegistrationApplication::STATUS_APPROVAL],
+            function (RegistrationApplication $current, ApplicationKind $kind) use ($user): void {
+                self::assertEligible($kind->block($current->nurse, $current) ?? $kind->reviewBlock($current));
+                self::assertEligible($kind->period($current, now())[1]->lt(today()) ? 'Tahun yang dimohon telah tamat. Tolak permohonan ini.' : null);
+
+                [$license, $replaced] = LicenseIssuer::issue($current, $user);
+
+                $current->update(['status' => RegistrationApplication::STATUS_DONE, 'decided_by' => $user->id, 'decided_at' => now()]);
+                self::record($current, $user, $kind->step('decide'), 'Permohonan diluluskan');
+
+                foreach ($replaced as $old) {
+                    self::record($current, $user, $kind->step('replace'), "{$old->licenseType->code} {$old->license_no} dibatalkan");
+                }
+
+                self::record($current, $user, $kind->step('issue'), "{$kind->steps()[$kind->step('issue')]} {$license->license_no} dikeluarkan");
+            },
+        ));
+    }
+
+    /**
+     * Back to the applicant, and from there through the review again.
+     */
+    public static function sendBack(User $user, RegistrationApplication $application, string $reason): void
+    {
+        abort_unless(RegistrationAccess::canDecide($user, $application), 403);
+        $reason = Transition::reason($reason);
+
+        Transition::run($application, [RegistrationApplication::STATUS_APPROVAL], function (RegistrationApplication $current) use ($user, $reason): void {
+            $current->update(['status' => RegistrationApplication::STATUS_INCOMPLETE, 'declaration_accepted' => false]);
+            self::record($current, $user, ApplicationKind::for($current->kind)->step('decide'), 'Dipulangkan oleh Pendaftar', $reason);
+        });
+    }
+
+    public static function reject(User $user, RegistrationApplication $application, string $reason): void
+    {
+        abort_unless(RegistrationAccess::canDecide($user, $application), 403);
+        $reason = Transition::reason($reason);
+
+        Transition::run($application, [RegistrationApplication::STATUS_APPROVAL], function (RegistrationApplication $current) use ($user, $reason): void {
+            $current->update([
+                'status' => RegistrationApplication::STATUS_REJECTED,
+                'outcome_reason' => $reason,
+                'decided_by' => $user->id,
+                'decided_at' => now(),
+            ]);
+            self::record($current, $user, ApplicationKind::for($current->kind)->step('decide'), 'Permohonan ditolak', $reason);
+        });
+    }
+
+    /**
+     * End what a nurse who left or died can no longer finish. Part of recording that, and only ever called from there.
+     *
+     * @param  string|null  $kind  one kind, or every kind when null
+     */
+    public static function closeRunning(Nurse $nurse, ?string $kind, string $reason): void
+    {
+        $running = $nurse->registrationApplications()->running()->when($kind, fn ($query) => $query->where('kind', $kind))->get();
+
+        foreach ($running as $application) {
+            Transition::run($application, array_keys(self::STAGES), function (RegistrationApplication $current) use ($reason): void {
+                $step = ApplicationKind::for($current->kind)->step(self::STAGES[$current->status]);
+                $current->update(['status' => RegistrationApplication::STATUS_CLOSED, 'outcome_reason' => $reason]);
+                self::record($current, auth()->user(), $step, 'Permohonan ditutup', $reason);
+            });
+        }
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Support\Registration;
 
 use App\Models\ApcType;
 use App\Models\Nurse;
+use App\Models\NurseLicense;
 use App\Models\RegistrationApplication;
 use App\Support\NurseStatusCatalog;
 use Carbon\CarbonImmutable;
@@ -173,6 +174,26 @@ abstract class ApplicationKind
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
     abstract public function period(RegistrationApplication $application, CarbonInterface $approvedOn): array;
+
+    /**
+     * Whether an approval of this application cancels that licence.
+     */
+    abstract public function replaces(RegistrationApplication $application, NurseLicense $license): bool;
+
+    /**
+     * Columns of the issued licence that only this kind fills in.
+     *
+     * @return array<string, mixed>
+     */
+    public function licenseDetails(RegistrationApplication $application): array
+    {
+        return [];
+    }
+
+    /**
+     * The issued document as a PDF, or its draft when there is no licence yet.
+     */
+    abstract public function render(RegistrationApplication $application, ?NurseLicense $license): string;
 
     /**
      * The conditions every kind shares.

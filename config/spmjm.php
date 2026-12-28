@@ -191,5 +191,10 @@ return [
     'registration' => [
         // Ministry nurses only pay the late fine until KKM decides that they pay the APC fee as well.
         'charge_kkm_apc_fee' => (bool) env('APC_CHARGE_KKM_FEE', false),
+
+        // The first APC number this system may give out, one after the last number of the board, and the only year it
+        // applies to. Without a year it applies to every year.
+        'first_apc_number' => (int) env('APC_FIRST_NUMBER', 1),
+        'first_apc_number_year' => env('APC_FIRST_NUMBER_YEAR'),
     ],
 ];

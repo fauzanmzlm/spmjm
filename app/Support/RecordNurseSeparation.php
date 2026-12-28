@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Nurse;
 use App\Models\NurseSeparation;
 use App\Models\User;
+use App\Support\Registration\RegistrationWorkflow;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,6 +59,8 @@ class RecordNurseSeparation
                     : NurseStatusCatalog::TIDAK_AKTIF,
             ])->save();
             AuditLogger::log('update', $nurse, meta: ['pemisahan' => $reason, 'effective_on' => $effectiveOn]);
+
+            RegistrationWorkflow::closeRunning($nurse, 'NA', 'Jururawat telah berpisah daripada perkhidmatan.');
 
             if ($user instanceof User) {
                 $user->assumeRole('nurse');

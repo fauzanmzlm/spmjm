@@ -215,6 +215,19 @@ class RonKind extends ApplicationKind
         ];
     }
 
+    /**
+     * Whoever is only retained on the register may not practise, so every APC ends.
+     */
+    public function replaces(RegistrationApplication $application, NurseLicense $license): bool
+    {
+        return $license->licenseType?->code === 'APC';
+    }
+
+    public function render(RegistrationApplication $application, ?NurseLicense $license): string
+    {
+        return RonLetter::render($application, $license);
+    }
+
     private function validUntil(Nurse $nurse): ?CarbonInterface
     {
         return ApcYears::covering($nurse, 'RON', now()->year)

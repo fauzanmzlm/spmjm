@@ -29,6 +29,15 @@ class NurseLicense extends Model
         self::STATUS_CANCELLED => 'Dibatalkan',
     ];
 
+    /**
+     * What a licence is worth today, besides being suspended or cancelled.
+     */
+    public const VALID = 'sah';
+
+    public const UPCOMING = 'belum_bermula';
+
+    public const ENDED = 'tamat';
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -127,6 +136,28 @@ class NurseLicense extends Model
             ->whereColumn('later.license_type_id', 'nurse_licenses.license_type_id')
             ->where('later.status', '!=', self::STATUS_CANCELLED)
             ->whereColumn('later.expires_at', '>', 'nurse_licenses.expires_at'));
+    }
+
+    /**
+     * Whether the licence is valid today, and if not, why.
+     */
+    public function validity(): string
+    {
+        return match (true) {
+            in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_SUSPENDED], true) => $this->status,
+            $this->status !== self::STATUS_ACTIVE, (bool) $this->expires_at?->lt(today()) => self::ENDED,
+            ! $this->hasStarted() => self::UPCOMING,
+            default => self::VALID,
+        };
+    }
+
+    /**
+     * Public page behind the code on an APC. The certificate may be printed, so it carries the public address and not
+     * the one the registrar happened to use.
+     */
+    public function verificationUrl(): string
+    {
+        return rtrim(config('app.url'), '/').route('apc.verify', $this->verification_token, absolute: false);
     }
 
     public function daysUntilExpiry(): ?int

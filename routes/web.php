@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApcVerificationController;
 use App\Http\Controllers\DeathTemplateController;
 use App\Http\Controllers\DocumentDownloadController;
 use App\Http\Controllers\PublicPlaceholderController;
@@ -15,6 +16,7 @@ Route::get('/video-pengenalan', [PublicPlaceholderController::class, 'videoPenge
 Route::get('/manual-pengguna', [PublicPlaceholderController::class, 'manualPengguna'])->name('manual-pengguna');
 
 Route::get('/sahkan-tpc/{token}', TpcVerificationController::class)->middleware('throttle:60,1')->name('tpc.verify');
+Route::get('/sahkan-apc/{token}', ApcVerificationController::class)->middleware('throttle:60,1')->name('apc.verify');
 
 Route::middleware(['auth'])->group(function (): void {
     Route::get('/laporan/jururawat/{nurse}/pdf', [ReportController::class, 'nursePdf'])->name('nurses.pdf');
