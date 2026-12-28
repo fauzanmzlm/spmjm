@@ -209,6 +209,7 @@ class RegistrationScreensTest extends TestCase
 
     public function test_the_year_and_the_recorded_points_are_explained(): void
     {
+        config(['spmjm.tpc.payment_simulation' => true]);
         $this->travelTo('2027-02-01');
         $this->edit($this->draft('NA'))->assertSee('Jika APC 2027 anda belum ada dalam rekod, minta HR rekodkannya dahulu.');
         RegistrationApplication::query()->delete();
@@ -222,7 +223,12 @@ class RegistrationScreensTest extends TestCase
             ->assertDontSee('minta HR rekodkannya dahulu')
             ->assertSee('17 daripada 20 mata')
             ->assertSee('01/09/2026 hingga 31/08/2027')
-            ->assertSee('Denda lewat pembaharuan APC: RM10.00');
+            ->assertSee('Denda lewat pembaharuan APC: RM10.00')
+            ->assertDontSee('Pembayaran dalam talian belum tersedia');
+
+        config(['spmjm.tpc.payment_simulation' => false]);
+        $this->edit(RegistrationApplication::query()->sole())
+            ->assertSee('Pembayaran dalam talian belum tersedia. Permohonan ini akan menunggu di langkah Bayaran.');
     }
 
     public function test_a_half_finished_draft_is_kept_when_the_submission_is_refused(): void

@@ -129,6 +129,16 @@ class RegistrationNotifierTest extends TestCase
         $this->assertSame([[], [], []], [$this->bell($this->matron), $this->bell($otherHr), $this->bell($national)]);
     }
 
+    public function test_hr_is_told_when_neither_the_nurse_nor_a_matron_has_a_ward(): void
+    {
+        $this->nurse->update(['ward_id' => null]);
+        $this->matron->update(['ward_id' => null]);
+
+        $this->submitted();
+
+        $this->assertSame([[], ['Permohonan APC untuk disahkan']], [$this->bell($this->matron), $this->bell($this->hr)]);
+    }
+
     public function test_a_matron_who_applies_is_reviewed_by_hr(): void
     {
         $this->applicant->delete();

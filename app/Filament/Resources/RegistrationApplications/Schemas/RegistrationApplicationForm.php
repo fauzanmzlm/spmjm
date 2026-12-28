@@ -6,6 +6,7 @@ use App\Models\ApcType;
 use App\Models\Payment;
 use App\Models\RegistrationApplication;
 use App\Support\Labels;
+use App\Support\PaymentLedger;
 use App\Support\Registration\ApcYears;
 use App\Support\Registration\ApplicationKind;
 use App\Support\Registration\CpdPoints;
@@ -84,7 +85,12 @@ class RegistrationApplicationForm
                     ->state(fn (Get $get): string => self::summary($record, $get)['Jenis permohonan'] ?? '-'),
                 TextEntry::make('bayaran')
                     ->label('Bayaran')
-                    ->state(fn (Get $get): string => self::feeText($record, $get)),
+                    ->state(fn (Get $get): string => self::feeText($record, $get))
+                    ->helperText(self::when($record, fn (RegistrationApplication $preview): ?string => ! $record->isPaid()
+                        && ! PaymentLedger::simulationEnabled()
+                        && ApplicationKind::for($record->kind)->fee($preview) !== null
+                            ? 'Pembayaran dalam talian belum tersedia. Permohonan ini akan menunggu di langkah Bayaran.'
+                            : null)),
             ]);
     }
 

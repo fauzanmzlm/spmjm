@@ -218,7 +218,7 @@ class RegistrationWorkflow
 
     /**
      * The reviewer vouches for every statement of the kind. Then the fee falls due, unless there is none or it was paid
-     * before a correction.
+     * before a correction. Only the registrar can end what was paid for, so that always goes on to them.
      *
      * @param  array<string, bool>  $checks
      */
@@ -229,7 +229,7 @@ class RegistrationWorkflow
         $bill = null;
 
         self::change($application, [RegistrationApplication::STATUS_REVIEW], function (RegistrationApplication $current, ApplicationKind $kind) use ($user, $checks, &$bill): void {
-            self::assertEligible($kind->reviewBlock($current));
+            self::assertEligible(($current->isPaid() ? null : self::blockReason($current)) ?? $kind->reviewBlock($current));
             $statements = $kind->reviewChecks($current);
             self::assertChecked($statements, $checks);
 
@@ -262,21 +262,40 @@ class RegistrationWorkflow
             : null;
     }
 
+    /**
+     * Why the application can no longer be approved, or null. Fees are not refunded, so this is asked before one is
+     * billed or paid as well.
+     */
+    public static function blockReason(RegistrationApplication $application): ?string
+    {
+        $kind = ApplicationKind::for($application->kind);
+        $isEnded = $kind->period($application, now())[1]->lt(today());
+
+        return $kind->block($application->nurse, $application) ?? ($isEnded ? 'Tahun yang dimohon telah tamat. '.match ($application->status) {
+            RegistrationApplication::STATUS_REVIEW => 'Pulangkan permohonan supaya jururawat menarik balik dan memohon semula.',
+            RegistrationApplication::STATUS_PAYMENT => 'Tarik balik permohonan ini dan mohon semula.',
+            default => 'Tolak permohonan ini.',
+        } : null);
+    }
+
     public static function canPay(?User $user, RegistrationApplication $application): bool
     {
-        return $application->status === RegistrationApplication::STATUS_PAYMENT && RegistrationAccess::isApplicant($user, $application);
+        return $application->status === RegistrationApplication::STATUS_PAYMENT
+            && RegistrationAccess::isApplicant($user, $application)
+            && self::blockReason($application) === null;
     }
 
     public static function confirmPayment(User $user, RegistrationApplication $application, string $channel): void
     {
         self::assertApplicant($user, $application);
 
-        Transition::run($application, [RegistrationApplication::STATUS_PAYMENT], function (RegistrationApplication $current) use ($user, $channel): void {
+        self::change($application, [RegistrationApplication::STATUS_PAYMENT], function (RegistrationApplication $current, ApplicationKind $kind) use ($user, $channel): void {
+            self::assertEligible(self::blockReason($current));
             $payment = self::duePayment($current);
             PaymentLedger::settle($payment, $user, $channel);
 
             $current->update(['status' => RegistrationApplication::STATUS_APPROVAL]);
-            self::record($current, $user, ApplicationKind::for($current->kind)->step('pay'), "Bayaran {$payment->amountLabel()} diterima (resit {$payment->receipt_no})");
+            self::record($current, $user, $kind->step('pay'), "Bayaran {$payment->amountLabel()} diterima (resit {$payment->receipt_no})");
         });
 
         RegistrationNotifier::readyForApproval($application);
@@ -305,8 +324,7 @@ class RegistrationWorkflow
             $application,
             [RegistrationApplication::STATUS_APPROVAL],
             function (RegistrationApplication $current, ApplicationKind $kind) use ($user): void {
-                self::assertEligible($kind->block($current->nurse, $current) ?? $kind->reviewBlock($current));
-                self::assertEligible($kind->period($current, now())[1]->lt(today()) ? 'Tahun yang dimohon telah tamat. Tolak permohonan ini.' : null);
+                self::assertEligible(self::blockReason($current) ?? $kind->reviewBlock($current));
 
                 [$license, $replaced] = LicenseIssuer::issue($current, $user);
 

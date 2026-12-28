@@ -22,6 +22,12 @@ class ApcVerificationController extends Controller
         NurseLicense::STATUS_CANCELLED => 'DIBATALKAN / CANCELLED',
     ];
 
+    private const NOT_TODAY = 'TIDAK SAH HARI INI / NOT VALID TODAY';
+
+    /**
+     * A nurse under disciplinary action may not practise although the certificate itself still runs. The page says so
+     * without the reason.
+     */
     public function __invoke(string $token): Response
     {
         $license = NurseLicense::query()
@@ -29,12 +35,14 @@ class ApcVerificationController extends Controller
             ->whereRelation('licenseType', 'code', 'APC')
             ->where('verification_token', $token)
             ->first();
+        $validity = $license?->validity();
+        $isBarred = $validity === NurseLicense::VALID && $license->nurse->hasDisciplinaryCase();
 
         return response()
             ->view('public.apc-verification', [
                 'license' => $license,
-                'statusLabel' => $license ? self::STATUS_LABELS[$license->validity()] : null,
-                'isValid' => $license?->validity() === NurseLicense::VALID,
+                'statusLabel' => $isBarred ? self::NOT_TODAY : (self::STATUS_LABELS[$validity] ?? null),
+                'isValid' => $validity === NurseLicense::VALID && ! $isBarred,
             ], $license ? 200 : 404)
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Referrer-Policy', 'no-referrer');

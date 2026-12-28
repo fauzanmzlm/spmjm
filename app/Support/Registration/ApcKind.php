@@ -204,7 +204,7 @@ class ApcKind extends ApplicationKind
     public function reviewBlock(RegistrationApplication $application): ?string
     {
         return $application->facility_id === $application->nurse->facility_id
-            ? null
+            ? parent::reviewBlock($application)
             : 'Fasiliti jururawat telah berubah. Pulangkan permohonan untuk dikemas kini.';
     }
 

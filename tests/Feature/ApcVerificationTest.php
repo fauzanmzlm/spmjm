@@ -48,6 +48,36 @@ class ApcVerificationTest extends TestCase
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $nurse
+     */
+    #[DataProvider('disciplinaryStates')]
+    public function test_a_nurse_under_disciplinary_action_is_not_vouched_for(array $nurse): void
+    {
+        $this->travelTo('2028-05-01');
+        $license = $this->apc([]);
+        $license->nurse->update($nurse);
+
+        $this->get($license->verificationUrl())
+            ->assertOk()
+            ->assertSee('TIDAK SAH HARI INI / NOT VALID TODAY')
+            ->assertSee('hubungi Unit APC')
+            ->assertDontSee('boleh mengamalkan kejururawatan')
+            ->assertDontSee('tatatertib');
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>}>
+     */
+    public static function disciplinaryStates(): array
+    {
+        return [
+            'flag' => [['disciplinary_flag' => true]],
+            'suspended' => [['current_status' => 'digantung']],
+            'blacklisted' => [['current_status' => 'disenarai_hitam']],
+        ];
+    }
+
     public function test_only_an_apc_token_opens_a_certificate(): void
     {
         NurseLicense::factory()->ron(2028)->create(['verification_token' => 'token-ron']);

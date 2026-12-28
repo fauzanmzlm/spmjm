@@ -38,11 +38,13 @@ class CancelNurseSeparation
                     : NurseStatusCatalog::AKTIF,
             ])->save();
 
-            $user = $nurse->user;
+            foreach ($nurse->users()->where('role', 'nurse')->get() as $account) {
+                $previousRole = $separation->user_previous_roles[$account->id] ?? null;
 
-            if ($user?->isRole('nurse') && filled($separation->user_previous_role)) {
-                $user->assumeRole($separation->user_previous_role);
-                AuditLogger::log('update', $user, meta: ['reason' => 'batal_pemisahan']);
+                if ($previousRole !== null) {
+                    $account->assumeRole($previousRole);
+                    AuditLogger::log('update', $account, meta: ['reason' => 'batal_pemisahan']);
+                }
             }
 
             AuditLogger::log('update', $nurse, meta: [

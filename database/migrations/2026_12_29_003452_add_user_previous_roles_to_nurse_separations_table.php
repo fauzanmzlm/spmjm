@@ -9,14 +9,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('nurse_separations', function (Blueprint $table) {
-            $table->string('user_previous_role')->nullable()->after('user_was_active');
+            $table->json('user_previous_roles')->nullable()->after('user_was_active');
         });
     }
 
     public function down(): void
     {
         Schema::table('nurse_separations', function (Blueprint $table) {
-            $table->dropColumn('user_previous_role');
+            $table->dropColumn('user_previous_roles');
         });
     }
 };

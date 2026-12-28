@@ -89,9 +89,12 @@ Permohonan disekat, dengan sebab yang jelas pada skrin, jika jururawat:
 - mempunyai bendera tatatertib, atau berstatus Tatatertib, Digantung atau Disenarai Hitam;
 - warga asing yang menggunakan TPC;
 - belum ada No. Pendaftaran LJM dalam profil;
+- mempunyai APC atau RON yang sedang digantung;
 - masih ada permohonan lain yang sedang berjalan.
 
-Syarat ini disemak semasa mula, semasa hantar dan sekali lagi semasa kelulusan.
+Syarat ini disemak semasa mula, hantar, pengesahan, bayaran dan sekali lagi semasa kelulusan, bersama semakan bahawa tahun yang dimohon belum tamat. Bayaran tidak dikembalikan, jadi bil yang tidak lagi boleh membawa kepada kelulusan tidak boleh dibayar. Permohonan yang sudah dibayar sentiasa diteruskan kepada Pendaftar, kerana hanya Pendaftar boleh menamatkannya.
+
+Jika nama, No. KP atau No. Pendaftaran LJM dibetulkan selepas permohonan dihantar, permohonan perlu dipulangkan dan dikemas kini sebelum disahkan atau diluluskan.
 
 ### APC
 
@@ -132,7 +135,8 @@ Jika tiada rekod APC dalam sistem, borang bertanya nombor dan tahun APC terakhir
 - **Sijil APC** (PDF): ayat dan susunan ikut contoh sijil sebenar yang anda beri (Jadual Keempat, Peraturan 8, Peraturan-Peraturan Pendaftaran Jururawat 1985). Ia menunjukkan No. APC, nama, No. KP, kategori, No. Pendaftaran LJM, tarikh habis tempoh, tarikh dikeluarkan, nama Pendaftar, serta No. resit dan amaun jika ada bayaran. Kod QR dan tarikh mula sah ditambah di bawah. Keratan "Untuk Kegunaan Pejabat Sahaja" tidak dicetak kerana maklumatnya sudah ada dalam sistem.
 - **Surat RON** (PDF): nama, No. KP, No. Pendaftaran LJM, No. RON, tempoh dan nama Pendaftar.
 - Kedua-duanya dibekukan semasa kelulusan. Jika fail gagal disimpan, kelulusan dibatalkan sepenuhnya.
-- Kod QR membuka halaman awam yang menunjukkan nama, No. APC, tempat amalan, tempoh dan status. No. KP tidak dipaparkan.
+- Kod QR membuka halaman awam yang menunjukkan nama, No. APC, tempat amalan, tempoh dan status. No. KP tidak dipaparkan. Jika jururawat sedang dikenakan tindakan tatatertib, halaman menyatakan perakuan tidak sah hari ini, tanpa sebabnya.
+- Lesen yang dikeluarkan melalui permohonan tidak boleh dipadam atau diubah dalam rekod lesen, kecuali digantung dan dilepaskan semula. Dengan itu rekod, PDF dan halaman awam sentiasa sama, dan nombor tidak dikeluarkan dua kali.
 - No. APC ikut sijil sebenar: nombor turutan dan tahun, contohnya `1/2028`. Satu tetapan menentukan nombor pertama, supaya tidak bertindih dengan nombor yang sudah dikeluarkan LJM. No. RON masih sementara (`RON-2027-0001`). Kedua-duanya ditentukan di satu tempat.
 
 ## Kesan pada bahagian sedia ada
@@ -140,7 +144,7 @@ Jika tiada rekod APC dalam sistem, borang bertanya nombor dan tahun APC terakhir
 - **Rekod lesen** menyimpan tarikh mula, fasiliti, pautan permohonan dan pembatalan, dengan status baharu "Dibatalkan". RON menjadi jenis lesen.
 - **Boleh amal:** APC yang belum bermula atau telah dibatalkan tidak dikira. APC semasa kekal dipaparkan walaupun APC tahun hadapan sudah diluluskan.
 - **Amaran luput** berhenti untuk lesen yang sudah diganti. Tanpa ini, setiap pembaharuan menambah amaran palsu.
-- **Pemisahan perkhidmatan:** akaun kekal aktif sebagai Jururawat, dengan profil dan permohonan sahaja. Akaun Matron, HR atau lain-lain ditukar kepada Jururawat, jadi akses staf tamat serta-merta. Membatalkan pemisahan memulihkan peranan asal. Akaun yang ditutup oleh pemisahan terdahulu dibuka semula dengan had yang sama, kecuali jururawat yang telah meninggal dunia.
+- **Pemisahan perkhidmatan:** akaun kekal aktif sebagai Jururawat, dengan profil dan permohonan sahaja. Akaun Matron, HR atau lain-lain ditukar kepada Jururawat, jadi akses staf tamat serta-merta. Membatalkan pemisahan memulihkan peranan asal. Jika jururawat mempunyai lebih daripada satu akaun, semuanya terlibat. Akaun yang ditutup oleh pemisahan terdahulu dibuka semula dengan had yang sama, kecuali jururawat yang telah meninggal dunia.
 - **Kematian:** akaun tetap ditutup, RON turut diluputkan dan permohonan yang berjalan ditutup.
 - **Pemisahan** juga menutup permohonan APC yang berjalan, tetapi bukan RON.
 - **Menu:** "Permohonan APC" dan "Permohonan RON" ditambah. Skrin rekod sedia ada menjadi "Rekod APC, RON & TPC".

@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Nurse;
 use App\Models\NurseLicense;
-use App\Models\User;
 use App\Support\Registration\RegistrationWorkflow;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +35,7 @@ class RecordNurseDeath
                 ->whereHas('licenseType', fn ($query) => $query->whereIn('code', ['APC', 'RON', 'TPC']))
                 ->get();
 
-            $user = $nurse->user;
+            $accounts = $nurse->users()->where('is_active', true)->get();
 
             $nurse->forceFill([
                 'died_on' => $diedOn,
@@ -44,7 +43,7 @@ class RecordNurseDeath
                 'current_status' => NurseStatusCatalog::MENINGGAL,
                 'death_snapshot' => [
                     'previous_status' => $nurse->current_status,
-                    'user_was_active' => $user instanceof User ? (bool) $user->is_active : null,
+                    'closed_user_ids' => $accounts->modelKeys(),
                     'expired_license_ids' => $licenses->pluck('id')->map(fn (mixed $id): int => (int) $id)->values()->all(),
                 ],
             ])->save();
@@ -60,12 +59,12 @@ class RecordNurseDeath
                 AuditLogger::log('update', $license, meta: ['reason' => 'meninggal']);
             }
 
-            if ($user instanceof User) {
-                $user->forceFill(['is_active' => false])->save();
-                AuditLogger::log('update', $user, meta: ['reason' => 'meninggal']);
+            foreach ($accounts as $account) {
+                $account->forceFill(['is_active' => false])->save();
+                AuditLogger::log('update', $account, meta: ['reason' => 'meninggal']);
             }
 
-            // After the account is closed, so nobody writes to it.
+            // After the accounts are closed, so nobody writes to them.
             RegistrationWorkflow::closeRunning($nurse, null, 'Jururawat telah direkod meninggal dunia.');
 
             return $nurse->fresh(['grade', 'user']) ?? $nurse;

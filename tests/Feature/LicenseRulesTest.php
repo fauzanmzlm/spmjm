@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\NurseLicenses\Pages\CreateNurseLicense;
+use App\Filament\Resources\NurseLicenses\Pages\EditNurseLicense;
 use App\Models\Facility;
 use App\Models\LicenseAlertLog;
 use App\Models\LicenseType;
 use App\Models\Nurse;
 use App\Models\NurseLicense;
+use App\Models\RegistrationApplication;
 use App\Models\User;
 use App\Support\CancelNurseDeath;
 use App\Support\LicenseRules;
@@ -109,6 +111,58 @@ class LicenseRulesTest extends TestCase
         $this->assertNull(NavigationBadges::licensesNeedingAttention($hr));
         $this->artisan('licenses:notify-expiry')->assertSuccessful();
         $this->assertSame(0, LicenseAlertLog::query()->count());
+    }
+
+    public function test_a_ron_silences_the_alert_of_the_apc_it_followed_and_the_other_way_round(): void
+    {
+        $this->travelTo('2028-02-10');
+        $hr = User::factory()->create(['role' => 'hr']);
+        $retained = Nurse::factory()->create();
+        NurseLicense::factory()->for($retained)->apc(2027)->create();
+        NurseLicense::factory()->for($retained)->ron(2028, 2)->create();
+        $returned = Nurse::factory()->create();
+        NurseLicense::factory()->for($returned)->ron(2027)->create();
+        NurseLicense::factory()->for($returned)->apc(2028)->create();
+
+        $this->assertNull(NavigationBadges::licensesNeedingAttention($hr));
+
+        foreach ([$retained, $returned] as $nurse) {
+            $this->assertNull(LicenseRules::expiryBucket(LicenseRules::currentLicense($nurse->fresh())));
+        }
+
+        $this->artisan('licenses:notify-expiry')->assertSuccessful();
+        $this->assertSame(0, LicenseAlertLog::query()->count());
+    }
+
+    public function test_an_issued_certificate_can_only_be_suspended_and_released(): void
+    {
+        $this->travelTo('2027-08-02');
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $admin = User::factory()->create(['role' => 'admin']);
+        $issued = NurseLicense::factory()->apc(2027)->create([
+            'license_no' => '1/2027',
+            'registration_application_id' => RegistrationApplication::factory()->withStatus('selesai'),
+        ]);
+        $this->actingAs($admin);
+
+        Livewire::test(EditNurseLicense::class, ['record' => $issued->id])
+            ->assertActionHidden('delete')
+            ->assertFormFieldDisabled('license_no')
+            ->assertFormFieldDisabled('expires_at')
+            ->fillForm(['status' => 'digantung', 'license_no' => '9/2027', 'expires_at' => '2030-12-31'])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->fillForm(['status' => 'dibatalkan'])
+            ->call('save')
+            ->assertHasFormErrors(['status']);
+
+        $issued->refresh();
+        $this->assertSame(['digantung', '1/2027', '2027-12-31'], [$issued->status, $issued->license_no, $issued->expires_at->toDateString()]);
+
+        $issued->update(['status' => 'dibatalkan']);
+        $this->assertSame([false, false], [$admin->can('update', $issued), $admin->can('delete', $issued)]);
+        $recorded = NurseLicense::factory()->apc(2027)->create();
+        $this->assertSame([true, true], [$admin->can('update', $recorded), $admin->can('delete', $recorded)]);
     }
 
     public function test_a_cancelled_renewal_does_not_silence_the_alert(): void

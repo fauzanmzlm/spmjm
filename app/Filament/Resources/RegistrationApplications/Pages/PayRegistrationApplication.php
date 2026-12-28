@@ -40,7 +40,7 @@ class PayRegistrationApplication extends Page
 
         abort_unless(RegistrationAccess::isApplicant(auth()->user(), $this->record), 403);
 
-        if (RegistrationWorkflow::duePayment($this->record) === null) {
+        if (! RegistrationWorkflow::canPay(auth()->user(), $this->record)) {
             $this->redirect(RegistrationApplicationResource::getUrl('view', ['record' => $this->record]));
         }
     }

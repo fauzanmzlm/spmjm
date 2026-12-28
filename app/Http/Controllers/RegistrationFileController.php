@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class RegistrationFileController extends Controller
 {
+    /**
+     * The audit log is open to people who may not know why a RON was asked for, and an attachment's name tells.
+     */
     public function attachment(RegistrationApplication $application, string $kind, int $index): StreamedResponse
     {
         abort_unless(RegistrationAccess::canOpenFiles(auth()->user(), $application), 403);
@@ -25,7 +28,7 @@ class RegistrationFileController extends Controller
 
         abort_unless(is_string($path) && Storage::disk('local')->exists($path), 404);
 
-        AuditLogger::log('download', $application, meta: ['lampiran' => $kind]);
+        AuditLogger::log('download', $application, meta: ['lampiran' => $application->kind === 'NR' ? 'lampiran' : $kind]);
 
         return Storage::disk('local')->download($path, $this->fileName($application->attachment_names[$kind][$path] ?? basename($path)));
     }

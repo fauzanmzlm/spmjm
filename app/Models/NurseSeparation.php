@@ -38,6 +38,7 @@ class NurseSeparation extends Model
         return [
             'effective_on' => 'date',
             'user_was_active' => 'boolean',
+            'user_previous_roles' => 'array',
         ];
     }
 

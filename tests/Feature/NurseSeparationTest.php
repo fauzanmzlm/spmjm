@@ -83,6 +83,19 @@ class NurseSeparationTest extends TestCase
         $this->assertSame(['matron', false], [$matron->fresh()->role, $matron->fresh()->is_active]);
     }
 
+    public function test_every_account_of_the_nurse_loses_staff_access_and_gets_its_own_role_back(): void
+    {
+        $matron = $this->user('matron@profiling.demo');
+        $matron->update(['nurse_id' => $this->aina->id]);
+        $own = $this->user('jururawat@profiling.demo');
+
+        $separation = RecordNurseSeparation::handle($this->aina, $this->admin, 'letak_jawatan', now()->toDateString());
+        $this->assertSame(['nurse', 'nurse'], [$own->fresh()->role, $matron->fresh()->role]);
+
+        CancelNurseSeparation::handle($separation, $this->admin, 'Tersilap rekod');
+        $this->assertSame(['nurse', 'matron'], [$own->fresh()->role, $matron->fresh()->role]);
+    }
+
     public function test_cancelling_keeps_a_role_given_after_the_separation(): void
     {
         $matron = $this->user('matron@profiling.demo');
@@ -99,6 +112,7 @@ class NurseSeparationTest extends TestCase
     public function test_accounts_closed_by_earlier_separations_are_reopened_as_nurse_accounts(): void
     {
         $closedMatron = $this->accountClosedBySeparation('N9001');
+        $ownAccount = User::factory()->nurseUser($closedMatron->nurse)->create(['is_active' => false]);
         $deceased = $this->accountClosedBySeparation('N9002', nurse: ['current_status' => 'meninggal']);
         $closedBefore = $this->accountClosedBySeparation('N9003', separation: ['user_was_active' => false]);
 
@@ -106,7 +120,7 @@ class NurseSeparationTest extends TestCase
         $migration->up();
 
         $this->assertSame(['nurse', true, true], [$closedMatron->fresh()->role, $closedMatron->fresh()->is_active, $closedMatron->fresh()->hasRole('nurse')]);
-        $this->assertSame('matron', $closedMatron->nurse->separation->user_previous_role);
+        $this->assertSame([$closedMatron->id => 'matron', $ownAccount->id => 'nurse'], $closedMatron->nurse->separation->user_previous_roles);
         $this->assertSame(['matron', false], [$deceased->fresh()->role, $deceased->fresh()->is_active]);
         $this->assertSame(['matron', false], [$closedBefore->fresh()->role, $closedBefore->fresh()->is_active]);
     }

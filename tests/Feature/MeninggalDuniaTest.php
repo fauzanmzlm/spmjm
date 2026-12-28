@@ -605,6 +605,22 @@ class MeninggalDuniaTest extends TestCase
         $this->assertFalse($nurseUser->is_active);
     }
 
+    public function test_a_death_closes_every_account_and_cancelling_reopens_only_those_it_closed(): void
+    {
+        $admin = User::query()->where('email', 'admin@profiling.demo')->first();
+        $nurse = Nurse::query()->where('staff_no', 'N001')->first();
+        $matron = User::query()->where('email', 'matron@profiling.demo')->first();
+        $matron->update(['nurse_id' => $nurse->id]);
+        $closedBefore = User::factory()->nurseUser($nurse)->create(['is_active' => false]);
+
+        RecordNurseDeath::handle($nurse, '2026-12-18', 'Meninggal di hospital');
+        $this->assertSame(0, User::query()->where('nurse_id', $nurse->id)->where('is_active', true)->count());
+
+        CancelNurseDeath::handle($nurse->fresh(), $admin, 'Tersilap rekod');
+        $this->assertSame([true, false], [$matron->fresh()->is_active, $closedBefore->fresh()->is_active]);
+        $this->assertTrue(User::query()->firstWhere('email', 'jururawat@profiling.demo')->is_active);
+    }
+
     public function test_cancel_death_restores_previous_inactive_status(): void
     {
         $hr = User::query()->where('email', 'hr@profiling.demo')->first();

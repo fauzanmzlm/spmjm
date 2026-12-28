@@ -103,6 +103,22 @@ class RegistrationFileTest extends TestCase
         $this->assertSame(2, AuditLog::query()->where('action', 'download')->count());
     }
 
+    /**
+     * Regional auditors read the audit log, and the name of an attachment tells why a RON was asked for.
+     */
+    public function test_the_audit_log_never_tells_why_a_ron_was_asked_for(): void
+    {
+        $ron = RegistrationApplication::factory()->for($this->application->nurse)->ron()->withStatus('menunggu_semakan')->create([
+            'form_data' => ['sebab' => 'cuti_sakit', 'butiran_sebab' => 'Kanser'],
+            'attachments' => ['surat_cuti_sakit' => ['pendaftaran/1/ic.pdf']],
+        ]);
+
+        $this->actingAs($this->account('unitApc'))->get(route('registration.attachment', [$ron, 'surat_cuti_sakit', 0]))->assertOk();
+        $this->get($this->attachmentUrl())->assertOk();
+
+        $this->assertSame(['lampiran', 'kad_pengenalan'], AuditLog::query()->where('action', 'download')->orderBy('id')->get()->pluck('meta.lampiran')->all());
+    }
+
     public function test_unknown_files_and_payments_of_another_application_are_not_found(): void
     {
         $this->actingAs($this->account('applicant'));

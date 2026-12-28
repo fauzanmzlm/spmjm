@@ -23,13 +23,17 @@ class NurseLicensePolicy
         return AccessScope::canManageRecords($user);
     }
 
+    /**
+     * An issued certificate has to stay what its PDF and public page say, so it can only be suspended and released.
+     */
     public function update(User $user, NurseLicense $license): bool
     {
-        return AccessScope::canManageRecords($user);
+        return AccessScope::canManageRecords($user)
+            && (! $license->isIssued() || array_key_exists($license->status, NurseLicense::ISSUED_STATUSES));
     }
 
     public function delete(User $user, NurseLicense $license): bool
     {
-        return $user->isRole('admin');
+        return $user->isRole('admin') && ! $license->isIssued();
     }
 }

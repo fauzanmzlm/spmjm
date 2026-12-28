@@ -20,7 +20,7 @@ class NotifyLicenseExpiry extends Command
         $created = 0;
 
         NurseLicense::query()
-            ->with(['nurse.licenses', 'licenseType'])
+            ->with(['nurse.licenses.licenseType', 'licenseType'])
             ->whereNotNull('expires_at')
             ->where('status', NurseLicense::STATUS_ACTIVE)
             ->notReplaced()

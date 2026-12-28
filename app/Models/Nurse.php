@@ -114,9 +114,23 @@ class Nurse extends Model
         return $this->belongsTo(Ward::class);
     }
 
+    public function hasDisciplinaryCase(): bool
+    {
+        return $this->disciplinary_flag
+            || in_array($this->current_status, [NurseStatusCatalog::TATATERTIB, NurseStatusCatalog::DIGANTUNG, NurseStatusCatalog::DISENARAI_HITAM], true);
+    }
+
     public function user(): HasOne
     {
         return $this->hasOne(User::class);
+    }
+
+    /**
+     * Every account linked to this record: officers may have one for their work besides their own.
+     */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
     }
 
     public function separation(): HasOne

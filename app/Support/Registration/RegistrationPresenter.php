@@ -89,14 +89,16 @@ readonly class RegistrationPresenter
      */
     public function paymentNotice(): ?array
     {
-        $bill = RegistrationWorkflow::canPay($this->user, $this->application) ? RegistrationWorkflow::duePayment($this->application) : null;
+        $bill = $this->isApplicant ? RegistrationWorkflow::duePayment($this->application) : null;
+        $blockReason = $bill === null ? null : RegistrationWorkflow::blockReason($this->application);
 
         return match (true) {
             $bill === null => null,
+            $blockReason !== null => ['title' => 'Bil ini tidak boleh dibayar', 'note' => $blockReason],
             PaymentLedger::simulationEnabled() => ['title' => "Bayar {$bill->amountLabel()} untuk meneruskan permohonan", 'note' => self::NO_REFUND],
             default => [
                 'title' => 'Pembayaran dalam talian belum tersedia',
-                'note' => "Bil {$bill->amountLabel()} boleh dilihat di bahagian Bayaran. Permohonan akan diproses selepas bayaran direkod. ".self::NO_REFUND,
+                'note' => "Bil {$bill->amountLabel()} boleh dilihat di bahagian Bayaran. Permohonan ini menunggu di langkah ini sehingga pembayaran dibuka.",
             ],
         };
     }

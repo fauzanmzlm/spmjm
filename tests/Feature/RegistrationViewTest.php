@@ -206,8 +206,22 @@ class RegistrationViewTest extends TestCase
         $this->open('pemohon', $application)
             ->assertActionHidden('bayar')
             ->assertSee('Pembayaran dalam talian belum tersedia')
-            ->assertSee('Bayaran tidak akan dikembalikan jika permohonan ditolak.');
+            ->assertSee('Permohonan ini menunggu di langkah ini sehingga pembayaran dibuka.');
         $this->get(RegistrationApplicationResource::getUrl('bayar', ['record' => $application]))->assertNotFound();
+    }
+
+    public function test_the_applicant_is_told_why_a_bill_can_no_longer_be_paid(): void
+    {
+        $application = $this->awaitingRonPayment(years: 1);
+        $this->travelTo('2028-01-03 09:00');
+
+        $this->open('pemohon', $application)
+            ->assertActionHidden('bayar')
+            ->assertActionVisible('tarikBalik')
+            ->assertSee('Bil ini tidak boleh dibayar')
+            ->assertSee('Tahun yang dimohon telah tamat. Tarik balik permohonan ini dan mohon semula.');
+        Livewire::test(PayRegistrationApplication::class, ['record' => $application->id])
+            ->assertRedirect(RegistrationApplicationResource::getUrl('view', ['record' => $application]));
     }
 
     public function test_a_failed_payment_followed_by_a_good_one_gives_one_receipt(): void

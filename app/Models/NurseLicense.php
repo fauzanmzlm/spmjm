@@ -30,6 +30,23 @@ class NurseLicense extends Model
     ];
 
     /**
+     * What staff may set on a licence that was issued through an application.
+     *
+     * @var array<string, string>
+     */
+    public const ISSUED_STATUSES = [
+        self::STATUS_ACTIVE => self::STATUSES[self::STATUS_ACTIVE],
+        self::STATUS_SUSPENDED => self::STATUSES[self::STATUS_SUSPENDED],
+    ];
+
+    /**
+     * Licences that keep a name on the board's register: a nurse holds either one, so each can replace the other.
+     *
+     * @var list<string>
+     */
+    public const REGISTER_CODES = ['APC', 'RON'];
+
+    /**
      * What a licence is worth today, besides being suspended or cancelled.
      */
     public const VALID = 'sah';
@@ -97,6 +114,11 @@ class NurseLicense extends Model
         return $this->starts_at === null || $this->starts_at->lte(now());
     }
 
+    public function isIssued(): bool
+    {
+        return $this->registration_application_id !== null;
+    }
+
     public function isCancelled(): bool
     {
         return $this->status === self::STATUS_CANCELLED;
@@ -111,15 +133,20 @@ class NurseLicense extends Model
     }
 
     /**
-     * Whether a later licence of the same type takes over from this one, so its expiry needs no attention.
+     * Whether a later licence takes over from this one, so its expiry needs no attention.
      */
     public function isReplaced(): bool
     {
         return $this->expires_at !== null && (bool) $this->nurse?->licenses->contains(
-            fn (NurseLicense $license): bool => $license->license_type_id === $this->license_type_id
+            fn (NurseLicense $license): bool => ($license->license_type_id === $this->license_type_id || ($license->isOnRegister() && $this->isOnRegister()))
                 && ! $license->isCancelled()
                 && (bool) $license->expires_at?->gt($this->expires_at),
         );
+    }
+
+    private function isOnRegister(): bool
+    {
+        return in_array($this->licenseType?->code, self::REGISTER_CODES, true);
     }
 
     /**
@@ -130,10 +157,16 @@ class NurseLicense extends Model
      */
     public function scopeNotReplaced(Builder $query): Builder
     {
+        $onRegister = LicenseType::query()->whereIn('code', self::REGISTER_CODES)->select('id');
+
         return $query->whereNotExists(fn ($later) => $later
             ->from('nurse_licenses', 'later')
             ->whereColumn('later.nurse_id', 'nurse_licenses.nurse_id')
-            ->whereColumn('later.license_type_id', 'nurse_licenses.license_type_id')
+            ->where(fn ($type) => $type
+                ->whereColumn('later.license_type_id', 'nurse_licenses.license_type_id')
+                ->orWhere(fn ($register) => $register
+                    ->whereIn('later.license_type_id', $onRegister)
+                    ->whereIn('nurse_licenses.license_type_id', $onRegister)))
             ->where('later.status', '!=', self::STATUS_CANCELLED)
             ->whereColumn('later.expires_at', '>', 'nurse_licenses.expires_at'));
     }

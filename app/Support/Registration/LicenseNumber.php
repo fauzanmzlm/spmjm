@@ -47,6 +47,6 @@ class LicenseNumber
     {
         $onlyIn = config('spmjm.registration.first_apc_number_year');
 
-        return $onlyIn === null || (int) $onlyIn === $year ? max(1, (int) config('spmjm.registration.first_apc_number')) : 1;
+        return blank($onlyIn) || (int) $onlyIn === $year ? max(1, (int) config('spmjm.registration.first_apc_number')) : 1;
     }
 }

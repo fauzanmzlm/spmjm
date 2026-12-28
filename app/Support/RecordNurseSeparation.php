@@ -38,7 +38,7 @@ class RecordNurseSeparation
                 throw ValidationException::withMessages(['nurse_id' => 'Pemisahan jururawat ini telah direkod.']);
             }
 
-            $user = $nurse->user;
+            $accounts = $nurse->users()->get();
 
             $separation = NurseSeparation::query()->create([
                 'nurse_id' => $nurse->id,
@@ -48,8 +48,8 @@ class RecordNurseSeparation
                 'facility_id' => $nurse->facility_id,
                 'notes' => filled($notes) ? trim($notes) : null,
                 'previous_status' => $nurse->current_status,
-                'user_was_active' => $user instanceof User ? (bool) $user->is_active : null,
-                'user_previous_role' => $user?->role,
+                'user_was_active' => $accounts->isEmpty() ? null : $accounts->contains('is_active', true),
+                'user_previous_roles' => $accounts->pluck('role', 'id')->all(),
                 'recorded_by' => $actor->id,
             ]);
 
@@ -62,9 +62,9 @@ class RecordNurseSeparation
 
             RegistrationWorkflow::closeRunning($nurse, 'NA', 'Jururawat telah berpisah daripada perkhidmatan.');
 
-            if ($user instanceof User) {
-                $user->assumeRole('nurse');
-                AuditLogger::log('update', $user, meta: ['reason' => 'pemisahan']);
+            foreach ($accounts as $account) {
+                $account->assumeRole('nurse');
+                AuditLogger::log('update', $account, meta: ['reason' => 'pemisahan']);
             }
 
             return $separation;

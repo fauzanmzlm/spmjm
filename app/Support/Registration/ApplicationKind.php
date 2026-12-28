@@ -6,9 +6,10 @@ use App\Models\ApcType;
 use App\Models\Nurse;
 use App\Models\NurseLicense;
 use App\Models\RegistrationApplication;
-use App\Support\NurseStatusCatalog;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -169,11 +170,16 @@ abstract class ApplicationKind
     abstract public function reviewChecks(RegistrationApplication $application): array;
 
     /**
-     * Why the reviewer has to send the application back instead of confirming it, or null.
+     * Why the reviewer has to send the application back instead of confirming it, or null. The document prints who the
+     * nurse was when they submitted, so a record corrected since then has to reach the application first.
      */
     public function reviewBlock(RegistrationApplication $application): ?string
     {
-        return null;
+        $printed = ['nurse_name', 'ic_no', 'ljm_no'];
+
+        return Arr::only($this->identity($application->nurse), $printed) === $application->only($printed)
+            ? null
+            : 'Nama, No. KP atau No. Pendaftaran LJM jururawat telah berubah. Pulangkan permohonan untuk dikemas kini.';
     }
 
     /**
@@ -226,9 +232,11 @@ abstract class ApplicationKind
     protected function commonBlock(Nurse $nurse, ?RegistrationApplication $current): ?string
     {
         $running = $nurse->registrationApplications()->running()->whereKeyNot($current?->id)->first();
+        $suspended = $this->suspendedLicense($nurse);
 
         return match (true) {
-            $this->hasDisciplinaryCase($nurse) => 'Permohonan tidak dibenarkan kerana terdapat tindakan tatatertib. Hubungi Unit APC.',
+            $nurse->hasDisciplinaryCase() => 'Permohonan tidak dibenarkan kerana terdapat tindakan tatatertib. Hubungi Unit APC.',
+            $suspended !== null => "{$suspended->licenseType->code} {$suspended->license_no} anda sedang digantung. Hubungi Unit APC.",
             $nurse->requires_tpc => 'Jururawat warga asing menggunakan TPC, bukan APC atau RON.',
             blank($nurse->ljm_no) => 'No. Pendaftaran LJM belum ada dalam profil anda. Minta HR kemas kini.',
             $running !== null => "Anda masih ada permohonan {$running->reference_no} yang sedang diproses.",
@@ -281,9 +289,16 @@ abstract class ApplicationKind
             : $nurse->licenses()->whereNotNull('apc_type_id')->latest('expires_at')->value('apc_type_id');
     }
 
-    private function hasDisciplinaryCase(Nurse $nurse): bool
+    /**
+     * A new licence would get around the suspension of the one that still runs.
+     */
+    private function suspendedLicense(Nurse $nurse): ?NurseLicense
     {
-        return $nurse->disciplinary_flag
-            || in_array($nurse->current_status, [NurseStatusCatalog::TATATERTIB, NurseStatusCatalog::DIGANTUNG, NurseStatusCatalog::DISENARAI_HITAM], true);
+        return $nurse->licenses()
+            ->with('licenseType')
+            ->whereRelation('licenseType', fn (Builder $type): Builder => $type->whereIn('code', NurseLicense::REGISTER_CODES))
+            ->where('status', NurseLicense::STATUS_SUSPENDED)
+            ->where(fn (Builder $running): Builder => $running->whereNull('expires_at')->orWhereDate('expires_at', '>=', today()))
+            ->first();
     }
 }

@@ -221,6 +221,89 @@ class RegistrationApprovalTest extends TestCase
         $this->assertSame('ditolak', $application->status);
     }
 
+    public function test_nothing_is_paid_for_what_can_no_longer_be_approved(): void
+    {
+        $application = $this->awaitingPayment(years: 1);
+        $this->nurse->update(['disciplinary_flag' => true]);
+        $application = $application->fresh();
+
+        $this->assertFalse(RegistrationWorkflow::canPay($this->applicant, $application));
+        $this->assertSame(
+            'Permohonan tidak dibenarkan kerana terdapat tindakan tatatertib. Hubungi Unit APC.',
+            $this->refusal(fn () => RegistrationWorkflow::confirmPayment($this->applicant, $application, 'simulasi')),
+        );
+
+        $this->nurse->update(['disciplinary_flag' => false]);
+        $this->travelTo('2028-01-03 09:00');
+        $this->assertSame(
+            'Tahun yang dimohon telah tamat. Tarik balik permohonan ini dan mohon semula.',
+            $this->refusal(fn () => RegistrationWorkflow::confirmPayment($this->applicant, $application->fresh(), 'simulasi')),
+        );
+        $this->assertNull($application->payments()->sole()->paid_at);
+        $this->assertTrue(RegistrationWorkflow::canWithdraw($this->applicant, $application));
+    }
+
+    public function test_nothing_is_billed_for_what_can_no_longer_be_approved(): void
+    {
+        $application = RegistrationApplication::factory()->for($this->nurse)->ron()->ready()->create();
+        RegistrationWorkflow::submit($this->applicant, $application);
+        $this->travelTo('2028-01-03 09:00');
+
+        $this->assertSame(
+            'Tahun yang dimohon telah tamat. Pulangkan permohonan supaya jururawat menarik balik dan memohon semula.',
+            $this->refusal(fn () => RegistrationWorkflow::confirm($this->unitApc, $application, ['dokumen' => true])),
+        );
+        $this->assertSame(0, $application->payments()->count());
+    }
+
+    /**
+     * What was paid for cannot be withdrawn, so the registrar has to be able to end it.
+     */
+    public function test_a_paid_application_of_an_ended_year_still_reaches_the_registrar(): void
+    {
+        $application = $this->awaitingRon();
+        RegistrationWorkflow::sendBack($this->registrar, $application, 'Alamat tidak lengkap');
+        RegistrationWorkflow::saveDraft($this->applicant, $application, ['declaration_accepted' => true]);
+        RegistrationWorkflow::submit($this->applicant, $application);
+        $this->travelTo('2028-01-03 09:00');
+
+        RegistrationWorkflow::confirm($this->unitApc, $application, ['dokumen' => true]);
+        RegistrationWorkflow::reject($this->registrar, $application, 'Tahun telah tamat');
+
+        $this->assertSame('ditolak', $application->status);
+    }
+
+    public function test_a_suspended_licence_cannot_be_replaced_by_a_new_application(): void
+    {
+        $application = $this->awaitingApc(2027);
+        $suspended = $this->hold('apc', 2027, facility: Facility::factory()->create());
+        $suspended->update(['license_no' => '77/2027', 'status' => 'digantung']);
+        $expected = 'APC 77/2027 anda sedang digantung. Hubungi Unit APC.';
+
+        $this->assertSame($expected, $this->refusal(fn () => RegistrationWorkflow::approve($this->registrar, $application)));
+
+        $application->update(['status' => 'ditutup']);
+        $this->assertSame($expected, $this->refusal(fn () => RegistrationWorkflow::start($this->applicant, 'NA')));
+
+        $this->travelTo('2028-01-03 09:00');
+        $this->assertSame(2028, RegistrationWorkflow::start($this->applicant, 'NA')->year);
+    }
+
+    public function test_a_corrected_name_or_ic_goes_back_before_the_certificate_is_printed(): void
+    {
+        $application = $this->awaitingApc(2027);
+        $this->nurse->update(['ic_no' => '900101145555']);
+
+        $this->assertSame(
+            'Nama, No. KP atau No. Pendaftaran LJM jururawat telah berubah. Pulangkan permohonan untuk dikemas kini.',
+            $this->refusal(fn () => RegistrationWorkflow::approve($this->registrar, $application)),
+        );
+
+        RegistrationWorkflow::sendBack($this->registrar, $application, 'No. KP berubah');
+        RegistrationWorkflow::saveDraft($this->applicant, $application, ['declaration_accepted' => true]);
+        $this->assertSame('900101145555', $application->ic_no);
+    }
+
     public function test_a_nurse_who_moved_after_the_review_goes_back_to_the_new_employer(): void
     {
         $application = $this->awaitingApc(2027);
@@ -296,6 +379,16 @@ class RegistrationApprovalTest extends TestCase
         }
 
         $this->assertSame(['125991/2027', '125993/2027', '1/2028'], $numbers);
+    }
+
+    public function test_a_first_number_without_a_year_applies_to_every_year(): void
+    {
+        config(['spmjm.registration.first_apc_number' => 125991, 'spmjm.registration.first_apc_number_year' => '']);
+        $application = $this->awaitingApc(2027);
+
+        RegistrationWorkflow::approve($this->registrar, $application);
+
+        $this->assertSame('125991/2027', $application->license->license_no);
     }
 
     private function hold(string $code, int $year, int $years = 1, ?Facility $facility = null): NurseLicense
