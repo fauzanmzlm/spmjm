@@ -39,7 +39,11 @@
                                     </div>
                                 </dl>
                                 <p class="text-sm text-gray-700 dark:text-gray-200">
-                                    Sijil ini hanya sah di tempat amalan di atas. Pastikan nama dan gambar pada kad sama dengan pemegangnya.
+                                    @if ($isValid)
+                                        Sijil ini hanya sah di tempat amalan di atas. Pastikan nama dan gambar pada kad sama dengan pemegangnya.
+                                    @else
+                                        Sijil ini tidak sah digunakan hari ini. Untuk pertanyaan, hubungi Unit TPC, Kementerian Kesihatan Malaysia.
+                                    @endif
                                 </p>
                             @else
                                 <p class="text-sm text-gray-800 dark:text-gray-100">

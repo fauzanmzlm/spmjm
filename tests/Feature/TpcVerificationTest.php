@@ -41,6 +41,10 @@ class TpcVerificationTest extends TestCase
             ->assertSeeText([$status, 'T2468', 'Maria Santos', 'Hospital Seri Damai', '15/12/2026', '14/12/2027'])
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 
+        $isValid = $status === 'SAH / VALID';
+        $response->assertSeeText($isValid ? 'Sijil ini hanya sah di tempat amalan di atas.' : 'Sijil ini tidak sah digunakan hari ini.')
+            ->assertDontSeeText($isValid ? 'tidak sah digunakan' : 'hanya sah di tempat amalan');
+
         foreach (['SAH / VALID', 'BELUM BERMULA', 'TAMAT /', 'DIBATALKAN'] as $other) {
             if (! str_starts_with($status, $other)) {
                 $response->assertDontSeeText($other);
