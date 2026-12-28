@@ -76,6 +76,15 @@ class TpcVerificationTest extends TestCase
         $this->assertSame("https://spmjm.contoh.gov.my/sahkan-tpc/{$certificate->verification_token}", $certificate->verificationUrl());
     }
 
+    public function test_advice_is_given_in_both_languages(): void
+    {
+        $certificate = $this->certificate();
+        $this->get($certificate->verificationUrl())->assertSee('This certificate is valid only at the place of practice above.');
+
+        $certificate->update(['cancelled_on' => today()]);
+        $this->get($certificate->verificationUrl())->assertSee('This certificate is not valid for use today.');
+    }
+
     public function test_unknown_or_tpc_number_as_token_is_not_found(): void
     {
         $certificate = $this->certificate();

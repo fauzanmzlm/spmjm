@@ -90,6 +90,11 @@ readonly class QuotaPresenter
         return $this->isFacility ? [] : QuotaRatio::mismatches($this->application);
     }
 
+    public function statusColor(): string
+    {
+        return $this->application->statusColorFor($this->user);
+    }
+
     /**
      * @return array<string, string>
      */
@@ -161,9 +166,9 @@ readonly class QuotaPresenter
     }
 
     /**
-     * The form's lists as printable tables.
+     * The form's lists. Teachers have too many details for a table, so each is shown as a card of their own.
      *
-     * @return list<array{title: string, columns: list<string>, rows: list<list<string>>}>
+     * @return list<array{title: string, isCards: bool, columns: list<string>, rows: list<list<string>>, totals: list<string>}>
      */
     public function lists(): array
     {
@@ -179,12 +184,14 @@ readonly class QuotaPresenter
         ];
 
         return array_map(fn (string $list, array $columns): array => [
-            'title' => Labels::titleCase($titles[$list]),
+            'title' => Labels::titleCase($titles[$list]).($list === 'disiplin' ? '' : ' ('.count($this->application->form_data[$list] ?? []).')'),
+            'isCards' => array_key_exists($list, QuotaFormCatalog::TEACHER_LISTS),
             'columns' => array_values($columns),
             'rows' => array_map(
                 fn (array $row): array => array_map(fn (string $column): string => $this->cell($column, $row[$column] ?? null), array_keys($columns)),
                 array_values($this->application->form_data[$list] ?? []),
             ),
+            'totals' => $list === 'disiplin' ? $this->disciplineTotals() : [],
         ], array_keys($lists), $lists);
     }
 
@@ -249,6 +256,19 @@ readonly class QuotaPresenter
                 'time' => $event->created_at->format('d/m/Y H:i'),
             ])
             ->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function disciplineTotals(): array
+    {
+        $rows = $this->application->form_data['disiplin'] ?? [];
+
+        return $rows === [] ? [] : ['Jumlah', ...array_map(
+            fn (string $column): string => (string) array_sum(array_map(fn (mixed $count): int => (int) $count, array_column($rows, $column))),
+            array_keys(QuotaFormCatalog::DISCIPLINE_COLUMNS),
+        )];
     }
 
     /**

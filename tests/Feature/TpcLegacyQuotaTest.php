@@ -73,6 +73,7 @@ class TpcLegacyQuotaTest extends TestCase
             'tiada no. surat' => [['letter_no' => ' '], 'letter_no'],
             'bilangan sifar' => [['count' => 0], 'count'],
             'sudah tamat' => [['expires_on' => '2027-01-03'], 'expires_on'],
+            'tahun tersilap taip' => [['expires_on' => '2207-06-30'], 'expires_on'],
             'tiada salinan surat' => [['letter_path' => null], 'letter_path'],
             'fail di luar folder kuota lama' => [['letter_path' => 'tpc/kuota/9/surat-keputusan.pdf'], 'letter_path'],
             'fail melalui folder lain' => [['letter_path' => 'tpc/kuota-lama/../kuota/9/surat.pdf'], 'letter_path'],

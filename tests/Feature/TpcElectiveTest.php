@@ -21,6 +21,7 @@ use App\Support\Tpc\CertificatePresenter;
 use App\Support\Tpc\CertificateSlots;
 use App\Support\Tpc\CertificateSubmission;
 use App\Support\Tpc\CertificateWorkflow;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -342,6 +343,53 @@ class TpcElectiveTest extends TestCase
         TpcCertificate::factory()->for($this->college)->elective()->create();
 
         Livewire::actingAs($this->unitTpc)->test(ListTpcCertificates::class)->assertSee('Elektif');
+    }
+
+    /**
+     * The certificate fee must not be taken for a placement that is already over. The unit returns the application, and
+     * the same bill is paid once the dates are right.
+     */
+    public function test_certificate_fee_waits_for_new_dates_when_the_placement_ended(): void
+    {
+        $application = $this->elective()->create();
+        CertificateWorkflow::submit($this->applicant, $application);
+        CertificateWorkflow::confirmPayment($this->applicant, $application, 'TPC-PROSES', 'simulasi');
+        $this->recordReview($application);
+        CertificateWorkflow::complete($this->unitTpc, $application);
+        $bill = CertificateWorkflow::duePayment($application);
+
+        $this->travelTo('2027-05-01 09:00:00');
+        try {
+            CertificateWorkflow::confirmPayment($this->applicant, $application, 'TPC-SIJIL', 'simulasi');
+            $this->fail('The certificate fee was paid.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(self::PLACEMENT_OVER.' Minta Unit TPC memulangkan permohonan ini.', $exception->getMessage());
+        }
+        $this->assertFalse($bill->fresh()->isPaid());
+
+        CertificateWorkflow::returnIncomplete($this->unitTpc, $application, 'Kemas kini tarikh penempatan.');
+        $application->update([
+            'form_data' => [...$application->form_data, 'penempatan_mula' => '2027-05-10', 'penempatan_tamat' => '2027-06-30'],
+            'declaration_accepted' => true,
+        ]);
+        CertificateWorkflow::submit($this->applicant, $application);
+        CertificateWorkflow::complete($this->unitTpc, $application);
+
+        $this->assertTrue(CertificateWorkflow::duePayment($application)->is($bill));
+        CertificateWorkflow::confirmPayment($this->applicant, $application, 'TPC-SIJIL', 'simulasi');
+        $this->assertSame('menunggu_sijil', $application->status);
+    }
+
+    public function test_cancelling_an_elective_certificate_does_not_mention_quota_or_renewal(): void
+    {
+        $certificate = TpcCertificate::factory()->for($this->college)->elective()->create();
+
+        Livewire::actingAs($this->unitTpc)
+            ->test(ListTpcCertificates::class)
+            ->mountAction(TestAction::make('batalkan')->table($certificate))
+            ->assertMountedActionModalSee('kod QR pada kad akan menunjukkan')
+            ->assertMountedActionModalDontSee('Tempat kuota')
+            ->assertMountedActionModalDontSee('pembaharuan');
     }
 
     /**

@@ -54,7 +54,11 @@ class CertificateWorkflow
      *
      * @var list<string>
      */
-    private const RETURNABLE = [TpcCertificateApplication::STATUS_REVIEW, TpcCertificateApplication::STATUS_GENERATION];
+    private const RETURNABLE = [
+        TpcCertificateApplication::STATUS_REVIEW,
+        TpcCertificateApplication::STATUS_CERTIFICATE_FEE,
+        TpcCertificateApplication::STATUS_GENERATION,
+    ];
 
     /**
      * The fee an application is waiting for, by status.
@@ -129,7 +133,7 @@ class CertificateWorkflow
                 'passport_no' => $nurse?->passport_no,
                 'nationality' => $nurse?->nationality,
                 'created_by' => $user->id,
-                'form_data' => $nurse ? self::formFromRecord($nurse) : [],
+                'form_data' => $nurse ? self::prefilledForm($nurse, $facility) : [],
             ]);
 
             AuditLogger::log('create', $application, meta: ['tpc' => 'draf', 'jenis' => $type]);
@@ -258,6 +262,9 @@ class CertificateWorkflow
         abort_unless(self::isApplicant($user, $application), 403);
 
         Transition::run($application, self::statusesDue($code), function (TpcCertificateApplication $current) use ($user, $code, $channel): void {
+            $placementBlock = $code === 'TPC-SIJIL' ? CertificateEligibility::placementBlock($current) : null;
+            self::assertEligible($placementBlock ? "{$placementBlock} Minta Unit TPC memulangkan permohonan ini." : null);
+
             $payment = $current->payments()->where('code', $code)->sole();
             PaymentLedger::settle($payment, $user, $channel);
 
@@ -619,6 +626,20 @@ class CertificateWorkflow
         if ($blockReason !== null) {
             throw ValidationException::withMessages(['kelayakan' => $blockReason]);
         }
+    }
+
+    /**
+     * What the facility need not type again. Contact details that a later facility gave are theirs, so they are left out.
+     *
+     * @return array<string, mixed>
+     */
+    private static function prefilledForm(TpcNurse $nurse, Facility $facility): array
+    {
+        $isLastFacility = $nurse->certificates()->latest('id')->value('facility_id') === $facility->id;
+
+        return $isLastFacility
+            ? self::formFromRecord($nurse)
+            : Arr::only(self::formFromRecord($nurse), CertificateFormCatalog::IDENTITY_FIELDS);
     }
 
     /**

@@ -15,6 +15,8 @@ class QuotaSubmission
 {
     public const MAX_COUNT = 9999;
 
+    public const EXPIRY_TOO_FAR = 'Semak semula tahun. Kuota diluluskan untuk 3 tahun sahaja.';
+
     /**
      * @throws ValidationException listing every missing or invalid field, keyed as on the application
      */
@@ -39,7 +41,7 @@ class QuotaSubmission
                 ...($usesLegacyQuota ? [
                     'legacy_letter_no' => ['required'],
                     'legacy_count' => ['required', 'integer', 'between:1,'.self::MAX_COUNT],
-                    'legacy_expires_on' => ['required', 'date'],
+                    'legacy_expires_on' => ['required', 'date', 'before_or_equal:'.self::latestDeclaredExpiry()],
                 ] : []),
                 'declaration_name' => ['required'],
                 'declaration_position' => ['required'],
@@ -54,10 +56,20 @@ class QuotaSubmission
                 'min' => 'Nilai minimum ialah :min.',
                 'date' => 'Tarikh tidak sah.',
                 'in' => 'Pilihan tidak sah.',
+                'legacy_expires_on.before_or_equal' => self::EXPIRY_TOO_FAR,
                 'attachments.*.required' => 'Muat naik lampiran ini.',
                 'form_data.senarai_asing.required' => 'Senaraikan jururawat asing sedia ada.',
             ],
         )->validate();
+    }
+
+    /**
+     * The last believable end of a quota from before this system: its three years, with room for an early renewal. It
+     * catches a mistyped year.
+     */
+    public static function latestDeclaredExpiry(): string
+    {
+        return today()->addYears(4)->toDateString();
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\DashboardSistem;
 use App\Filament\Resources\TpcCertificateApplications\TpcCertificateApplicationResource;
 use App\Filament\Resources\TpcCertificates\Pages\ListTpcCertificates;
 use App\Filament\Resources\TpcCertificates\TpcCertificateResource;
@@ -10,6 +11,7 @@ use App\Models\TpcCertificate;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
 use App\Models\TpcQuota;
+use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use App\Support\SpmjmMenu;
 use Filament\Actions\Testing\TestAction;
@@ -242,6 +244,50 @@ class TpcCertificateRegisterTest extends TestCase
         $openTab->callMountedAction();
 
         $this->assertSame(['2027-01-10', 'Kali pertama.'], [$certificate->fresh()->cancelled_on->toDateString(), $certificate->fresh()->cancelled_reason]);
+    }
+
+    public function test_name_under_the_number_is_escaped(): void
+    {
+        $this->certificate('2026-06-01', ['name' => '<b>Maria</b>', 'tpc_no' => 'T2468']);
+
+        $this->list($this->unitTpc)->assertSee('T2468')->assertDontSee('<b>Maria</b>', false);
+    }
+
+    public function test_card_opens_straight_from_the_list_for_those_who_may_see_it(): void
+    {
+        $application = TpcCertificateApplication::factory()->for($this->hospital)->withStatus('selesai')->create();
+        $certificate = TpcCertificate::factory()->for($this->hospital)->create(['tpc_certificate_application_id' => $application->id]);
+        $card = TestAction::make('kad')->table($certificate);
+
+        $this->list($this->applicant)->assertActionVisible($card)->assertActionHasUrl($card, route('tpc.certificate.card', $application));
+        $this->list($this->unitTpc)->assertActionVisible($card);
+        $this->list(User::factory()->create(['role' => 'auditor']))->assertActionHidden($card);
+
+        $certificate->update(['cancelled_on' => '2027-01-10', 'cancelled_reason' => 'Tamat perkhidmatan.']);
+        $this->list($this->applicant)->assertActionHidden($card);
+    }
+
+    public function test_dashboard_tells_each_role_what_is_waiting_for_them(): void
+    {
+        TpcCertificateApplication::factory()->for($this->hospital)->withStatus('menunggu_semakan')->count(2)->create();
+        TpcQuotaApplication::factory()->for($this->hospital)->renewal()->ready()->awaitingDecision()->create();
+        $registrar = User::factory()->registrar()->create();
+
+        $this->assertSame(['Pendaftaran Baharu TPC' => 2], $this->pendingOnDashboard($this->unitTpc));
+        $this->assertSame(['Pembaharuan Kuota JTWA' => 1], $this->pendingOnDashboard($registrar));
+        $this->assertSame([], $this->pendingOnDashboard($this->applicant));
+
+        $this->actingAs($this->unitTpc)->get('/admin')->assertOk()->assertSee('Perlu Tindakan Anda');
+        $this->actingAs($this->applicant)->get('/admin')->assertOk()->assertSee('Tiada permohonan menunggu tindakan anda.');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/admin')->assertOk()->assertDontSee('Perlu Tindakan Anda');
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function pendingOnDashboard(User $user): array
+    {
+        return array_column(Livewire::actingAs($user)->test(DashboardSistem::class)->instance()->getPendingTasks(), 'count', 'label');
     }
 
     /**

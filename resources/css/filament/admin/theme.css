@@ -69,6 +69,18 @@
     }
 }
 
+.fi-tpc-disciplines > table {
+    table-layout: fixed;
+}
+
+.fi-tpc-disciplines > table > thead > tr > th {
+    @apply px-1.5 text-xs;
+}
+
+.fi-tpc-disciplines > table > tbody > tr > td {
+    @apply @xl:px-1.5;
+}
+
 .fi-topbar .fi-logo,
 .fi-topbar-start > a:has(.fi-logo) {
     @apply hidden;

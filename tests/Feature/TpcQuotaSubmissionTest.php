@@ -7,6 +7,7 @@ use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use App\Support\Tpc\QuotaEligibility;
+use App\Support\Tpc\QuotaSubmission;
 use App\Support\Tpc\QuotaWorkflow;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -405,6 +406,20 @@ class TpcQuotaSubmissionTest extends TestCase
         $returned = TpcQuotaApplication::factory()->for($this->hospital)->ready()->incomplete()->create();
         $this->assertNotEmpty($this->validationErrors(fn () => QuotaWorkflow::deleteDraft($this->user, $returned)));
         $this->assertModelExists($returned);
+    }
+
+    public function test_declared_quota_cannot_run_for_centuries(): void
+    {
+        $application = TpcQuotaApplication::factory()->addition()->ready()->create([
+            'legacy_letter_no' => 'KKM/LAMA/12', 'legacy_count' => 40, 'legacy_expires_on' => '2207-06-30', 'base_quota_count' => 40,
+        ]);
+
+        try {
+            QuotaSubmission::validate($application);
+            $this->fail('The application was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertSame(['Semak semula tahun. Kuota diluluskan untuk 3 tahun sahaja.'], $exception->errors()['legacy_expires_on'] ?? []);
+        }
     }
 
     private function readyDraft(): TpcQuotaApplication

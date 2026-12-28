@@ -227,6 +227,46 @@ class TpcCertificateEligibilityTest extends TestCase
         $this->assertSubmits(null, $second);
     }
 
+    public function test_nurse_is_listed_from_the_very_day_the_renewal_opens(): void
+    {
+        $this->travelTo('2027-02-28 09:00:00');
+        $nurse = TpcNurse::factory()->create();
+        $this->certify($nurse, $this->hospital, '2026-07-01');
+
+        $this->assertNull(CertificateEligibility::renewalBlock($this->hospital, $nurse));
+        $this->assertSame([$nurse->id], CertificateEligibility::renewableNurses($this->hospital)->pluck('id')->all());
+    }
+
+    /**
+     * Otherwise it would only come out at the registrar's approval, after both fees were paid.
+     */
+    public function test_new_passport_of_a_renewal_may_not_belong_to_a_running_application(): void
+    {
+        $nurse = TpcNurse::factory()->create();
+        $this->certify($nurse, $this->hospital, '2026-03-01');
+        TpcCertificateApplication::factory()->for($this->otherHospital)->withStatus('menunggu_semakan')->create(['passport_no' => 'P7654321Z']);
+
+        $renewal = TpcCertificateApplication::factory()->for($this->hospital)->renewal($nurse)->ready(['pasport' => 'P7654321Z'])->create();
+
+        $this->assertSubmits(self::HELD_ELSEWHERE, $renewal);
+    }
+
+    public function test_former_facility_does_not_see_contact_details_given_to_a_later_one(): void
+    {
+        $nurse = TpcNurse::factory()->create(['mailing_address' => 'Jalan Lain 9', 'phone' => '019-9999999', 'email' => 'lain@contoh.test']);
+        $this->certify($nurse, $this->hospital, '2024-06-01');
+
+        $own = CertificateWorkflow::start($this->applicant, 'RT', $nurse);
+        $this->assertSame('Jalan Lain 9', $own->form_data['alamat_surat']);
+        $own->delete();
+
+        $this->certify($nurse, $this->otherHospital, '2025-12-01');
+        $renewal = CertificateWorkflow::start($this->applicant, 'RT', $nurse);
+
+        $this->assertSame([null, null, null], [$renewal->form_data['alamat_surat'] ?? null, $renewal->form_data['telefon'] ?? null, $renewal->form_data['emel'] ?? null]);
+        $this->assertSame($nurse->name, $renewal->form_data['nama']);
+    }
+
     /**
      * @param  array<string, mixed>  $formData
      */

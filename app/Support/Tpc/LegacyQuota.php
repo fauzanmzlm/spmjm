@@ -176,7 +176,7 @@ class LegacyQuota
             'facility_id' => ['required', 'integer'],
             'letter_no' => ['required', 'string', 'max:255'],
             'count' => ['required', 'integer', 'min:1', 'max:'.QuotaSubmission::MAX_COUNT],
-            'expires_on' => ['required', 'date', 'after_or_equal:today'],
+            'expires_on' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.QuotaSubmission::latestDeclaredExpiry()],
             'letter_path' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail): void {
                 if (dirname((string) $value) !== self::DIRECTORY) {
                     $fail('Muat naik semula salinan surat.');
@@ -188,6 +188,7 @@ class LegacyQuota
             'min' => 'Nilai minimum ialah :min.',
             'max' => 'Nilai terlalu besar atau terlalu panjang.',
             'date' => 'Tarikh tidak sah.',
+            'before_or_equal' => QuotaSubmission::EXPIRY_TOO_FAR,
             'after_or_equal' => 'Kuota ini telah tamat. Fasiliti perlu memohon Pembaharuan Kuota.',
         ])->validate();
     }

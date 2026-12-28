@@ -73,7 +73,7 @@ class TpcCertificateViewTest extends TestCase
             'menunggu bayaran RM50' => ['menunggu_bayaran_proses', [...$nobody, 'fasiliti' => ['ubahBorang', 'padam', 'bayar'], 'unit_tpc' => ['tutup']]],
             'menunggu semakan' => ['menunggu_semakan', [...$nobody, 'unit_tpc' => ['rekodSemakan', 'pulangkan', 'lengkap', 'tutup']]],
             'tidak lengkap' => ['tidak_lengkap', [...$nobody, 'fasiliti' => ['kemaskiniBorang'], 'unit_tpc' => ['tutup']]],
-            'menunggu bayaran RM70' => ['menunggu_bayaran_sijil', [...$nobody, 'fasiliti' => ['bayar'], 'unit_tpc' => ['tutup']]],
+            'menunggu bayaran RM70' => ['menunggu_bayaran_sijil', [...$nobody, 'fasiliti' => ['bayar'], 'unit_tpc' => ['pulangkan', 'tutup']]],
             'menunggu sijil dijana' => ['menunggu_sijil', [
                 ...$nobody,
                 'unit_tpc' => [...$documents, 'pulangkan', 'janaSijil', 'tutup'],
@@ -437,6 +437,29 @@ class TpcCertificateViewTest extends TestCase
         $this->actingAs($this->users['unit_tpc'])->get($url)->assertNotFound();
         $this->actingAs(User::factory()->create(['role' => 'hr']))->get($url)->assertNotFound();
         $this->actingAs($this->users['fasiliti'])->get($url)->assertOk();
+    }
+
+    public function test_certificate_cancelled_before_printing_has_no_step_left(): void
+    {
+        $application = $this->applicationIn('selesai');
+        CertificateRegister::cancel($this->users['unit_tpc'], $application->certificate, '2027-01-04', 'Tamat perkhidmatan.');
+
+        $html = $this->open('fasiliti', $application->fresh())->html();
+
+        $this->assertSame([], $this->findAll('/data-step="(\d\d)"\s+aria-current="step"/', $html));
+        $this->assertSame(7, substr_count($html, ' selesai</span>'));
+    }
+
+    /**
+     * Anyone who knows a passport number could otherwise look up a nurse of another facility.
+     */
+    public function test_facility_does_not_learn_the_number_of_a_nurse_it_never_certified(): void
+    {
+        TpcNurse::factory()->create(['passport_no' => 'P1234567A', 'nationality' => 'Filipina', 'tpc_no' => 'T7001']);
+        $application = $this->applicationIn('menunggu_semakan', attributes: ['passport_no' => 'P1234567A']);
+
+        $this->open('fasiliti', $application)->assertDontSee('T7001');
+        $this->open('unit_tpc', $application)->assertSee('T7001');
     }
 
     /**

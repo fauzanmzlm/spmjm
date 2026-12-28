@@ -12,6 +12,7 @@ use App\Support\Tpc\QuotaRatio;
 use App\Support\Tpc\QuotaWorkflow;
 use App\Support\Tpc\ReasonField;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Tabs;
@@ -63,6 +64,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             View::make('filament.tpc.quota-application')->viewData(['presenter' => $presenter]),
             Tabs::make()
                 ->contained(false)
+                ->scrollable(false)
                 ->persistTabInQueryString('tab')
                 ->tabs([
                     Tab::make('Maklumat borang')->id('borang')->icon(Heroicon::OutlinedDocumentText)
@@ -110,6 +112,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->label('Tidak lengkap')
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->color('warning')
+            ->outlined()
             ->visible(fn (): bool => QuotaWorkflow::canReturnIncomplete(auth()->user(), $this->record))
             ->modalHeading('Pulangkan permohonan kepada fasiliti?')
             ->modalSubmitActionLabel('Pulangkan')
@@ -175,6 +178,7 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->label('Tidak lulus')
             ->icon(Heroicon::OutlinedXCircle)
             ->color('danger')
+            ->outlined()
             ->visible(fn (): bool => QuotaWorkflow::canReject(auth()->user(), $this->record))
             ->modalHeading('Tolak permohonan ini?')
             ->modalDescription('Fasiliti boleh memohon semula selepas menerima surat keputusan.')
@@ -197,8 +201,11 @@ class ViewTpcQuotaApplication extends ViewRecord
             ->modalHeading(fn (): string => "Luluskan {$this->record->approved_count} orang untuk {$this->record->facility->name}?")
             ->modalDescription(fn (): string => $this->ratioNote())
             ->modalSubmitActionLabel('Lulus')
-            ->action(fn () => $this->change(
-                fn () => QuotaWorkflow::approve(auth()->user(), $this->record),
+            // The number in the heading, kept from the moment it was opened.
+            ->fillForm(fn (): array => ['read_count' => $this->record->approved_count])
+            ->schema([Hidden::make('read_count')])
+            ->action(fn (array $data) => $this->change(
+                fn () => QuotaWorkflow::approve(auth()->user(), $this->record, (int) $data['read_count']),
                 'Permohonan diluluskan',
             ));
     }
