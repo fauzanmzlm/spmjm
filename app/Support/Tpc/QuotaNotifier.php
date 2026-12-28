@@ -3,6 +3,7 @@
 namespace App\Support\Tpc;
 
 use App\Filament\Resources\TpcQuotaApplications\TpcQuotaApplicationResource;
+use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -47,6 +48,26 @@ class QuotaNotifier
         self::toFacility($application, self::notification('Surat keputusan kuota diterima')->success());
     }
 
+    /**
+     * Remind the facility to renew. False when it has no active account to remind, so the reminder can be sent later.
+     */
+    public static function expiring(TpcQuota $quota): bool
+    {
+        $recipients = self::facilityUsers($quota->facility_id)->where('is_active', true)->get();
+
+        if ($recipients->isEmpty()) {
+            return false;
+        }
+
+        self::notification('Kuota JTWA akan tamat')
+            ->body("Kuota {$quota->count} orang tamat pada {$quota->expires_on->format('d/m/Y')}. Mohon pembaharuan sebelum tarikh itu.")
+            ->warning()
+            ->actions([self::link('Mohon pembaharuan', TpcQuotaApplicationResource::getUrl('index', ['jenis' => 'RK'], isAbsolute: false, panel: 'admin'))])
+            ->sendToDatabase($recipients);
+
+        return true;
+    }
+
     private static function notification(string $title): Notification
     {
         return Notification::make()->title($title);
@@ -59,12 +80,20 @@ class QuotaNotifier
 
     private static function toFacility(TpcQuotaApplication $application, Notification $notification, ?string $detail = null): void
     {
-        self::send(
-            User::query()->where('role', 'fasiliti')->where('facility_id', $application->facility_id),
-            $application,
-            $notification,
-            $detail,
-        );
+        self::send(self::facilityUsers($application->facility_id), $application, $notification, $detail);
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private static function facilityUsers(int $facilityId): Builder
+    {
+        return User::query()->where('role', 'fasiliti')->where('facility_id', $facilityId);
+    }
+
+    private static function link(string $label, string $url): Action
+    {
+        return Action::make('lihat')->label($label)->url($url)->markAsRead();
     }
 
     /**
@@ -76,12 +105,7 @@ class QuotaNotifier
 
         $notification
             ->body(filled($detail) ? "{$subject}: {$detail}" : $subject)
-            ->actions([
-                Action::make('lihat')
-                    ->label('Lihat permohonan')
-                    ->url(TpcQuotaApplicationResource::getUrl('view', ['record' => $application], isAbsolute: false, panel: 'admin'))
-                    ->markAsRead(),
-            ])
+            ->actions([self::link('Lihat permohonan', TpcQuotaApplicationResource::getUrl('view', ['record' => $application], isAbsolute: false, panel: 'admin'))])
             ->sendToDatabase($recipients->where('is_active', true)->get());
     }
 }

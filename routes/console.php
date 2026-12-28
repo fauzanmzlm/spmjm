@@ -19,3 +19,8 @@ Schedule::command('cpd:sync-mycpd')
     ->daily()
     ->withoutOverlapping()
     ->onOneServer();
+
+Schedule::command('tpc:notify-quota-expiry')
+    ->daily()
+    ->withoutOverlapping()
+    ->onOneServer();
