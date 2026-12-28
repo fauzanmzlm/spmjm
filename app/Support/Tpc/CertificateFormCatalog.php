@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Support\Tpc;
+
+use App\Models\TpcCertificateApplication;
+
+/**
+ * Fields and attachments of the certificate forms: GLO-3 for a new certificate (NT) and GLO-5 for a renewal (RT).
+ */
+class CertificateFormCatalog
+{
+    /**
+     * @var array<string, string>
+     */
+    public const FIELDS = [
+        'nama' => 'Nama penuh seperti dalam pasport',
+        'pasport' => 'No. pasport',
+        'warganegara' => 'Warganegara',
+        'jantina' => 'Jantina',
+        'tarikh_lahir' => 'Tarikh lahir',
+        'tempat_lahir' => 'Tempat lahir',
+        'taraf_perkahwinan' => 'Taraf perkahwinan',
+        'nama_sebelum_kahwin' => 'Nama sebelum kahwin (jika berkaitan)',
+        'alamat_tetap' => 'Alamat tetap',
+        'alamat_surat' => 'Alamat surat-menyurat',
+        'telefon' => 'Telefon',
+        'emel' => 'E-mel',
+        'kelayakan' => 'Kelayakan kejururawatan',
+        'institusi_latihan' => 'Institusi latihan',
+        'alamat_institusi' => 'Alamat institusi latihan',
+        'latihan_mula' => 'Tarikh mula latihan',
+        'latihan_tamat' => 'Tarikh tamat latihan',
+        'pos_basik' => 'Kursus pos basik (jika ada)',
+        'pengalaman_tahun' => 'Pengalaman klinikal (tahun)',
+        'lembaga_asal' => 'Lembaga kejururawatan di negara asal',
+        'no_daftar_asal' => 'No. pendaftaran di negara asal',
+        'tarikh_daftar_asal' => 'Tarikh pendaftaran di negara asal',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    public const OPTIONAL_FIELDS = ['nama_sebelum_kahwin', 'pos_basik'];
+
+    /**
+     * What GLO-5 asks for again when a certificate is renewed.
+     *
+     * @var list<string>
+     */
+    private const RENEWAL_FIELDS = ['nama', 'pasport', 'warganegara', 'jantina', 'tarikh_lahir', 'alamat_surat', 'telefon', 'emel'];
+
+    /**
+     * Who the nurse is. A renewal takes these from the record, where nobody but the ministry's process may change them.
+     *
+     * @var list<string>
+     */
+    public const IDENTITY_FIELDS = ['nama', 'warganegara', 'jantina', 'tarikh_lahir'];
+
+    /**
+     * @var list<string>
+     */
+    public const DATE_FIELDS = ['tarikh_lahir', 'latihan_mula', 'latihan_tamat', 'tarikh_daftar_asal'];
+
+    /**
+     * @var array<string, string>
+     */
+    public const GENDERS = ['Perempuan' => 'Perempuan', 'Lelaki' => 'Lelaki'];
+
+    /**
+     * @var array<string, string>
+     */
+    public const QUALIFICATIONS = ['am' => 'Jururawat am', 'mental' => 'Jururawat mental'];
+
+    /**
+     * @var array<string, string>
+     */
+    public const ATTACHMENTS = [
+        'gambar' => 'Gambar berwarna ukuran pasport',
+        'pasport' => 'Pasport (muka hadapan)',
+        'sijil_lahir' => 'Sijil lahir',
+        'cv' => 'CV',
+        'sijil_pendidikan' => 'Sijil pendidikan am',
+        'sijil_latihan' => 'Sijil latihan kejururawatan',
+        'transkrip' => 'Transkrip latihan',
+        'sijil_pendaftaran' => 'Sijil pendaftaran di negara asal',
+        'lesen_amalan' => 'Lesen amalan semasa di negara asal',
+        'testimoni' => 'Testimoni majikan terkini',
+        'sijil_mengajar' => 'Sijil mengajar',
+        'kursus_tambahan' => 'Sijil kursus tambahan (jika ada)',
+        'sijil_nikah' => 'Sijil nikah (jika ada)',
+        'surat_tawaran' => 'Surat tawaran atau kontrak lanjutan',
+        'visa' => 'Visa Keluar-Masuk terkini',
+        'laporan_prestasi' => 'Laporan penilaian prestasi',
+        'kad_lama' => 'Salinan kad TPC lama',
+    ];
+
+    /**
+     * Sent to the board by the nurse's home board or college, so the TPC unit uploads them, not the facility.
+     *
+     * @var array<string, string>
+     */
+    public const REVIEW_ATTACHMENTS = [
+        'vor' => 'Verification of Registration (VOR)',
+        'vot' => 'Verification of Training (VOT)',
+        'good_standing' => 'Surat Good Standing',
+    ];
+
+    /**
+     * @return list<string>
+     */
+    public static function fieldsFor(string $type): array
+    {
+        return $type === 'RT' ? self::RENEWAL_FIELDS : array_keys(self::FIELDS);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function requiredAttachments(TpcCertificateApplication $application): array
+    {
+        if ($application->type === 'RT') {
+            return [
+                'gambar', 'pasport', 'surat_tawaran', 'visa', 'laporan_prestasi',
+                ...($application->usesLegacyCertificate() ? ['kad_lama'] : []),
+            ];
+        }
+
+        return [
+            'gambar', 'pasport', 'sijil_lahir', 'cv', 'sijil_pendidikan', 'sijil_latihan', 'transkrip', 'sijil_pendaftaran', 'lesen_amalan', 'testimoni',
+            ...($application->quota_form === 'GLO-2' ? ['sijil_mengajar'] : []),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function optionalAttachments(TpcCertificateApplication $application): array
+    {
+        return $application->type === 'RT' ? [] : ['kursus_tambahan', 'sijil_nikah'];
+    }
+}

@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Support\Tpc;
+
+use App\Models\TpcCertificateApplication;
+use Closure;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * What a certificate application must contain before it can be submitted. Drafts may be saved without any of it.
+ */
+class CertificateSubmission
+{
+    public const MAX_EXPERIENCE_YEARS = 60;
+
+    /**
+     * @throws ValidationException listing every missing or invalid field, keyed as on the application
+     */
+    public static function validate(TpcCertificateApplication $application): void
+    {
+        Validator::make(
+            [
+                ...$application->only(['legacy_tpc_no', 'declaration_name', 'declaration_position', 'declaration_accepted']),
+                'legacy_expires_on' => $application->legacy_expires_on?->toDateString(),
+                'legacy_first_certified_on' => $application->legacy_first_certified_on?->toDateString(),
+                'form_data' => $application->form_data ?? [],
+                'attachments' => $application->attachments ?? [],
+            ],
+            [
+                ...self::fieldRules($application),
+                ...self::attachmentRules($application),
+                ...($application->usesLegacyCertificate() ? [
+                    'legacy_tpc_no' => ['required', 'regex:/^T\d{4,}$/'],
+                    'legacy_expires_on' => ['required', 'date'],
+                    'legacy_first_certified_on' => ['required', 'date', 'before:legacy_expires_on'],
+                ] : []),
+                'declaration_name' => ['required'],
+                'declaration_position' => ['required'],
+                'declaration_accepted' => ['accepted'],
+            ],
+            [
+                'required' => 'Medan ini wajib diisi.',
+                'accepted' => 'Tandakan pengakuan ini.',
+                'integer' => 'Isi nombor bulat.',
+                'between' => 'Nilai mesti antara :min hingga :max.',
+                'date' => 'Tarikh tidak sah.',
+                'before' => 'Tarikh ini mesti sebelum tarikh tamat sijil.',
+                'before_or_equal' => 'Tarikh tidak boleh pada masa hadapan.',
+                'after_or_equal' => 'Tarikh tamat mesti selepas tarikh mula.',
+                'email' => 'E-mel tidak sah.',
+                'in' => 'Pilihan tidak sah.',
+                'form_data.tarikh_lahir.before' => 'Tarikh lahir tidak sah.',
+                'legacy_tpc_no.regex' => 'No. TPC bermula dengan T dan sekurang-kurangnya 4 digit, contohnya T1234.',
+                'attachments.*.required' => 'Muat naik lampiran ini.',
+            ],
+        )->validate();
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    private static function fieldRules(TpcCertificateApplication $application): array
+    {
+        $rules = [
+            'jantina' => [Rule::in(array_keys(CertificateFormCatalog::GENDERS))],
+            'tarikh_lahir' => ['date', 'before:today'],
+            'emel' => ['email'],
+            'kelayakan' => [Rule::in(array_keys(CertificateFormCatalog::QUALIFICATIONS))],
+            'latihan_mula' => ['date', 'before_or_equal:today'],
+            'latihan_tamat' => ['date', 'after_or_equal:form_data.latihan_mula'],
+            'pengalaman_tahun' => ['integer', 'between:0,'.self::MAX_EXPERIENCE_YEARS],
+            'tarikh_daftar_asal' => ['date', 'before_or_equal:today'],
+        ];
+
+        $fieldRules = [];
+
+        foreach (CertificateFormCatalog::fieldsFor($application->type) as $field) {
+            $isOptional = in_array($field, CertificateFormCatalog::OPTIONAL_FIELDS, true);
+            $fieldRules["form_data.{$field}"] = [$isOptional ? 'nullable' : 'required', ...($rules[$field] ?? [])];
+        }
+
+        return $fieldRules;
+    }
+
+    /**
+     * @return array<string, list<mixed>>
+     */
+    private static function attachmentRules(TpcCertificateApplication $application): array
+    {
+        $kinds = CertificateFormCatalog::requiredAttachments($application);
+        $rules = array_combine(
+            array_map(fn (string $kind): string => "attachments.{$kind}", $kinds),
+            array_fill(0, count($kinds), ['required', 'array']),
+        );
+
+        $rules['attachments.gambar'][] = function (string $attribute, mixed $paths, Closure $fail): void {
+            if (count($paths) !== 1 || ! self::isImage((string) head($paths))) {
+                $fail('Gambar mesti satu fail JPG atau PNG yang boleh dibuka.');
+            }
+        };
+
+        return $rules;
+    }
+
+    /**
+     * The photo is printed on the card, so what counts is whether the file can be read as a picture, not its name.
+     */
+    private static function isImage(string $path): bool
+    {
+        $content = Storage::disk('local')->get($path);
+        $size = filled($content) ? @getimagesizefromstring($content) : false;
+
+        return $size !== false && in_array($size['mime'], ['image/jpeg', 'image/png'], true);
+    }
+}

@@ -5,7 +5,10 @@ namespace Database\Factories;
 use App\Models\Facility;
 use App\Models\TpcCertificateApplication;
 use App\Models\TpcNurse;
+use App\Support\Tpc\CertificateFormCatalog;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * An NT draft of a private hospital for a nurse who has never held a TPC.
@@ -49,6 +52,63 @@ class TpcCertificateApplicationFactory extends Factory
         ]);
     }
 
+    /**
+     * Every field and attachment filled in, with a real photo on the private disk because the card prints it. Tests
+     * that use this state must fake that disk.
+     *
+     * @param  array<string, mixed>  $formData
+     */
+    public function ready(array $formData = []): static
+    {
+        return $this
+            ->state(fn (): array => [
+                'declaration_name' => 'Aminah binti Yusof',
+                'declaration_position' => 'Ketua Sumber Manusia',
+                'declaration_accepted' => true,
+            ])
+            ->afterCreating(function (TpcCertificateApplication $application) use ($formData): void {
+                $form = array_intersect_key([
+                    ...self::completeForm(),
+                    'nama' => $application->nurse_name,
+                    'pasport' => $application->passport_no,
+                    'warganegara' => $application->nationality,
+                    ...$formData,
+                ], array_flip(CertificateFormCatalog::fieldsFor($application->type)));
+
+                $paths = [];
+                $names = [];
+
+                foreach (CertificateFormCatalog::requiredAttachments($application) as $kind) {
+                    $file = $kind === 'gambar' ? 'gambar.png' : "{$kind}.pdf";
+                    $path = "{$application->storageDirectory()}/{$file}";
+                    $paths[$kind] = [$path];
+                    $names[$kind] = [$path => "Fail {$file}"];
+                }
+
+                Storage::disk('local')->put($paths['gambar'][0], UploadedFile::fake()->image('gambar.png', 35, 45)->getContent());
+
+                $application->update([
+                    'form_data' => $form,
+                    'nurse_name' => $form['nama'],
+                    'passport_no' => TpcNurse::passport((string) $form['pasport']),
+                    'nationality' => $form['warganegara'],
+                    'attachments' => $paths,
+                    'attachment_names' => $names,
+                ]);
+            });
+    }
+
+    /**
+     * An application of an IPTA/IPTS. Call it before ready().
+     */
+    public function college(?Facility $facility = null): static
+    {
+        return $this->state(fn (): array => [
+            'quota_form' => 'GLO-2',
+            'facility_id' => $facility ?? Facility::factory()->college(),
+        ]);
+    }
+
     public function withStatus(string $status): static
     {
         return $this->state(fn (array $attributes): array => [
@@ -58,5 +118,33 @@ class TpcCertificateApplicationFactory extends Factory
                 'submitted_at' => now(),
             ]),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function completeForm(): array
+    {
+        return [
+            'jantina' => 'Perempuan',
+            'tarikh_lahir' => '1992-03-10',
+            'tempat_lahir' => 'Cebu',
+            'taraf_perkahwinan' => 'Bujang',
+            'nama_sebelum_kahwin' => null,
+            'alamat_tetap' => '12 Mabini Street, Cebu City',
+            'alamat_surat' => 'Asrama Jururawat, Jalan Damai 1, 50450 Kuala Lumpur',
+            'telefon' => '012-3000000',
+            'emel' => 'maria.santos@contoh.test',
+            'kelayakan' => 'am',
+            'institusi_latihan' => 'Cebu College of Nursing',
+            'alamat_institusi' => 'Osmena Boulevard, Cebu City',
+            'latihan_mula' => '2010-06-01',
+            'latihan_tamat' => '2014-04-30',
+            'pos_basik' => 'Perawatan Rapi',
+            'pengalaman_tahun' => 8,
+            'lembaga_asal' => 'Professional Regulation Commission',
+            'no_daftar_asal' => 'RN-0812345',
+            'tarikh_daftar_asal' => '2014-09-15',
+        ];
     }
 }

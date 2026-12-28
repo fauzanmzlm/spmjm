@@ -26,6 +26,7 @@ readonly class CertificateSlots
             ->whereBelongsTo($facility)
             ->with('nurse:id,passport_no,nationality')
             ->get(['id', 'tpc_nurse_id'])
+            ->toBase()
             ->map(fn (TpcCertificate $certificate): string => self::person($certificate->nurse));
 
         $applicants = TpcCertificateApplication::query()
@@ -34,6 +35,7 @@ readonly class CertificateSlots
             ->when($except, fn ($query) => $query->whereKeyNot($except->getKey()))
             ->with('nurse:id,passport_no,nationality')
             ->get(['id', 'tpc_nurse_id', 'passport_no', 'nationality'])
+            ->toBase()
             ->map(fn (TpcCertificateApplication $application): string => self::person($application->nurse ?? $application));
 
         return new self(
