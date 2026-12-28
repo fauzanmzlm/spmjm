@@ -52,6 +52,7 @@ abstract class ApplicationKind
     {
         return match ($code) {
             'NA' => new ApcKind,
+            'NR' => new RonKind,
             default => throw new InvalidArgumentException("Unknown application kind [{$code}]."),
         };
     }
