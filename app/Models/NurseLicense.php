@@ -62,6 +62,14 @@ class NurseLicense extends Model
         return $this->belongsTo(Facility::class);
     }
 
+    /**
+     * The application this licence was issued for. Licences recorded by HR have none.
+     */
+    public function application(): BelongsTo
+    {
+        return $this->belongsTo(RegistrationApplication::class, 'registration_application_id');
+    }
+
     public function apcType(): BelongsTo
     {
         return $this->belongsTo(ApcType::class);

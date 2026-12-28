@@ -3,7 +3,9 @@
 namespace Database\Factories;
 
 use App\Models\Facility;
+use App\Models\Nurse;
 use App\Models\User;
+use App\Models\Ward;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -72,5 +74,35 @@ class UserFactory extends Factory
     public function registrar(): static
     {
         return $this->state(fn (): array => ['role' => 'pendaftar']);
+    }
+
+    public function unitApc(): static
+    {
+        return $this->state(fn (): array => ['role' => 'unit_apc']);
+    }
+
+    /**
+     * The nurse's own account.
+     */
+    public function nurseUser(Nurse $nurse): static
+    {
+        return $this->state(fn (): array => ['role' => 'nurse', 'nurse_id' => $nurse->id]);
+    }
+
+    public function matron(Ward $ward): static
+    {
+        return $this->state(fn (): array => ['role' => 'matron', 'ward_id' => $ward->id]);
+    }
+
+    /**
+     * HR of one facility, or of the whole ministry when none is given.
+     */
+    public function hr(?Facility $facility = null): static
+    {
+        return $this->state(fn (): array => [
+            'role' => 'hr',
+            'facility_id' => $facility?->id,
+            'state_id' => $facility?->state_id,
+        ]);
     }
 }

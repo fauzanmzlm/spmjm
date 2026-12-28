@@ -17,6 +17,7 @@ class Labels
         'admin' => 'Admin',
         'fasiliti' => 'Fasiliti',
         'unit_tpc' => 'Unit TPC',
+        'unit_apc' => 'Unit APC',
         'pendaftar' => 'Pendaftar/Setiausaha',
     ];
 

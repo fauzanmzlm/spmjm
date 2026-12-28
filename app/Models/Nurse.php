@@ -140,6 +140,11 @@ class Nurse extends Model
             ->whereHas('licenseType', fn (Builder $query): Builder => $query->where('code', 'APC'));
     }
 
+    public function registrationApplications(): HasMany
+    {
+        return $this->hasMany(RegistrationApplication::class);
+    }
+
     public function professionalQualifications(): HasMany
     {
         return $this->hasMany(NurseProfessionalQualification::class);

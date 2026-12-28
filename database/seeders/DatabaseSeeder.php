@@ -61,6 +61,7 @@ class DatabaseSeeder extends Seeder
             'admin' => $permissions,
             'fasiliti' => [],
             'unit_tpc' => [],
+            'unit_apc' => [],
             'pendaftar' => [],
         ];
 

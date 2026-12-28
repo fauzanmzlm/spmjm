@@ -98,6 +98,14 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * Accounts that work on applications only, never on nurse records.
+     */
+    public function handlesApplications(): bool
+    {
+        return $this->isTpcRole() || $this->isRole('unit_apc');
+    }
+
+    /**
      * Change what the account may do, in both places that keep its role.
      */
     public function assumeRole(string $role): void
