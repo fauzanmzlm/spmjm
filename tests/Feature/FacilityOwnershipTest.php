@@ -168,6 +168,7 @@ class FacilityOwnershipTest extends TestCase
             'perjawatan' => (new EstablishmentStatistics($this->admin))->summary(),
             'ahk2' => (new EstablishmentStatistics($this->admin))->ahk2(),
             'gainlost' => (new WorkforceMovementStatistics($this->admin, $month))->gainLost(),
+            'kualiti' => StatisticsDataQuality::summary($this->admin),
         ];
     }
 

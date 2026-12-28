@@ -51,11 +51,11 @@ class StatisticsDataQuality
     ];
 
     /**
-     * Active nurses the user may see. Statistics only count active nurses.
+     * Active nurses the user may see, except those at facilities outside KKM. Statistics count no others.
      */
     public static function activeNurses(?User $user): Builder
     {
-        return AccessScope::nurses(Nurse::query(), $user)->where('current_status', 'aktif');
+        return RegionFacilities::withoutNonKkm(AccessScope::nurses(Nurse::query(), $user), 'nurses.facility_id')->where('current_status', 'aktif');
     }
 
     public static function applyIssue(Builder $query, string $issue): Builder

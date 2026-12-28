@@ -72,8 +72,16 @@ class QuotaEligibility
             : null;
     }
 
+    /**
+     * A quota may end while a returned addition is being corrected. It must still go through, so that the registrar can
+     * reject it: a returned application cannot be deleted, and would keep the facility from renewing.
+     */
     private static function additionBlock(Facility $facility, ?TpcQuotaApplication $application): ?string
     {
+        if ($application?->status === TpcQuotaApplication::STATUS_INCOMPLETE) {
+            return null;
+        }
+
         if (self::usesLegacyQuota($facility, 'AK')) {
             return $application?->legacy_expires_on?->isBefore(today())
                 ? 'Kuota terdahulu telah tamat. Gunakan Pembaharuan Kuota.'

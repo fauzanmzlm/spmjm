@@ -64,4 +64,15 @@
             @endif
         </x-filament::section>
     @endforeach
+
+    <x-filament::section compact heading="Pengakuan">
+        <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach ($presenter->declaration() as $label => $value)
+                <div>
+                    <dt class="text-sm text-gray-500 dark:text-gray-400">{{ $label }}</dt>
+                    <dd class="mt-1 font-medium break-words text-gray-950 dark:text-white">{{ $value }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </x-filament::section>
 </div>

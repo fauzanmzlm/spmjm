@@ -6,6 +6,8 @@ use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 /**
  * The decision letter for a quota application. It is a draft until the registrar decides, and frozen once sent.
@@ -36,13 +38,20 @@ class QuotaLetter
     }
 
     /**
-     * Save the final letter with the application and return its path on the private disk.
+     * Save the final letter with the application and return its path on the private disk. A quota is never granted
+     * without its letter, so a failed write stops the step.
      */
     public static function store(TpcQuotaApplication $application, ?TpcQuota $quota): string
     {
         $path = $application->storageDirectory().'/surat-keputusan.pdf';
 
-        Storage::disk('local')->put($path, self::render($application, $quota, isDraft: false));
+        if (! Storage::disk('local')->put($path, self::render($application, $quota, isDraft: false))) {
+            report(new RuntimeException("Quota letter could not be written to {$path}."));
+
+            throw ValidationException::withMessages([
+                'status' => 'Surat tidak dapat disimpan, jadi ia belum dihantar. Cuba lagi atau hubungi pentadbir sistem.',
+            ]);
+        }
 
         return $path;
     }

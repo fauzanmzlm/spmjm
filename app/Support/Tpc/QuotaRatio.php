@@ -16,7 +16,10 @@ readonly class QuotaRatio
         public int $projected,
     ) {}
 
-    public static function for(TpcQuotaApplication $application): self
+    /**
+     * The ratio once the given count is approved, or the requested count when none has been proposed.
+     */
+    public static function for(TpcQuotaApplication $application, ?int $approvedCount = null): self
     {
         $baseQuota = $application->type === 'AK'
             ? $application->base_quota_count
@@ -28,7 +31,7 @@ readonly class QuotaRatio
             $application->form,
             $application->type,
             $application->form_data ?? [],
-            (int) $application->requested_count,
+            $approvedCount ?? (int) $application->requested_count,
             (int) $baseQuota,
         );
     }
@@ -36,7 +39,7 @@ readonly class QuotaRatio
     /**
      * @param  array<string, mixed>  $formData
      */
-    public static function of(string $form, string $type, array $formData, int $requested, int $baseQuota): self
+    public static function of(string $form, string $type, array $formData, int $count, int $baseQuota): self
     {
         $foreign = self::number($formData['asing_sedia_ada'] ?? null);
         $local = $form === 'GLO-2'
@@ -47,9 +50,9 @@ readonly class QuotaRatio
             local: $local,
             limit: intdiv($local * 40, 60),
             projected: match ($type) {
-                'RK' => $requested,
-                'AK' => $baseQuota + $requested,
-                default => $foreign + $requested,
+                'RK' => $count,
+                'AK' => $baseQuota + $count,
+                default => $foreign + $count,
             },
         );
     }

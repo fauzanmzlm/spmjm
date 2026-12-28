@@ -120,7 +120,7 @@ class QuotaWorkflow
                     'status' => TpcQuotaApplication::STATUS_REVIEW,
                     'reference_no' => $current->reference_no ?? self::nextReferenceNo($current->type),
                     'base_quota_count' => $current->type === 'AK'
-                        ? TpcQuota::currentFor($current->facility_id)?->count ?? $current->legacy_count
+                        ? TpcQuota::currentFor($current->facility_id)?->count ?? $current->legacy_count ?? $current->base_quota_count
                         : null,
                     'submitted_at' => $current->submitted_at ?? now(),
                 ]);

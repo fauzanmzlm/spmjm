@@ -6,12 +6,15 @@ use App\Models\Facility;
 use App\Models\TpcQuota;
 use App\Models\TpcQuotaApplication;
 use App\Models\User;
+use App\Support\Tpc\QuotaEligibility;
 use App\Support\Tpc\QuotaWorkflow;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -322,6 +325,60 @@ class TpcQuotaWorkflowTest extends TestCase
         QuotaWorkflow::reject($this->registrar, $application, 'Kuota sudah tamat.');
 
         $this->assertSame('tidak_lulus', $application->fresh()->decision);
+    }
+
+    #[DataProvider('quotaSources')]
+    public function test_returned_top_up_can_still_be_closed_after_its_quota_expires(bool $isLegacy): void
+    {
+        if (! $isLegacy) {
+            TpcQuota::factory()->for($this->hospital)->expiringOn('2027-01-10')->create(['count' => 10]);
+        }
+
+        $application = $this->application(fn ($factory) => $factory->addition(), $isLegacy
+            ? ['legacy_letter_no' => 'KKM-1', 'legacy_count' => 10, 'legacy_expires_on' => '2027-01-10']
+            : []);
+
+        if ($isLegacy) {
+            $path = "tpc/kuota/{$application->id}/surat_terdahulu.pdf";
+            $application->update(['attachments' => [...$application->attachments, 'surat_terdahulu' => [$path]]]);
+        }
+
+        QuotaWorkflow::submit($this->applicant, $application);
+        QuotaWorkflow::returnIncomplete($this->unitTpc, $application, 'Salinan APC tiada.');
+
+        $this->travelTo('2027-01-12 10:00:00');
+        $application->update(['declaration_accepted' => true]);
+        QuotaWorkflow::submit($this->applicant, $application);
+
+        $this->assertSame(['menunggu_semakan', 10], [$application->fresh()->status, $application->fresh()->base_quota_count]);
+
+        QuotaWorkflow::forward($this->unitTpc, $application, 5);
+        QuotaWorkflow::reject($this->registrar, $application, 'Kuota sudah tamat.');
+        QuotaWorkflow::sendLetter($this->unitTpc, $application);
+
+        $this->assertNull(QuotaEligibility::blockReason($this->hospital, 'RK'), 'Fasiliti mesti boleh memperbaharui kuotanya.');
+    }
+
+    public function test_nothing_is_granted_when_the_letter_cannot_be_saved(): void
+    {
+        Exceptions::fake();
+        $application = $this->application(fn ($factory) => $factory->decided());
+        Storage::disk('local')->makeDirectory($application->storageDirectory().'/surat-keputusan.pdf');
+
+        $this->assertSame(
+            ['status' => ['Surat tidak dapat disimpan, jadi ia belum dihantar. Cuba lagi atau hubungi pentadbir sistem.']],
+            $this->validationErrors(fn () => QuotaWorkflow::sendLetter($this->unitTpc, $application)),
+        );
+
+        $this->assertSame(['diputuskan', null], [$application->fresh()->status, $application->fresh()->letter_path]);
+        $this->assertSame(0, TpcQuota::query()->count());
+        $this->assertSame(0, $this->applicant->notifications()->count());
+        Exceptions::assertReported(RuntimeException::class);
+
+        Storage::disk('local')->deleteDirectory($application->storageDirectory().'/surat-keputusan.pdf');
+        QuotaWorkflow::sendLetter($this->unitTpc, $application);
+
+        $this->assertSame('selesai', $application->fresh()->status);
     }
 
     public function test_inactive_accounts_are_not_notified(): void

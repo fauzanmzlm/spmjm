@@ -236,7 +236,7 @@ class ViewTpcQuotaApplication extends ViewRecord
 
     private function ratioNote(): string
     {
-        $ratio = QuotaRatio::for($this->record);
+        $ratio = QuotaRatio::for($this->record, $this->record->approved_count);
 
         return "Nisbah 60:40: {$ratio->verdict()} ({$ratio->summary()}).";
     }

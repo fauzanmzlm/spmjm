@@ -79,7 +79,7 @@ readonly class QuotaPresenter
 
     public function ratio(): QuotaRatio
     {
-        return QuotaRatio::for($this->application);
+        return QuotaRatio::for($this->application, $this->visibleApprovedCount());
     }
 
     /**
@@ -97,12 +97,12 @@ readonly class QuotaPresenter
     {
         $application = $this->application;
         $canSeeDecision = QuotaAccess::canSeeDecision($this->user, $application);
-        $canSeeCount = $canSeeDecision || ! $this->isFacility;
+        $approvedCount = $this->visibleApprovedCount();
 
         return array_filter([
             'Status' => $application->statusLabelFor($this->user),
             'Dipohon' => $application->requested_count ? "{$application->requested_count} orang" : null,
-            'Bilangan diluluskan' => $canSeeCount && $application->approved_count ? "{$application->approved_count} orang" : null,
+            'Bilangan diluluskan' => $approvedCount ? "{$approvedCount} orang" : null,
             'Dihantar' => $application->submitted_at?->format('d/m/Y'),
             'Keputusan' => $canSeeDecision ? ($application->isApproved() ? 'Diluluskan' : 'Tidak diluluskan') : null,
             'Tarikh keputusan' => $canSeeDecision ? $application->decided_at?->format('d/m/Y') : null,
@@ -206,6 +206,23 @@ readonly class QuotaPresenter
         ], $kinds);
     }
 
+    /**
+     * Who declared the form to be true. A corrected application is declared again, so the date is that of the last time.
+     *
+     * @return array<string, string>
+     */
+    public function declaration(): array
+    {
+        $application = $this->application;
+        $declaredAt = $application->events()->whereIn('step', ['01', '04'])->latest('id')->first()?->created_at ?? $application->submitted_at;
+
+        return [
+            'Nama' => $this->text($application->declaration_name),
+            'Jawatan' => $this->text($application->declaration_position),
+            'Tarikh' => $declaredAt?->format('d/m/Y') ?? '-',
+        ];
+    }
+
     public function attachmentsLabel(): string
     {
         $attachments = $this->attachments();
@@ -232,6 +249,16 @@ readonly class QuotaPresenter
                 'time' => $event->created_at->format('d/m/Y H:i'),
             ])
             ->all();
+    }
+
+    /**
+     * The count the TPC unit proposed or the registrar approved, which the facility learns from its letter.
+     */
+    private function visibleApprovedCount(): ?int
+    {
+        return ! $this->isFacility || QuotaAccess::canSeeDecision($this->user, $this->application)
+            ? $this->application->approved_count
+            : null;
     }
 
     /**
