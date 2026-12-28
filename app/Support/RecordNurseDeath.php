@@ -60,12 +60,13 @@ class RecordNurseDeath
                 AuditLogger::log('update', $license, meta: ['reason' => 'meninggal']);
             }
 
-            RegistrationWorkflow::closeRunning($nurse, null, 'Jururawat telah direkod meninggal dunia.');
-
             if ($user instanceof User) {
                 $user->forceFill(['is_active' => false])->save();
                 AuditLogger::log('update', $user, meta: ['reason' => 'meninggal']);
             }
+
+            // After the account is closed, so nobody writes to it.
+            RegistrationWorkflow::closeRunning($nurse, null, 'Jururawat telah direkod meninggal dunia.');
 
             return $nurse->fresh(['grade', 'user']) ?? $nurse;
         });

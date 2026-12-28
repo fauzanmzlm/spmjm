@@ -13,6 +13,7 @@ use App\Support\RecordNurseDeath;
 use App\Support\RecordNurseSeparation;
 use App\Support\Registration\RegistrationWorkflow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -174,10 +175,14 @@ class RegistrationNotifierTest extends TestCase
     }
 
     /**
+     * Titles in the order they were sent.
+     *
      * @return list<string>
      */
     private function bell(User $user): array
     {
-        return $user->notifications()->get()->sortBy('created_at')->pluck('data.title')->reverse()->reverse()->values()->all();
+        return DB::table('notifications')->where('notifiable_id', $user->id)->orderByRaw('rowid')->pluck('data')
+            ->map(fn (string $data): string => json_decode($data, true)['title'])
+            ->all();
     }
 }
