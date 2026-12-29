@@ -28,7 +28,7 @@
             <x-filament::dropdown.list>
                 @foreach ($screens as $key => $item)
                     <x-filament::dropdown.list.item tag="a" :href="$this->screenUrl($key)" :color="$key === $this->skrin ? 'primary' : 'gray'">
-                        {{ $loop->iteration }}. {{ $item['title'] }} ({{ $item['role'] }})
+                        {{ $loop->iteration }}. {{ $item['title'] }}
                     </x-filament::dropdown.list.item>
                 @endforeach
             </x-filament::dropdown.list>

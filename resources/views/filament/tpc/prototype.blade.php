@@ -70,4 +70,7 @@
             </ul>
         </x-filament::section>
     </div>
+
+    {{-- Filament leaves these to the table on a page that can show one, but most of these screens show none. --}}
+    <x-filament-actions::modals />
 </x-filament-panels::page>

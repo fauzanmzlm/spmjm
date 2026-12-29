@@ -2,6 +2,9 @@
 
 namespace App\Support\Tpc;
 
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+
 /**
  * Registration with the Malaysian Nursing Board for Malaysians trained as nurses overseas (MTO). The fields follow
  * Borang A of the board's MTO registration form.
@@ -49,7 +52,7 @@ class LjmPrototype
     {
         return [
             'borang' => [
-                'title' => 'Permohonan Pendaftaran LJM',
+                'title' => 'Borang Pendaftaran LJM',
                 'role' => 'Pemohon MTO',
                 'code' => '01',
                 'reference' => 'Warganegara Malaysia terlatih di luar negara (MTO) · Draf',
@@ -126,7 +129,7 @@ class LjmPrototype
                 'questions' => ['S-37', 'S-40'],
             ],
             'keputusan-lulus' => [
-                'title' => 'Keputusan Peperiksaan LJM',
+                'title' => 'Keputusan Peperiksaan: Lulus',
                 'role' => 'Pemohon MTO',
                 'code' => '06',
                 'reference' => self::REFERENCE,
@@ -138,7 +141,7 @@ class LjmPrototype
                 'questions' => ['S-37', 'S-38'],
             ],
             'keputusan-gagal' => [
-                'title' => 'Keputusan Peperiksaan LJM',
+                'title' => 'Keputusan Peperiksaan: Gagal',
                 'role' => 'Pemohon MTO',
                 'code' => '06',
                 'reference' => self::REFERENCE,
@@ -235,15 +238,13 @@ class LjmPrototype
     {
         $facts = [];
 
-        foreach (array_merge(...array_values(self::fields())) as $field) {
-            $facts[$field['label']] = match ($field['type'] ?? 'text') {
-                'date' => implode('/', array_reverse(explode('-', (string) $field['value']))),
-                'check' => 'Ya',
-                default => (string) $field['value'],
-            };
+        foreach (array_merge(...array_values(Arr::except(self::fields(), 'Pengakuan'))) as $field) {
+            $facts[$field['label']] = ($field['type'] ?? 'text') === 'date'
+                ? Carbon::parse($field['value'])->format('d/m/Y')
+                : $field['value'];
         }
 
-        return $facts;
+        return [...$facts, 'Pengakuan' => 'Butiran dan dokumen diakui benar'];
     }
 
     /**

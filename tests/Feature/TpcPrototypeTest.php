@@ -127,14 +127,14 @@ class TpcPrototypeTest extends TestCase
             'LOGS senarai' => [self::LOGS, 'senarai', 'Fasiliti', ['Menunggu semakan', 'Tidak lengkap', 'Menunggu pengesahan', 'Selesai', 'Mohon LOGS']],
             'LOGS borang' => [self::LOGS, 'borang', 'Fasiliti', ['Salinan TPC', 'Surat pengesahan majikan', 'Hantar permohonan']],
             'LOGS semakan' => [self::LOGS, 'semakan', 'Unit TPC', ['Rekod Tatatertib', 'dalam tempoh 10 tahun', 'Tidak lengkap', 'Lengkap, sedia surat']],
-            'LOGS kemas kini' => [self::LOGS, 'kemas-kini', 'Fasiliti', ['Dipulangkan 11/12/2026', 'Hantar semula']],
+            'LOGS kemas kini' => [self::LOGS, 'kemas-kini', 'Fasiliti', ['Dipulangkan 10/12/2026', 'Hantar semula']],
             'LOGS draf surat' => [self::LOGS, 'draf-surat', 'Unit TPC', ['LETTER OF GOOD STANDING', 'DRAF', 'Hantar kepada Pendaftar']],
             'LOGS pengesahan' => [self::LOGS, 'pengesahan', 'Pendaftar', ['LETTER OF GOOD STANDING', 'Kembalikan', 'Sahkan surat']],
             'LOGS selesai' => [self::LOGS, 'selesai', 'Fasiliti', ['Surat LOGS telah disahkan', 'Lihat surat LOGS']],
             'LOGS surat' => [self::LOGS, 'surat', 'Fasiliti', ['LETTER OF GOOD STANDING', 'CONTOH']],
-            'LJM borang' => [self::LJM, 'borang', 'Pemohon MTO', ['Transkrip latihan', 'Hantar permohonan']],
+            'LJM borang' => [self::LJM, 'borang', 'Pemohon MTO', ['Transkrip latihan', 'Saya mengaku butiran dan dokumen', 'Hantar permohonan']],
             'LJM senarai' => [self::LJM, 'senarai', 'Unit TPC', ['Menunggu semakan', 'Tidak lengkap', 'Menunggu bayaran RM30', 'Gagal peperiksaan', 'Selesai']],
-            'LJM semakan' => [self::LJM, 'semakan', 'Unit TPC', ['Tarikh VOR Diterima', 'Tarikh VOT Diterima', 'Tidak lengkap', 'Lengkap']],
+            'LJM semakan' => [self::LJM, 'semakan', 'Unit TPC', ['Butiran dan dokumen diakui benar', 'Tarikh VOR Diterima', 'Tarikh VOT Diterima', 'Tidak lengkap', 'Lengkap']],
             'LJM kemas kini' => [self::LJM, 'kemas-kini', 'Pemohon MTO', ['Dipulangkan 08/12/2026', 'Hantar semula']],
             'LJM bayar peperiksaan' => [self::LJM, 'bayar-peperiksaan', 'Pemohon MTO', ['SIMULASI', 'RM30.00']],
             'LJM lulus' => [self::LJM, 'keputusan-lulus', 'Pemohon MTO', ['Lulus peperiksaan', 'Teruskan ke bayaran RM25.00']],
@@ -215,6 +215,14 @@ class TpcPrototypeTest extends TestCase
         $this->assertSame($attachments, array_keys(Prototype::screens($module)['borang']['attachments']));
     }
 
+    #[DataProvider('modules')]
+    public function test_every_screen_has_its_own_name_in_the_list_of_screens(string $module): void
+    {
+        $titles = array_column(Prototype::screens($module), 'title');
+
+        $this->assertSame($titles, array_values(array_unique($titles)));
+    }
+
     public function test_using_the_prototype_saves_nothing(): void
     {
         $this->actingAs($this->userWithRole('unit_tpc'));
@@ -257,6 +265,8 @@ class TpcPrototypeTest extends TestCase
         $this->actingAs($this->userWithRole('unit_tpc'));
         $open = fn (): Testable => Livewire::test(PrototaipTpc::class, ['modul' => $module, 'skrin' => $screen]);
 
+        // Filament leaves the dialogs to the table on a page that can show one, and these screens show none.
+        $open()->assertSeeHtml('wire:partial="action-modals"');
         $open()->callAction('pulangkan', ['reason' => ''])->assertHasActionErrors(['reason' => 'required'])->assertNoRedirect();
 
         $page = $open();

@@ -57,7 +57,7 @@ class LogsPrototype
                 'questions' => ['S-32', 'S-34'],
             ],
             'borang' => [
-                'title' => 'Permohonan LOGS',
+                'title' => 'Borang Permohonan LOGS',
                 'role' => 'Fasiliti',
                 'code' => '01',
                 'reference' => 'Hospital Seri Damai · Draf',
@@ -102,7 +102,7 @@ class LogsPrototype
                 'role' => 'Fasiliti',
                 'code' => '03',
                 'reference' => 'LOGS-2026-0004 · Hospital Seri Damai · Tidak lengkap',
-                'notice' => ['title' => 'Dipulangkan 11/12/2026', 'note' => 'Surat pengesahan majikan belum ditandatangani. Muat naik surat yang lengkap.'],
+                'notice' => ['title' => 'Dipulangkan 10/12/2026', 'note' => 'Surat pengesahan majikan belum ditandatangani. Muat naik surat yang lengkap.'],
                 'fields' => self::fields(),
                 'attachments' => ['Salinan TPC' => 'salinan-tpc.pdf', 'Surat pengesahan majikan sekarang' => null],
                 'next' => ['label' => 'Hantar semula', 'screen' => 'semakan', 'saves' => true],
@@ -197,7 +197,7 @@ class LogsPrototype
         $facts = [];
 
         foreach (array_merge(...array_values(self::fields())) as $field) {
-            $facts[$field['label']] = (string) $field['value'];
+            $facts[$field['label']] = $field['value'];
         }
 
         return $facts;

@@ -91,11 +91,9 @@ class PrototaipTpc extends Page implements HasTable
 
     public function getBreadcrumbs(): array
     {
-        $title = $this->screen()['title'];
-
         return $this->skrin === Prototype::DEFAULT_SCREEN ? [] : [
             $this->screenUrl(Prototype::DEFAULT_SCREEN) => SpmjmMenu::findItem($this->modul)['label'],
-            $this->isApplicantForm() ? 'Borang permohonan' : $title,
+            $this->screen()['title'],
         ];
     }
 
@@ -218,7 +216,7 @@ class PrototaipTpc extends Page implements HasTable
         };
 
         return $input
-            ->label(Labels::titleCase($field['label']))
+            ->label($input instanceof Checkbox ? $field['label'] : Labels::titleCase($field['label']))
             ->default($field['value'])
             ->markAsRequired(! ($field['isOptional'] ?? false))
             ->helperText($field['helperText'] ?? null);
