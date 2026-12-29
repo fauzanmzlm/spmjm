@@ -28,7 +28,7 @@ class LjmPrototype
     public static function screens(): array
     {
         return [
-            'senarai' => ['title' => 'Pendaftaran LJM (MTO)', 'role' => 'Unit TPC', 'code' => '02', 'questions' => []],
+            'senarai' => ['title' => 'Pendaftaran LJM (MTO)', 'role' => 'Unit TPC', 'code' => '02', 'questions' => ['S-39']],
         ];
     }
 }

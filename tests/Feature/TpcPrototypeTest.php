@@ -9,8 +9,10 @@ use App\Models\User;
 use App\Support\SpmjmMenu;
 use App\Support\Tpc\Prototype;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Field;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -111,6 +113,88 @@ class TpcPrototypeTest extends TestCase
 
         $this->get('/admin/prototaip-tpc/tiada')->assertNotFound();
         $this->get('/admin/prototaip-tpc/'.self::LOGS.'/tiada')->assertNotFound();
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string, 3: list<string>}>
+     */
+    public static function screens(): array
+    {
+        return [
+            'LOGS senarai' => [self::LOGS, 'senarai', 'Fasiliti', ['Menunggu semakan', 'Tidak lengkap', 'Menunggu pengesahan', 'Selesai', 'Mohon LOGS']],
+            'LOGS borang' => [self::LOGS, 'borang', 'Fasiliti', ['Salinan TPC', 'Surat pengesahan majikan', 'Hantar permohonan']],
+            'LOGS semakan' => [self::LOGS, 'semakan', 'Unit TPC', ['Rekod Tatatertib', 'dalam tempoh 10 tahun', 'Tidak lengkap', 'Lengkap, sedia surat']],
+            'LOGS kemas kini' => [self::LOGS, 'kemas-kini', 'Fasiliti', ['Dipulangkan 11/12/2026', 'Hantar semula']],
+            'LOGS draf surat' => [self::LOGS, 'draf-surat', 'Unit TPC', ['LETTER OF GOOD STANDING', 'DRAF', 'Hantar kepada Pendaftar']],
+            'LOGS pengesahan' => [self::LOGS, 'pengesahan', 'Pendaftar', ['LETTER OF GOOD STANDING', 'Kembalikan', 'Sahkan surat']],
+            'LOGS selesai' => [self::LOGS, 'selesai', 'Fasiliti', ['Surat LOGS telah disahkan', 'Lihat surat LOGS']],
+            'LOGS surat' => [self::LOGS, 'surat', 'Fasiliti', ['LETTER OF GOOD STANDING', 'CONTOH']],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $texts
+     */
+    #[DataProvider('screens')]
+    public function test_every_screen_says_it_is_a_prototype_and_whose_view_it_is(string $module, string $screen, string $role, array $texts): void
+    {
+        $this->actingAs($this->userWithRole('admin'));
+
+        $page = $this->get(PrototaipTpc::getUrl(['modul' => $module, 'skrin' => $screen]))
+            ->assertOk()
+            ->assertSee('PROTOTAIP')
+            ->assertSee('tiada apa-apa disimpan')
+            ->assertSee("Paparan {$role}")
+            ->assertSee('Soalan untuk MOH');
+
+        foreach ($texts as $text) {
+            $page->assertSee($text);
+        }
+    }
+
+    #[DataProvider('modules')]
+    public function test_every_link_and_question_of_a_screen_exists(string $module): void
+    {
+        $screens = Prototype::screens($module);
+
+        foreach ($screens as $key => $screen) {
+            $targets = array_filter([$screen['next']['screen'] ?? null, $screen['return']['screen'] ?? null, ...array_column($screen['rows'] ?? [], 'skrin')]);
+
+            $this->assertSame([], array_diff($targets, array_keys($screens)), "Skrin {$key} membuka skrin yang tiada.");
+            $this->assertNotSame([], $screen['questions'], "Skrin {$key} tiada soalan.");
+            $this->assertSame([], array_diff($screen['questions'], array_keys(Prototype::QUESTIONS)), "Skrin {$key} menyebut soalan yang tiada.");
+            $this->assertArrayHasKey($screen['step'] ?? '01', Prototype::MODULES[$module]::STEPS);
+        }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: list<string>, 2: list<string>}>
+     */
+    public static function officialForms(): array
+    {
+        return [
+            'GLO-8' => [
+                self::LOGS,
+                ['Nama', 'No. TPC', 'No. Pasport', 'Warganegara', 'Alamat Surat-menyurat', 'Telefon Bimbit', 'E-mel', 'Fasiliti Terakhir di Malaysia', 'Tempoh dan Tahun Berkhidmat', 'Alamat Penuh Lembaga atau Majlis Kejururawatan yang Dituju'],
+                ['Salinan TPC', 'Surat pengesahan majikan sekarang'],
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $fields
+     * @param  list<string>  $attachments
+     */
+    #[DataProvider('officialForms')]
+    public function test_the_form_asks_for_everything_on_the_official_form(string $module, array $fields, array $attachments): void
+    {
+        $this->actingAs($this->userWithRole('admin'));
+
+        $form = Livewire::test(PrototaipTpc::class, ['modul' => $module, 'skrin' => 'borang'])->instance()->form;
+        $labels = array_map(fn (Field $field): string => (string) $field->getLabel(), array_values($form->getFlatFields()));
+
+        $this->assertSame([], array_diff($fields, $labels));
+        $this->assertSame($attachments, array_keys(Prototype::screens($module)['borang']['attachments']));
     }
 
     private function userWithRole(string $role): User

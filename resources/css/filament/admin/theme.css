@@ -236,3 +236,8 @@
         @apply px-10 pt-12;
     }
 }
+
+/* The "Prototaip" badge leaves too little room for the whole name on one line. */
+.fi-sidebar-item-btn[href*='/prototaip-tpc/'] .fi-sidebar-item-label {
+    @apply whitespace-normal;
+}

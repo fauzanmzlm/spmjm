@@ -25,8 +25,10 @@ use App\Models\User;
  *     statusColor?: string,
  *     fields?: array<string, list<PrototypeField>>,
  *     attachments?: array<string, string|null>,
+ *     listNote?: string,
+ *     columns?: array<string, string>,
  *     rows?: list<array<string, string>>,
- *     document?: array{view: string, stamp: string},
+ *     document?: array{view: string, stamp: string, date: string, rows: array<string, string>},
  *     next?: array{label: string, screen: string, saves?: bool},
  *     return?: array{label: string, heading: string, helperText: string, screen: string},
  *     questions: list<string>
@@ -45,6 +47,29 @@ class Prototype
     ];
 
     public const DEFAULT_SCREEN = 'senarai';
+
+    /**
+     * What the ministry still has to decide, numbered as in the analyst's review file.
+     *
+     * @var array<string, string>
+     */
+    public const QUESTIONS = [
+        'S-32' => 'Siapa memohon LOGS: jururawat asing sendiri, atau fasiliti bagi pihaknya?',
+        'S-33' => 'Bagaimana rekod tatatertib disemak sebelum LOGS dikeluarkan?',
+        'S-34' => 'Apakah beza LOGS dalam TPC dengan LOGS/COGS dalam modul Pendaftaran dan APC?',
+        'S-35' => 'Betulkah permohonan LOGS tidak dikenakan bayaran?',
+        'S-36' => 'Apa berlaku selepas MTO gagal ulangan peperiksaan sebanyak 3 kali?',
+        'S-37' => 'Bilakah modul Peperiksaan, Bayaran dan APC boleh disambungkan kepada pendaftaran MTO?',
+        'S-38' => 'Perlukah sistem merekod kelulusan mesyuarat JKPP, OSCE dan temuduga bagi MTO?',
+        'S-39' => 'Bagaimana MTO memohon: akaun sendiri, atau Unit TPC mengisi borang bagi pihaknya?',
+        'S-40' => 'Berapa yuran peperiksaan MTO, dan adakah setiap ulangan dibayar semula?',
+        'S-41' => 'Jika permohonan tidak lengkap, adakah pemohon mengemas kini permohonan sama atau memohon semula?',
+        'S-42' => 'Patutkah sistem menyekat LOGS jika TPC terakhir dikeluarkan lebih 10 tahun lalu?',
+        'S-43' => 'Apakah kandungan dan bahasa surat LOGS, dan adakah ia dihantar kepada pemohon atau terus kepada lembaga di luar negara?',
+        'S-44' => 'Jika ada rekod tatatertib, adakah LOGS ditolak, atau surat menyatakan rekod itu?',
+        'S-45' => 'Siapa menghantar VOR dan VOT bagi MTO, dan cukupkah sistem merekod tarikh terimanya sahaja?',
+        'S-46' => 'Siapa mengesahkan Perakuan Pendaftaran MTO, dan apakah formatnya?',
+    ];
 
     public static function enabled(): bool
     {
