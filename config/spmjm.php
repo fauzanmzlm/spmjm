@@ -186,5 +186,8 @@ return [
 
         // Stands in for iGFMAS in demos. It never works in production, whatever is set here.
         'payment_simulation' => (bool) env('TPC_PAYMENT_SIMULATION', false),
+
+        // Opens the LOGS and LJM screens as prototypes with fictional data. They never open in production either.
+        'prototypes' => (bool) env('TPC_PROTOTYPES', false),
     ],
 ];

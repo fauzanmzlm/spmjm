@@ -33,6 +33,8 @@
                             <span>{{ $item['label'] }}</span>
                             @if ($item['placeholder'])
                                 <span class="text-xs text-gray-500">Belum dibina</span>
+                            @elseif ($item['prototype'])
+                                <span class="text-xs text-gray-500">Prototaip</span>
                             @endif
                         </a>
                     @endforeach

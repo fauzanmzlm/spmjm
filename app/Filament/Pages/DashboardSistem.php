@@ -88,7 +88,7 @@ class DashboardSistem extends Page
     }
 
     /**
-     * @return list<array{label: string, items: list<array{label: string, url: string, placeholder: bool}>}>
+     * @return list<array{label: string, items: list<array{label: string, url: string, placeholder: bool, prototype: bool}>}>
      */
     public function getModules(): array
     {

@@ -11,6 +11,7 @@ use App\Filament\Pages\MeninggalDunia;
 use App\Filament\Pages\ModulBelumDibina;
 use App\Filament\Pages\PemisahanPerkhidmatan;
 use App\Filament\Pages\Perjawatan;
+use App\Filament\Pages\PrototaipTpc;
 use App\Filament\Pages\RetenBulanan;
 use App\Filament\Pages\Statistik;
 use App\Filament\Resources\AcademicQualifications\AcademicQualificationResource;
@@ -48,6 +49,7 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Resources\Wards\WardResource;
 use App\Filament\Resources\WorkFields\WorkFieldResource;
 use App\Models\User;
+use App\Support\Tpc\Prototype;
 use App\Support\Tpc\QuotaAccess;
 use Filament\Navigation\NavigationItem;
 use Filament\Support\Icons\Heroicon;
@@ -94,7 +96,7 @@ class SpmjmMenu
      */
     public static function isPlaceholder(array $item): bool
     {
-        return blank($item['screen'] ?? null);
+        return self::hasNoScreen($item) && ! Prototype::covers($item['slug'] ?? null);
     }
 
     /**
@@ -102,13 +104,13 @@ class SpmjmMenu
      */
     public static function urlFor(array $item): string
     {
-        $screen = $item['screen'] ?? null;
-
-        if (blank($screen)) {
-            return ModulBelumDibina::getUrl(['modul' => $item['slug']]);
+        if (self::hasNoScreen($item)) {
+            return Prototype::covers($item['slug'])
+                ? PrototaipTpc::getUrl(['modul' => $item['slug']])
+                : ModulBelumDibina::getUrl(['modul' => $item['slug']]);
         }
 
-        return match ($screen) {
+        return match ($item['screen']) {
             'users' => UserResource::getUrl(),
             'facilities' => FacilityResource::getUrl(),
             'service-schemes' => ServiceSchemeResource::getUrl(),
@@ -171,6 +173,10 @@ class SpmjmMenu
             return QuotaAccess::canViewModule($user);
         }
 
+        if (Prototype::covers($item['slug'] ?? null)) {
+            return Prototype::canOpen($user, $item['slug']);
+        }
+
         if (! self::canSeeStaffModules($user)) {
             return false;
         }
@@ -191,7 +197,7 @@ class SpmjmMenu
     }
 
     /**
-     * @return list<array{label: string, items: list<array{label: string, url: string, placeholder: bool}>}>
+     * @return list<array{label: string, items: list<array{label: string, url: string, placeholder: bool, prototype: bool}>}>
      */
     public static function dashboardModules(?User $user): array
     {
@@ -209,6 +215,7 @@ class SpmjmMenu
                     'label' => $item['label'],
                     'url' => self::urlFor($item),
                     'placeholder' => self::isPlaceholder($item),
+                    'prototype' => Prototype::covers($item['slug']),
                 ];
             }
 
@@ -226,6 +233,9 @@ class SpmjmMenu
     }
 
     /**
+     * Menu entries of the modules without a screen of their own. Whether one opens a prototype is decided each time the
+     * menu is shown.
+     *
      * @return list<NavigationItem>
      */
     public static function placeholderNavigationItems(): array
@@ -234,7 +244,7 @@ class SpmjmMenu
 
         foreach (self::groups() as $group) {
             foreach ($group['items'] as $index => $item) {
-                if (! self::isPlaceholder($item)) {
+                if (! self::hasNoScreen($item)) {
                     continue;
                 }
 
@@ -283,9 +293,18 @@ class SpmjmMenu
             ->group($group)
             ->icon(self::icon($icon))
             ->sort($sort)
-            ->url(fn (): string => ModulBelumDibina::getUrl(['modul' => $slug]))
-            ->visible(fn (): bool => self::canSeeStaffModules(auth()->user()))
-            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.pages.modul')
+            ->url(fn (): string => self::urlFor($item))
+            ->visible(fn (): bool => self::canOpenItem(auth()->user(), $item))
+            ->badge(fn (): ?string => Prototype::covers($slug) ? 'Prototaip' : null, 'gray')
+            ->isActiveWhen(fn (): bool => request()->routeIs('filament.admin.pages.modul', 'filament.admin.pages.prototaip-tpc')
                 && request()->route('modul') === $slug);
+    }
+
+    /**
+     * @param  array{slug?: string, label?: string, screen?: string}  $item
+     */
+    private static function hasNoScreen(array $item): bool
+    {
+        return blank($item['screen'] ?? null);
     }
 }
