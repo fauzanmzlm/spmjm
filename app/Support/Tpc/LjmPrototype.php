@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * Registration with the Malaysian Nursing Board for Malaysians trained as nurses overseas (MTO). The fields follow
- * Borang A of the board's MTO registration form.
+ * Borang A of the board's MTO registration form. What the prototype leaves out is raised in question S-47.
  *
  * @phpstan-import-type PrototypeField from Prototype
  * @phpstan-import-type PrototypeScreen from Prototype
@@ -59,7 +59,7 @@ class LjmPrototype
                 'fields' => self::fields(),
                 'attachments' => self::ATTACHMENTS,
                 'next' => ['label' => 'Hantar permohonan', 'screen' => 'senarai', 'saves' => true],
-                'questions' => ['S-39', 'S-45'],
+                'questions' => ['S-39', 'S-47'],
             ],
             'senarai' => [
                 'title' => 'Pendaftaran LJM (MTO)',
@@ -112,7 +112,7 @@ class LjmPrototype
                 'role' => 'Pemohon MTO',
                 'code' => '05',
                 'reference' => 'LJM-2026-0005 · Tidak lengkap',
-                'notice' => ['title' => 'Dipulangkan 08/12/2026', 'note' => 'Transkrip latihan tidak lengkap. Muat naik semua muka surat.'],
+                'returned' => ['title' => 'Dipulangkan 08/12/2026', 'note' => 'Transkrip latihan tidak lengkap. Muat naik semua muka surat.'],
                 'fields' => self::fields(),
                 'attachments' => [...self::ATTACHMENTS, 'Transkrip latihan' => null],
                 'next' => ['label' => 'Hantar semula', 'screen' => 'semakan', 'saves' => true],
@@ -196,7 +196,8 @@ class LjmPrototype
     }
 
     /**
-     * Every field of Borang A, filled in.
+     * The fields of Borang A, filled in. Age follows from the date of birth, and the examination details come from the
+     * examination module.
      *
      * @return array<string, list<PrototypeField>>
      */
@@ -206,12 +207,14 @@ class LjmPrototype
             'Maklumat Pemohon' => [
                 ['label' => 'Nama', 'value' => 'Aina Sofea binti Contoh'],
                 ['label' => 'No. KP', 'value' => '000000-00-0000'],
+                ['label' => 'Taraf kewarganegaraan', 'value' => 'Warganegara Malaysia'],
                 ['label' => 'Jantina', 'value' => 'Perempuan', 'type' => 'select', 'options' => ['Perempuan', 'Lelaki']],
                 ['label' => 'Tarikh lahir', 'value' => '1999-05-14', 'type' => 'date'],
                 ['label' => 'Tempat lahir', 'value' => 'Ipoh, Perak'],
                 ['label' => 'Agama', 'value' => 'Islam'],
                 ['label' => 'Bangsa', 'value' => 'Melayu'],
                 ['label' => 'Taraf perkahwinan', 'value' => 'Bujang', 'type' => 'select', 'options' => ['Bujang', 'Berkahwin', 'Janda', 'Duda']],
+                ['label' => 'Telefon rumah', 'value' => null, 'isOptional' => true],
                 ['label' => 'Telefon bimbit', 'value' => '012-3000000'],
                 ['label' => 'E-mel', 'value' => 'pemohon@contoh.test'],
                 ['label' => 'Alamat tetap', 'value' => "No. 12, Jalan Contoh 3, Taman Contoh\n30000 Ipoh, Perak", 'type' => 'textarea'],
@@ -221,12 +224,15 @@ class LjmPrototype
                 ['label' => 'Negara latihan', 'value' => 'Australia'],
                 ['label' => 'Latihan dari', 'value' => '2018-02-05', 'type' => 'date'],
                 ['label' => 'Latihan hingga', 'value' => '2021-11-26', 'type' => 'date'],
+                ['label' => 'Jenis calon', 'value' => 'Calon baru', 'type' => 'select', 'options' => ['Calon baru', 'Calon ulangan', 'Calon peralihan']],
+                ['label' => 'No. daftar PJ atau JM', 'value' => null, 'isOptional' => true, 'helperText' => 'Wajib bagi calon peralihan sahaja.'],
                 ['label' => 'Tajaan', 'value' => 'Persendirian'],
                 ['label' => 'Lembaga kejururawatan yang berdaftar sekarang', 'value' => 'Example Nursing Board, Australia'],
                 ['label' => 'Alamat tempat latihan', 'value' => "5 Example Road, Perth\nAustralia", 'type' => 'textarea'],
             ],
             'Pengakuan' => [
-                ['label' => 'Saya mengaku butiran dan dokumen dalam permohonan ini adalah benar', 'value' => true, 'type' => 'check'],
+                ['label' => 'Butir-butir yang dinyatakan dalam borang permohonan ini adalah benar, dan dokumen yang dilampirkan adalah dokumen yang sah bagi diri saya.', 'value' => true, 'type' => 'check'],
+                ['label' => 'Saya tidak pernah melakukan sebarang kesalahan termasuk penipuan, keburukan akhlak atau melibatkan diri dalam kes polis. Sekiranya saya memberi maklumat palsu, saya akan dikenakan tindakan undang-undang.', 'value' => true, 'type' => 'check'],
             ],
         ];
     }
@@ -241,10 +247,10 @@ class LjmPrototype
         foreach (array_merge(...array_values(Arr::except(self::fields(), 'Pengakuan'))) as $field) {
             $facts[$field['label']] = ($field['type'] ?? 'text') === 'date'
                 ? Carbon::parse($field['value'])->format('d/m/Y')
-                : $field['value'];
+                : $field['value'] ?? 'Tidak diisi';
         }
 
-        return [...$facts, 'Pengakuan' => 'Butiran dan dokumen diakui benar'];
+        return [...$facts, 'Pengakuan' => 'Kedua-dua pengakuan ditanda'];
     }
 
     /**

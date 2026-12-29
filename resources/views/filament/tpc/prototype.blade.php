@@ -9,8 +9,12 @@
             @include('filament.tpc._steps', ['columns' => count($steps) === 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-3 xl:grid-cols-6'])
         @endif
 
+        @isset($screen['returned'])
+            <x-filament::callout color="warning" :icon="\Filament\Support\Icons\Heroicon::OutlinedArrowUturnLeft" :heading="$screen['returned']['title']" :description="$screen['returned']['note']" />
+        @endisset
+
         @isset($screen['notice'])
-            <x-filament::callout color="warning" :icon="\Filament\Support\Icons\Heroicon::OutlinedArrowUturnLeft" :heading="$screen['notice']['title']" :description="$screen['notice']['note']" />
+            <x-filament::callout color="warning" :icon="\Filament\Support\Icons\Heroicon::OutlinedExclamationTriangle" :heading="$screen['notice']['title']" :description="$screen['notice']['note']" />
         @endisset
 
         @isset($screen['hint'])

@@ -57,11 +57,14 @@ class TpcPrototypeTest extends TestCase
     #[DataProvider('modules')]
     public function test_prototypes_never_open_in_production(string $module): void
     {
+        $this->actingAs($this->userWithRole('admin'));
         $this->app->detectEnvironment(fn (): string => 'production');
 
         $this->assertFalse(Prototype::enabled());
         $this->assertTrue(SpmjmMenu::isPlaceholder(SpmjmMenu::findItem($module)));
         $this->assertSame(ModulBelumDibina::getUrl(['modul' => $module]), SpmjmMenu::urlFor(SpmjmMenu::findItem($module)));
+        $this->get(PrototaipTpc::getUrl(['modul' => $module]))->assertNotFound();
+        $this->get(PrototaipTpc::getUrl(['modul' => $module, 'skrin' => 'borang']))->assertNotFound();
     }
 
     #[DataProvider('modules')]
@@ -132,9 +135,9 @@ class TpcPrototypeTest extends TestCase
             'LOGS pengesahan' => [self::LOGS, 'pengesahan', 'Pendaftar', ['LETTER OF GOOD STANDING', 'Kembalikan', 'Sahkan surat']],
             'LOGS selesai' => [self::LOGS, 'selesai', 'Fasiliti', ['Surat LOGS telah disahkan', 'Lihat surat LOGS']],
             'LOGS surat' => [self::LOGS, 'surat', 'Fasiliti', ['LETTER OF GOOD STANDING', 'CONTOH']],
-            'LJM borang' => [self::LJM, 'borang', 'Pemohon MTO', ['Transkrip latihan', 'Saya mengaku butiran dan dokumen', 'Hantar permohonan']],
+            'LJM borang' => [self::LJM, 'borang', 'Pemohon MTO', ['Transkrip latihan', 'tidak pernah melakukan sebarang kesalahan termasuk penipuan', 'dikenakan tindakan undang-undang', 'Perakuan Pengenalan', 'Hantar permohonan']],
             'LJM senarai' => [self::LJM, 'senarai', 'Unit TPC', ['Menunggu semakan', 'Tidak lengkap', 'Menunggu bayaran RM30', 'Gagal peperiksaan', 'Selesai']],
-            'LJM semakan' => [self::LJM, 'semakan', 'Unit TPC', ['Butiran dan dokumen diakui benar', 'Tarikh VOR Diterima', 'Tarikh VOT Diterima', 'Tidak lengkap', 'Lengkap']],
+            'LJM semakan' => [self::LJM, 'semakan', 'Unit TPC', ['Kedua-dua pengakuan ditanda', 'Tarikh VOR Diterima', 'Tarikh VOT Diterima', 'Tidak lengkap', 'Lengkap']],
             'LJM kemas kini' => [self::LJM, 'kemas-kini', 'Pemohon MTO', ['Dipulangkan 08/12/2026', 'Hantar semula']],
             'LJM bayar peperiksaan' => [self::LJM, 'bayar-peperiksaan', 'Pemohon MTO', ['SIMULASI', 'RM30.00']],
             'LJM lulus' => [self::LJM, 'keputusan-lulus', 'Pemohon MTO', ['Lulus peperiksaan', 'Teruskan ke bayaran RM25.00']],
@@ -193,7 +196,7 @@ class TpcPrototypeTest extends TestCase
             ],
             'Borang A' => [
                 self::LJM,
-                ['Nama', 'No. KP', 'Jantina', 'Tarikh Lahir', 'Tempat Lahir', 'Agama', 'Bangsa', 'Taraf Perkahwinan', 'Alamat Tetap', 'Telefon Bimbit', 'E-mel', 'Tempat Latihan', 'Negara Latihan', 'Alamat Tempat Latihan', 'Latihan Dari', 'Latihan Hingga', 'Tajaan', 'Lembaga Kejururawatan yang Berdaftar Sekarang'],
+                ['Nama', 'No. KP', 'Taraf Kewarganegaraan', 'Jantina', 'Tarikh Lahir', 'Tempat Lahir', 'Agama', 'Bangsa', 'Taraf Perkahwinan', 'Alamat Tetap', 'Telefon Rumah', 'Telefon Bimbit', 'E-mel', 'Tempat Latihan', 'Negara Latihan', 'Alamat Tempat Latihan', 'Latihan Dari', 'Latihan Hingga', 'Jenis Calon', 'No. Daftar PJ atau JM', 'Tajaan', 'Lembaga Kejururawatan yang Berdaftar Sekarang'],
                 ['Surat beranak', 'Kad pengenalan', 'SPM atau setaraf', 'Gambar beruniform', 'Transkrip latihan'],
             ],
         ];
@@ -204,7 +207,7 @@ class TpcPrototypeTest extends TestCase
      * @param  list<string>  $attachments
      */
     #[DataProvider('officialForms')]
-    public function test_the_form_asks_for_everything_on_the_official_form(string $module, array $fields, array $attachments): void
+    public function test_the_form_asks_for_the_fields_of_the_official_form(string $module, array $fields, array $attachments): void
     {
         $this->actingAs($this->userWithRole('admin'));
 

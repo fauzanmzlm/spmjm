@@ -9,7 +9,7 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <x-filament::badge color="warning">PROTOTAIP</x-filament::badge>
         <span class="font-semibold text-gray-950 dark:text-white">Paparan {{ $screen['role'] }}</span>
-        <span class="text-gray-700 dark:text-gray-200">Langkah {{ $screen['code'] }} · Data rekaan, tiada apa-apa disimpan</span>
+        <span class="text-gray-700 dark:text-gray-200">Kod langkah {{ $screen['code'] }} · Data rekaan, tiada apa-apa disimpan</span>
     </div>
 
     <nav class="flex items-center gap-1" aria-label="Skrin prototaip">
@@ -27,7 +27,7 @@
             </x-slot>
             <x-filament::dropdown.list>
                 @foreach ($screens as $key => $item)
-                    <x-filament::dropdown.list.item tag="a" :href="$this->screenUrl($key)" :color="$key === $this->skrin ? 'primary' : 'gray'">
+                    <x-filament::dropdown.list.item tag="a" :href="$this->screenUrl($key)" :color="$key === $this->skrin ? 'primary' : 'gray'" :aria-current="$key === $this->skrin ? 'page' : null">
                         {{ $loop->iteration }}. {{ $item['title'] }}
                     </x-filament::dropdown.list.item>
                 @endforeach

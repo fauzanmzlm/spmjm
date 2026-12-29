@@ -18,6 +18,7 @@ use App\Models\User;
  *     code: string,
  *     reference?: string,
  *     step?: string|null,
+ *     returned?: array{title: string, note: string},
  *     notice?: array{title: string, note: string},
  *     hint?: array{title: string, note: string},
  *     payment?: array{amount: string, facts: array<string, string>},
@@ -69,6 +70,8 @@ class Prototype
         'S-44' => 'Jika ada rekod tatatertib, adakah LOGS ditolak, atau surat menyatakan rekod itu?',
         'S-45' => 'Siapa menghantar VOR dan VOT bagi MTO, dan cukupkah sistem merekod tarikh terimanya sahaja?',
         'S-46' => 'Siapa mengesahkan Perakuan Pendaftaran MTO, dan apakah formatnya?',
+        'S-47' => 'Bagaimana Perakuan Pengenalan dalam Borang A, yang ditandatangani oleh pengetua kolej, doktor, peguam atau pegawai kerajaan, dibuat dalam sistem?',
+        'S-48' => 'Bolehkah Pendaftar mengembalikan surat LOGS kepada Unit TPC untuk dibetulkan?',
     ];
 
     public static function enabled(): bool
