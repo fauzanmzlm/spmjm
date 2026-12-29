@@ -17,6 +17,10 @@
             <x-filament::callout color="info" :icon="\Filament\Support\Icons\Heroicon::OutlinedInformationCircle" :heading="$screen['hint']['title']" :description="$screen['hint']['note']" />
         @endisset
 
+        @isset($screen['payment'])
+            @include('filament.tpc.prototype._payment', ['payment' => $screen['payment']])
+        @endisset
+
         @if ($this->isApplicantForm())
             {{ $this->form }}
         @endif

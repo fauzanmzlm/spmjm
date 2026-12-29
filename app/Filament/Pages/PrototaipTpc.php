@@ -113,8 +113,8 @@ class PrototaipTpc extends Page implements HasTable
     }
 
     /**
-     * An applicant sends a form from its foot; every other step is taken from the head of the page, as in the finished
-     * modules.
+     * An applicant sends a form from its foot, and a bill is paid beside its amount. Every other step is taken from the
+     * head of the page, as in the finished modules.
      */
     public function isApplicantForm(): bool
     {
@@ -187,7 +187,7 @@ class PrototaipTpc extends Page implements HasTable
 
     protected function getHeaderActions(): array
     {
-        return $this->isApplicantForm() ? [] : [$this->pulangkanAction(), $this->seterusnyaAction()];
+        return $this->isApplicantForm() || isset($this->screen()['payment']) ? [] : [$this->pulangkanAction(), $this->seterusnyaAction()];
     }
 
     /**

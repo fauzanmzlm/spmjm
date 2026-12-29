@@ -12,6 +12,9 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Field;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -129,6 +132,16 @@ class TpcPrototypeTest extends TestCase
             'LOGS pengesahan' => [self::LOGS, 'pengesahan', 'Pendaftar', ['LETTER OF GOOD STANDING', 'Kembalikan', 'Sahkan surat']],
             'LOGS selesai' => [self::LOGS, 'selesai', 'Fasiliti', ['Surat LOGS telah disahkan', 'Lihat surat LOGS']],
             'LOGS surat' => [self::LOGS, 'surat', 'Fasiliti', ['LETTER OF GOOD STANDING', 'CONTOH']],
+            'LJM borang' => [self::LJM, 'borang', 'Pemohon MTO', ['Transkrip latihan', 'Hantar permohonan']],
+            'LJM senarai' => [self::LJM, 'senarai', 'Unit TPC', ['Menunggu semakan', 'Tidak lengkap', 'Menunggu bayaran RM30', 'Gagal peperiksaan', 'Selesai']],
+            'LJM semakan' => [self::LJM, 'semakan', 'Unit TPC', ['Tarikh VOR Diterima', 'Tarikh VOT Diterima', 'Tidak lengkap', 'Lengkap']],
+            'LJM kemas kini' => [self::LJM, 'kemas-kini', 'Pemohon MTO', ['Dipulangkan 08/12/2026', 'Hantar semula']],
+            'LJM bayar peperiksaan' => [self::LJM, 'bayar-peperiksaan', 'Pemohon MTO', ['SIMULASI', 'RM30.00']],
+            'LJM lulus' => [self::LJM, 'keputusan-lulus', 'Pemohon MTO', ['Lulus peperiksaan', 'Teruskan ke bayaran RM25.00']],
+            'LJM gagal' => [self::LJM, 'keputusan-gagal', 'Pemohon MTO', ['Gagal peperiksaan', 'maksimum 3 kali', 'Bayar untuk mengulang']],
+            'LJM bayar pendaftaran' => [self::LJM, 'bayar-pendaftaran', 'Pemohon MTO', ['SIMULASI', 'RM25.00']],
+            'LJM selesai' => [self::LJM, 'selesai', 'Pemohon MTO', ['Pendaftaran selesai', 'Lihat Perakuan Pendaftaran']],
+            'LJM perakuan' => [self::LJM, 'perakuan', 'Pemohon MTO', ['PERAKUAN PENDAFTARAN', 'CONTOH']],
         ];
     }
 
@@ -178,6 +191,11 @@ class TpcPrototypeTest extends TestCase
                 ['Nama', 'No. TPC', 'No. Pasport', 'Warganegara', 'Alamat Surat-menyurat', 'Telefon Bimbit', 'E-mel', 'Fasiliti Terakhir di Malaysia', 'Tempoh dan Tahun Berkhidmat', 'Alamat Penuh Lembaga atau Majlis Kejururawatan yang Dituju'],
                 ['Salinan TPC', 'Surat pengesahan majikan sekarang'],
             ],
+            'Borang A' => [
+                self::LJM,
+                ['Nama', 'No. KP', 'Jantina', 'Tarikh Lahir', 'Tempat Lahir', 'Agama', 'Bangsa', 'Taraf Perkahwinan', 'Alamat Tetap', 'Telefon Bimbit', 'E-mel', 'Tempat Latihan', 'Negara Latihan', 'Alamat Tempat Latihan', 'Latihan Dari', 'Latihan Hingga', 'Tajaan', 'Lembaga Kejururawatan yang Berdaftar Sekarang'],
+                ['Surat beranak', 'Kad pengenalan', 'SPM atau setaraf', 'Gambar beruniform', 'Transkrip latihan'],
+            ],
         ];
     }
 
@@ -195,6 +213,68 @@ class TpcPrototypeTest extends TestCase
 
         $this->assertSame([], array_diff($fields, $labels));
         $this->assertSame($attachments, array_keys(Prototype::screens($module)['borang']['attachments']));
+    }
+
+    public function test_using_the_prototype_saves_nothing(): void
+    {
+        $this->actingAs($this->userWithRole('unit_tpc'));
+        $before = $this->rowCounts();
+
+        foreach (array_keys(Prototype::MODULES) as $module) {
+            foreach (Prototype::screens($module) as $key => $screen) {
+                $page = Livewire::test(PrototaipTpc::class, ['modul' => $module, 'skrin' => $key]);
+
+                if (isset($screen['fields'])) {
+                    $page->fillForm(array_fill_keys(array_keys($page->instance()->form->getFlatFields()), null));
+                }
+
+                $page->callAction('seterusnya')->assertRedirect($page->instance()->screenUrl($screen['next']['screen']));
+
+                if ($screen['next']['saves'] ?? false) {
+                    $page->assertNotified('Prototaip: tiada data disimpan');
+                }
+            }
+        }
+
+        $this->assertSame($before, $this->rowCounts());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function returns(): array
+    {
+        return [
+            'LOGS tidak lengkap' => [self::LOGS, 'semakan', 'kemas-kini'],
+            'LOGS dikembalikan Pendaftar' => [self::LOGS, 'pengesahan', 'draf-surat'],
+            'LJM tidak lengkap' => [self::LJM, 'semakan', 'kemas-kini'],
+        ];
+    }
+
+    #[DataProvider('returns')]
+    public function test_sending_back_needs_a_reason_and_opens_the_earlier_step(string $module, string $screen, string $earlier): void
+    {
+        $this->actingAs($this->userWithRole('unit_tpc'));
+        $open = fn (): Testable => Livewire::test(PrototaipTpc::class, ['modul' => $module, 'skrin' => $screen]);
+
+        $open()->callAction('pulangkan', ['reason' => ''])->assertHasActionErrors(['reason' => 'required'])->assertNoRedirect();
+
+        $page = $open();
+        $page->callAction('pulangkan', ['reason' => 'Dokumen tidak jelas.'])
+            ->assertHasNoActionErrors()
+            ->assertNotified('Prototaip: tiada data disimpan')
+            ->assertRedirect($page->instance()->screenUrl($earlier));
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function rowCounts(): array
+    {
+        return collect(Schema::getTableListing(schemaQualified: false))
+            ->reject(fn (string $table): bool => in_array($table, ['sessions', 'cache'], true))
+            ->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->count()])
+            ->all();
     }
 
     private function userWithRole(string $role): User
